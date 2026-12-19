@@ -71,7 +71,10 @@ export type PlayerSkinId =
   | 'norman_nomad'
   | 'jen_and_jan'
   | 'fat_jackson'
-  | 'guy_manson';
+  | 'guy_manson'
+  | 'br0d1e'
+  | 'jace'
+  | 'nigel';
 
 export interface PlayerSkin {
   id: PlayerSkinId;

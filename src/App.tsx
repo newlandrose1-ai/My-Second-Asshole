@@ -35,6 +35,7 @@ import {
   savePlayerSkin
 } from './utils/gameData';
 import { sounds, triggerHaptic } from './utils/audio';
+import { getAssProfile, composeEffectiveGameplayStats } from './utils/assEngine';
 import { evaluateChampionBoutWithJudges } from './utils/judgesScoring';
 import { TopNavBar } from './components/TopNavBar';
 import { PoopLogCanvas } from './components/PoopLogCanvas';
@@ -96,6 +97,11 @@ export default function App() {
   const selectedDiet: ComposedMealProfile = useMemo(
     () => composeMealProfile(mealSelection),
     [mealSelection]
+  );
+  const activeAssProfile = useMemo(() => getAssProfile(playerSkinId), [playerSkinId]);
+  const effectiveStats = useMemo(
+    () => composeEffectiveGameplayStats(selectedDiet, playerSkinId),
+    [selectedDiet, playerSkinId]
   );
   const [mealReturnState, setMealReturnState] = useState<GameState>('TITLE_MENU');
   const [mealInitialStep, setMealInitialStep] = useState<'side' | 'skin'>('side');
@@ -289,16 +295,16 @@ export default function App() {
     };
   }, [soundEnabled]);
 
-  // Subtly shift mall / food-court / public-toilet room balance per screen
+  // Subtly shift mall / food-court / public-toilet room balance & character ambient world per screen
   useEffect(() => {
     if (gameState === 'PLAYING') {
-      sounds.setAmbienceContext('toilet');
+      sounds.setAmbienceContext('toilet', playerSkinId);
     } else if (gameState === 'SELECT_DIET' || gameState === 'TOURNAMENT_LADDER') {
-      sounds.setAmbienceContext('foodcourt');
+      sounds.setAmbienceContext('foodcourt', null);
     } else {
-      sounds.setAmbienceContext('mall');
+      sounds.setAmbienceContext('mall', null);
     }
-  }, [gameState]);
+  }, [gameState, playerSkinId]);
 
   // Initialize 1v1 challenger opponent for the chosen ladder node
   const setupLadderOpponent = useCallback((node: LadderNode) => {
@@ -567,9 +573,12 @@ export default function App() {
 
     if (gameState === 'PLAYING' && !isSnapped && !isSnipping && lengthCm >= 0.5) {
       const now = Date.now();
-      if (now - lastShartAtRef.current >= 600) {
-        // ~28% baseline random chance on fart release, rising modestly with tension
-        const shartChance = Math.min(0.42, 0.28 + (tension / 100) * 0.14);
+      if (now - lastShartAtRef.current >= 1400) {
+        // Rare shart (~6.5%–11.5% per fart release -> roughly once every ~2 levels)
+        const shartChance = Math.min(
+          0.125,
+          Math.max(0.04, (0.065 + (tension / 100) * 0.05) * effectiveStats.shartChanceMult)
+        );
         if (Math.random() < shartChance) {
           lastShartAtRef.current = now;
           setLastShartTimestamp(now);
@@ -578,14 +587,14 @@ export default function App() {
         }
       }
     }
-  }, [gameState, isSnapped, isSnipping, lengthCm, tension]);
+  }, [gameState, isSnapped, isSnipping, lengthCm, tension, effectiveStats.shartChanceMult]);
 
   const smackDropRiskPct = Math.max(
-    8,
-    Math.min(92, Math.round(22 + tension * 0.42 + smackCount * 14 + selectedDiet.slapRiskMod))
+    6,
+    Math.min(92, Math.round(22 + tension * 0.42 + smackCount * 14 + effectiveStats.slapRiskMod))
   );
   const smackRewardPreview = Math.round(
-    (160 + lengthCm * 14 + smackCount * 140) * selectedDiet.slapBonusMult
+    (160 + lengthCm * 14 + smackCount * 140) * effectiveStats.slapBonusMult
   );
 
   // RISK-REWARD: SMACK BUM (Massive bonus points + quality boost, or risk dropping turd—which also works as a Daredevil Slap-Drop in Precision Sniper!)
@@ -595,13 +604,18 @@ export default function App() {
 
       const chosenSide: 'left' | 'right' = side || (Math.random() < 0.5 ? 'left' : 'right');
       const riskPct = Math.max(
-        8,
-        Math.min(92, Math.round(22 + tension * 0.42 + smackCount * 14 + selectedDiet.slapRiskMod))
+        6,
+        Math.min(92, Math.round(22 + tension * 0.42 + smackCount * 14 + effectiveStats.slapRiskMod))
       );
       const rewardPts = Math.round(
-        (160 + lengthCm * 14 + smackCount * 140) * selectedDiet.slapBonusMult
+        (160 + lengthCm * 14 + smackCount * 140) * effectiveStats.slapBonusMult
       );
       const triggersDrop = Math.random() * 100 < riskPct;
+      const slapAudioOpts = {
+        tone: activeAssProfile.audio.slapTone,
+        volumeScale: activeAssProfile.audio.slapVolume,
+        pitchMult: activeAssProfile.audio.slapPitchMult
+      };
 
       setLastSmackSide(chosenSide);
       setLastSmackTimestamp(Date.now());
@@ -611,7 +625,7 @@ export default function App() {
         const errCm = Math.abs(lengthCm - precisionTargetCm);
         const passedPrecision = isPrecision && errCm <= 3.5;
 
-        sounds.playButtSmack(passedPrecision);
+        sounds.playButtSmack(passedPrecision, slapAudioOpts);
         triggerHaptic([120, 40, 200]);
         setIsPushing(false);
         setIsFarting(false);
@@ -631,13 +645,13 @@ export default function App() {
             ? Math.round(
                 (getPrecisionAccuracyBonus(errCm) +
                   lengthCm * 10 +
-                  (passedPrecision ? Math.round(150 * selectedDiet.slapBonusMult) + smackBonusTotal : 0)) *
+                  (passedPrecision ? Math.round(150 * effectiveStats.slapBonusMult) + smackBonusTotal : 0)) *
                   qualityMultiplier *
-                  selectedDiet.scoreMult
+                  effectiveStats.scoreMult
               )
             : Math.max(
                 10,
-                Math.round((lengthCm * 14 + weightGrams * 0.5) * 0.8 * selectedDiet.scoreMult)
+                Math.round((lengthCm * 14 + weightGrams * 0.5) * 0.8 * effectiveStats.scoreMult)
               );
 
           const goldenAscended = totalPoints >= goldenScoreThreshold;
@@ -668,7 +682,7 @@ export default function App() {
             emotionsExperiencedCount: emotionsHistory.length,
             unlockedAchievementIds: newlyUnlocked,
             smackCount: nextSmackCount,
-            smackBonus: passedPrecision ? smackBonusTotal + Math.round(150 * selectedDiet.slapBonusMult) : 0,
+            smackBonus: passedPrecision ? smackBonusTotal + Math.round(150 * effectiveStats.slapBonusMult) : 0,
             dietId: selectedDiet.id,
             dietName: selectedDiet.name,
             mealMainId: selectedDiet.main.id,
@@ -687,12 +701,12 @@ export default function App() {
           }, 750);
         }, 320);
       } else {
-        sounds.playButtSmack(true);
+        sounds.playButtSmack(true, slapAudioOpts);
         triggerHaptic([50, 30, 90]);
         setSmackCount((c) => c + 1);
         setSmackBonusTotal((b) => b + rewardPts);
         setLastSmackBonus(rewardPts);
-        setQualityScore((q) => Math.min(100, Number((q + 10 * selectedDiet.qualityGainMult).toFixed(2))));
+        setQualityScore((q) => Math.min(100, Number((q + 10 * effectiveStats.qualityGainMult).toFixed(2))));
         setTension((t) => Math.min(98, t + 6));
       }
     },
@@ -711,6 +725,8 @@ export default function App() {
       qualityTier,
       emotionsHistory,
       selectedDiet,
+      activeAssProfile,
+      effectiveStats,
       goldenScoreThreshold,
       saveAchievements
     ]
@@ -741,7 +757,7 @@ export default function App() {
       const currentTierMeta = QUALITY_TIERS[qualityTier];
       const qualityMultiplier = currentTierMeta.multiplier;
       const qualityBonus = Math.round(rawBase * (qualityMultiplier - 1));
-      const totalPoints = Math.round(rawBase * qualityMultiplier * selectedDiet.scoreMult);
+      const totalPoints = Math.round(rawBase * qualityMultiplier * effectiveStats.scoreMult);
       const goldenAscended = totalPoints >= goldenScoreThreshold;
 
       const newlyUnlocked: string[] = [];
@@ -811,6 +827,7 @@ export default function App() {
     emotionsHistory,
     saveAchievements,
     selectedDiet,
+    effectiveStats,
     smackCount,
     smackBonusTotal,
     goldenScoreThreshold
@@ -992,9 +1009,9 @@ export default function App() {
       if (isFarting) {
         // High-velocity gaseous thrust downward + pressure relief!
         setLengthCm((prev) => {
-          const speed = 4.8 * selectedDiet.pushSpeedMult;
+          const speed = 4.8 * effectiveStats.pushSpeedMult;
           const next = prev + speed * 0.05;
-          setWeightGrams(next * 12.5 * selectedDiet.bonusWeightMult);
+          setWeightGrams(next * 12.5 * effectiveStats.bonusWeightMult);
 
           if (next >= waterDepth) {
             triggerPrematureSnap();
@@ -1003,16 +1020,16 @@ export default function App() {
           return next;
         });
 
-        // Fart vents gas and relieves sphincter tension scaled by Drink/Meal fartVentMult
-        const fartRelief = 2.2 * selectedDiet.fartVentMult;
+        // Fart vents gas and relieves sphincter tension scaled by Drink/Meal + Character fartVentMult
+        const fartRelief = 2.2 * effectiveStats.fartVentMult;
         setTension((prev) => Math.max(0, prev - fartRelief));
       } else if (isPushing) {
         setLengthCm((prev) => {
-          const speed = 2.6 * selectedDiet.pushSpeedMult;
+          const speed = 2.6 * effectiveStats.pushSpeedMult;
           const next = prev + speed * 0.05;
 
           // Estimate weight based on density & volume (cross section * length)
-          setWeightGrams(next * 12.5 * selectedDiet.bonusWeightMult);
+          setWeightGrams(next * 12.5 * effectiveStats.bonusWeightMult);
 
           // Check for water touch limit
           if (next >= waterDepth) {
@@ -1025,8 +1042,8 @@ export default function App() {
 
         // Tension increases while pushing, accelerating as log gets longer
         setTension((prev) => {
-          const baseRate = 1.35 * selectedDiet.tensionRiseMult;
-          const lengthWeightFactor = 1 + (lengthCm / 20) * (1 / selectedDiet.tensileStrengthMult);
+          const baseRate = 1.35 * effectiveStats.tensionRiseMult;
+          const lengthWeightFactor = 1 + (lengthCm / 20) * (1 / effectiveStats.tensileStrengthMult);
           const next = prev + baseRate * lengthWeightFactor;
 
           if (next >= 100) {
@@ -1053,11 +1070,11 @@ export default function App() {
           sounds.playSqueak(1 + Math.random() * 0.4);
         }
       } else {
-        // When not pushing, sphincter tension gradually relaxes scaled by meal cooldownMult!
-        setTension((prev) => Math.max(0, prev - 1.8 * selectedDiet.cooldownMult));
+        // When not pushing, sphincter tension gradually relaxes scaled by meal + character cooldownMult!
+        setTension((prev) => Math.max(0, prev - 1.8 * effectiveStats.cooldownMult));
       }
 
-      // Update Poop Quality Meter based on strain pacing & meal qualityGainMult
+      // Update Poop Quality Meter based on strain pacing & meal + character qualityGainMult
       setQualityScore((prevQ) => {
         let delta = 0;
         if (isFarting) {
@@ -1074,7 +1091,7 @@ export default function App() {
         } else {
           delta += 0.05;
         }
-        const scaledDelta = delta > 0 ? delta * selectedDiet.qualityGainMult : delta;
+        const scaledDelta = delta > 0 ? delta * effectiveStats.qualityGainMult : delta;
         return Math.min(100, Math.max(15, Number((prevQ + scaledDelta).toFixed(2))));
       });
 
@@ -1168,7 +1185,7 @@ export default function App() {
     isSnipping,
     isSnapped,
     lengthCm,
-    selectedDiet,
+    effectiveStats,
     waterDepth,
     tension,
     triggerPrematureSnap
@@ -1243,12 +1260,12 @@ export default function App() {
       ? Math.round(
           (getPrecisionAccuracyBonus(livePrecisionErr) + lengthCm * 10 + 150 + smackBonusTotal) *
             QUALITY_TIERS[qualityTier].multiplier *
-            selectedDiet.scoreMult
+            effectiveStats.scoreMult
         )
       : Math.round(
           (lengthCm * 20 + weightGrams * 1.1 + 150 + smackBonusTotal) *
             QUALITY_TIERS[qualityTier].multiplier *
-            selectedDiet.scoreMult
+            effectiveStats.scoreMult
         );
   const isGoldenAscendedLive =
     !isSnapped &&
@@ -1749,7 +1766,7 @@ export default function App() {
                     weightGrams={weightGrams}
                     maxWaterDepthCm={waterDepth}
                     precisionTargetCm={precisionTargetCm}
-                    girthScale={selectedDiet.girthScale}
+                    girthScale={effectiveStats.girthScale}
                     tension={tension}
                     isPushing={isPushing}
                     isFarting={isFarting}
@@ -1903,7 +1920,7 @@ export default function App() {
                     </span>
                     <span className="text-xs font-mono text-[#a84234] font-bold tabular-nums">
                       {QUALITY_TIERS[qualityTier].multiplier}x Qual
-                      {selectedDiet.scoreMult !== 1 ? ` · ${selectedDiet.scoreMult}x Meal` : ''}
+                      {effectiveStats.scoreMult !== 1 ? ` · ${effectiveStats.scoreMult.toFixed(2)}x Mult` : ''}
                     </span>
                   </div>
                   <div className="text-2xl font-black font-mono text-[#2b211c] tabular-nums">

@@ -711,6 +711,54 @@ export const PlayerSkinAvatar: React.FC<{
           </g>
         </svg>
       );
+    case 'br0d1e':
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+          <rect x="2" y="2" width="32" height="32" rx="9" fill="#dbeafe" stroke={activeStroke} strokeWidth="2" />
+          <g className={headAnimClass}>
+            <path d="M7 34c1.5-5.5 5.5-8 11-8s9.5 2.5 11 8H7z" fill="#475569" stroke="#1e293b" strokeWidth="1.5" />
+            <line x1="18" y1="6.5" x2="18" y2="10.5" stroke="#334155" strokeWidth="1.5" strokeLinecap="round" />
+            <circle cx="18" cy="5.5" r="1.7" fill="#38bdf8" stroke="#1e293b" strokeWidth="1" />
+            <rect x="9.5" y="10.5" width="17" height="14.5" rx="3.2" fill="#cbd5e1" stroke="#1e293b" strokeWidth="1.65" />
+            <rect x="11.8" y="13" width="12.4" height="5.5" rx="1.6" fill="#0f172a" stroke="#475569" strokeWidth="1" />
+            <circle cx="15" cy="15.8" r="1.3" fill="#38bdf8" />
+            <circle cx="21" cy="15.8" r="1.3" fill="#38bdf8" />
+            <rect x="12.8" y="20.4" width="10.4" height="2.6" rx="1" fill="#94a3b8" stroke="#334155" strokeWidth="0.9" />
+            <path d="M15 20.5v2.4M18 20.5v2.4M21 20.5v2.4" stroke="#334155" strokeWidth="0.85" />
+          </g>
+        </svg>
+      );
+    case 'jace':
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+          <rect x="2" y="2" width="32" height="32" rx="9" fill="#dbeafe" stroke={activeStroke} strokeWidth="2" />
+          <g className={headAnimClass}>
+            <path d="M8 34c1.5-5.5 5-8 10-8s8.5 2.5 10 8H8z" fill="#64748b" stroke="#2b211c" strokeWidth="1.5" />
+            <ellipse cx="18" cy="18.8" rx="7.2" ry="7.9" fill="#f6d5ba" stroke="#2b211c" strokeWidth="1.65" />
+            <path d="M10.8 14.5c.8-4.2 3.6-6.2 7.2-6.2 3.8 0 6.6 2.2 7.2 6.2H10.8z" fill="#3b82f6" stroke="#2b211c" strokeWidth="1.4" />
+            <path d="M24 14.2h4.2" stroke="#1d4ed8" strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M11 15l2 2.2 2.5-2 2.5 2 2.5-2 2 2" stroke="#451a03" strokeWidth="1.3" strokeLinecap="round" />
+            <circle cx="15.3" cy="18.6" r="1.05" fill="#2b211c" />
+            <circle cx="20.7" cy="18.6" r="1.05" fill="#2b211c" />
+            <path d="M15.4 22.6c1.5.7 3.8.5 5.2-.2" stroke="#2b211c" strokeWidth="1.25" strokeLinecap="round" />
+            <circle cx="18" cy="25.2" r="0.7" fill="#78350f" />
+          </g>
+        </svg>
+      );
+    case 'nigel':
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+          <rect x="2" y="2" width="32" height="32" rx="9" fill="#cffafe" stroke={activeStroke} strokeWidth="2" />
+          <g className={headAnimClass}>
+            <path d="M7 34c1.5-5.5 5.5-8 11-8s9.5 2.5 11 8H7z" fill="#06b6d4" stroke="#2b211c" strokeWidth="1.5" />
+            <circle cx="18" cy="19" r="7.8" fill="#f3c6a5" stroke="#2b211c" strokeWidth="1.65" />
+            <path d="M9.6 14.8c1-4.8 4.4-7 8.4-7s7.4 2.2 8.4 7H9.6z" fill="#22d3ee" stroke="#2b211c" strokeWidth="1.45" />
+            <path d="M10.8 16.6h14.4l-1.2 3.2h-4.5l-1.5-1.2-1.5 1.2h-4.5l-1.2-3.2z" fill="#0f172a" stroke="#2b211c" strokeWidth="1.1" />
+            <path d="M13 22.4c2 2.4 8 2.4 10 0" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
+            <path d="M15.4 22.2c1.5 1 3.7 1 5.2 0" stroke="#2b211c" strokeWidth="1.2" strokeLinecap="round" />
+          </g>
+        </svg>
+      );
     case 'big_pete':
     default:
       return (
@@ -801,6 +849,27 @@ export const CharacterPortraitCircle: React.FC<{
       glow: '#f7fde8',
       shirt: '#f8faf5',
       shirtShade: '#cbd5e1'
+    },
+    br0d1e: {
+      bgTop: '#e2ecf5',
+      bgBottom: '#9fb8d1',
+      glow: '#f0f9ff',
+      shirt: '#475569',
+      shirtShade: '#1e293b'
+    },
+    jace: {
+      bgTop: '#e1ecfa',
+      bgBottom: '#a8c4ea',
+      glow: '#f8fbff',
+      shirt: '#64748b',
+      shirtShade: '#334155'
+    },
+    nigel: {
+      bgTop: '#d7f6fa',
+      bgBottom: '#8de1ed',
+      glow: '#ecfeff',
+      shirt: '#06b6d4',
+      shirtShade: '#0e7490'
     }
   };
 
@@ -1151,6 +1220,138 @@ export const CharacterPortraitCircle: React.FC<{
                 {/* Scotch tape strip holding mask on */}
                 <rect x="-5" y="-12" width="9" height="3.2" rx="0.6" transform="rotate(6)" fill="#fef9c3" fillOpacity="0.82" stroke="#a8a29e" strokeWidth="0.7" />
               </g>
+            </g>
+          )}
+
+          {skinId === 'br0d1e' && (
+            <g>
+              {/* Riveted Robot Collar & Retro Chest Panel */}
+              <rect x="26" y="42" width="12" height="8.5" rx="2" fill="#64748b" stroke="#1e293b" strokeWidth="1.6" />
+              <path d="M28.5 42.5v7.5M32 42.5v7.5M35.5 42.5v7.5" stroke="#334155" strokeWidth="1.1" />
+              <rect x="22" y="53" width="20" height="8.5" rx="2" fill="#94a3b8" stroke="#1e293b" strokeWidth="1.4" />
+              <circle cx="26" cy="57.2" r="1.5" fill="#38bdf8" />
+              <circle cx="30.5" cy="57.2" r="1.5" fill="#facc15" />
+              <rect x="34" y="55.8" width="5.5" height="2.8" rx="0.8" fill="#1e293b" />
+
+              {/* Coiled Retro Top Antenna */}
+              <path d="M32 10.5v5" stroke="#334155" strokeWidth="2.4" strokeLinecap="round" />
+              <path d="M29.5 13h5" stroke="#64748b" strokeWidth="1.4" strokeLinecap="round" />
+              <circle cx="32" cy="8.5" r="3" fill="#38bdf8" stroke="#1e293b" strokeWidth="1.5" />
+              <circle cx="31.2" cy="7.7" r="0.9" fill="#ffffff" />
+
+              {/* Side Ear Bolts */}
+              <rect x="13" y="26" width="4" height="8" rx="1.5" fill="#94a3b8" stroke="#1e293b" strokeWidth="1.4" />
+              <rect x="47" y="26" width="4" height="8" rx="1.5" fill="#94a3b8" stroke="#1e293b" strokeWidth="1.4" />
+
+              {/* Squarish Brushed Steel Retro Robot Head */}
+              <rect x="16" y="15.5" width="32" height="27.5" rx="5.5" fill="#cbd5e1" stroke="#1e293b" strokeWidth="1.9" />
+              <path d="M18.5 17.5h15l-4 7H17.5z" fill="#ffffff" fillOpacity="0.4" />
+
+              {/* Corner Chassis Rivets */}
+              <circle cx="19" cy="18.5" r="1" fill="#475569" />
+              <circle cx="45" cy="18.5" r="1" fill="#475569" />
+              <circle cx="19" cy="40" r="1" fill="#475569" />
+              <circle cx="45" cy="40" r="1" fill="#475569" />
+
+              {/* Dark CRT Visor Window with Glowing Cyan Optics */}
+              <rect x="20" y="20.5" width="24" height="10.5" rx="2.8" fill="#0f172a" stroke="#334155" strokeWidth="1.6" />
+              <rect x="23.5" y="23.4" width="5.2" height="4.6" rx="1.6" fill="#38bdf8" />
+              <rect x="35.3" y="23.4" width="5.2" height="4.6" rx="1.6" fill="#38bdf8" />
+              <circle cx="25.2" cy="24.8" r="1" fill="#e0f2fe" />
+              <circle cx="37" cy="24.8" r="1" fill="#e0f2fe" />
+
+              {/* Mechanical Grill Mouthplate */}
+              <rect x="22" y="34" width="20" height="5.5" rx="1.5" fill="#94a3b8" stroke="#1e293b" strokeWidth="1.4" />
+              <path d="M26 34.2v5.1M30 34.2v5.1M34 34.2v5.1M38 34.2v5.1" stroke="#334155" strokeWidth="1.2" />
+            </g>
+          )}
+
+          {skinId === 'jace' && (
+            <g>
+              {/* Skinny Neck & Baggy Hoodie Strings */}
+              <rect x="28" y="41" width="8" height="10" rx="3" fill="#e8c3a5" stroke="#2b211c" strokeWidth="1.55" />
+              <path d="M26 51v10M38 51v10" stroke="#f8fafc" strokeWidth="1.6" strokeLinecap="round" />
+
+              {/* Lean Angular Skate-Rat Face */}
+              <path
+                d="M20 26c0-8 5-13 12-13s12 5 12 13c0 8.5-4.5 16.5-12 16.5S20 34.5 20 26z"
+                fill="#f6d5ba"
+                stroke="#2b211c"
+                strokeWidth="1.85"
+              />
+              {/* Messy Dark Hair Tufts Poking Under Backwards Cap */}
+              <path
+                d="M19.5 22.5l3 3 3.5-2.5 3 2.5 3.5-2.5 3 2.5 3.5-2.5 3.5 2.5 2-3.2"
+                fill="none"
+                stroke="#3f2310"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {/* Backwards Blue Snapback Cap */}
+              <path d="M19.5 21.5c1-7 5.8-10.5 12.5-10.5 6.8 0 11.4 3.5 12.4 10.5H19.5z" fill="#3b82f6" stroke="#2b211c" strokeWidth="1.75" />
+              <path d="M43 20.5h9.5c1.5 0 2 2.8-.4 3.2H42.5" fill="#1d4ed8" stroke="#2b211c" strokeWidth="1.5" />
+              <path d="M26 17.5a6 3.5 0 0 1 12 0" fill="#dbeafe" stroke="#2b211c" strokeWidth="1.2" />
+
+              {/* Tired Half-Lid Eyes & Smirk */}
+              <circle cx="26.5" cy="28.8" r="1.65" fill="#2b211c" />
+              <circle cx="37.5" cy="28.8" r="1.65" fill="#2b211c" />
+              <path d="M23.8 27.2h5.2M35 27.2h5.2" stroke="#2b211c" strokeWidth="1.45" strokeLinecap="round" />
+              <circle cx="25.9" cy="28.2" r="0.5" fill="#ffffff" />
+              <circle cx="36.9" cy="28.2" r="0.5" fill="#ffffff" />
+
+              {/* Wispy Patchy Mustache & Chin Fuzz */}
+              <path d="M26.5 34.4c1.5-.8 3-.6 4 0M33.5 34.4c1-.6 2.5-.8 4 0" stroke="#5c3a21" strokeWidth="1.15" strokeLinecap="round" />
+              <path d="M27.2 36.8c2.6 1.2 6.8.9 9.2-.5" stroke="#2b211c" strokeWidth="1.6" strokeLinecap="round" />
+              <circle cx="31" cy="40.2" r="0.7" fill="#5c3a21" />
+              <circle cx="33" cy="40.5" r="0.7" fill="#5c3a21" />
+              <circle cx="32" cy="41.4" r="0.7" fill="#5c3a21" />
+            </g>
+          )}
+
+          {skinId === 'nigel' && (
+            <g>
+              {/* Aerodynamic Cycling Jersey Zipper */}
+              <path d="M32 49v16" stroke="#083344" strokeWidth="1.6" />
+              <rect x="27" y="42" width="10" height="9" rx="4" fill="#eab38c" stroke="#2b211c" strokeWidth="1.6" />
+
+              {/* Lean Active Face (65, Barely Looks 61) */}
+              <ellipse cx="32" cy="30.5" rx="13" ry="13.5" fill="#f3c6a5" stroke="#2b211c" strokeWidth="1.85" />
+              <ellipse cx="26.5" cy="25.2" rx="4.2" ry="2.2" fill="#ffffff" fillOpacity="0.3" />
+
+              {/* Trim Salt-and-Pepper Beard & Energetic Grin */}
+              <path
+                d="M20.5 33c1.5 6.8 5.8 10.6 11.5 10.6s10-3.8 11.5-10.6c-2.5 2.4-6.4 3.4-11.5 3.4s-9-1-11.5-3.4z"
+                fill="#94a3b8"
+                stroke="#2b211c"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path d="M27.2 36.2c2.6 1.8 7 1.8 9.6 0" stroke="#2b211c" strokeWidth="1.7" strokeLinecap="round" />
+
+              {/* Wraparound Aero Cycling Sunglasses */}
+              <path
+                d="M19 26.8h26l-2.4 5.8c-2 1.2-6 .8-8-.4L32 30.2l-2.6 2c-2 1.2-6 1.6-8 .4L19 26.8z"
+                fill="#0f172a"
+                stroke="#2b211c"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path d="M21 28h7.5l-1.5 2.8M35.5 28h7.5l-1.5 2.8" stroke="#38bdf8" strokeWidth="1.3" strokeLinecap="round" />
+
+              {/* Sleek Vented Cyan Cycling Helmet */}
+              <path
+                d="M17.5 22.8c1.2-8.2 6.8-12.5 14.5-12.5s13.3 4.3 14.5 12.5c-4.5-1.5-24.5-1.5-29 0z"
+                fill="#22d3ee"
+                stroke="#2b211c"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+              <rect x="24" y="13.2" width="4.2" height="6" rx="1.6" fill="#083344" />
+              <rect x="30" y="12.5" width="4.2" height="6.5" rx="1.6" fill="#083344" />
+              <rect x="36" y="13.2" width="4.2" height="6" rx="1.6" fill="#083344" />
+              {/* Helmet Chin Straps */}
+              <path d="M20 24l4.5 15M44 24l-4.5 15" stroke="#334155" strokeWidth="1.4" strokeLinecap="round" />
             </g>
           )}
 

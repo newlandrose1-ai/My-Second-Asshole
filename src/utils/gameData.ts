@@ -107,6 +107,36 @@ export const PLAYER_SKINS: PlayerSkin[] = [
     skinDifference: 'Green Alien Bum · Crater Dimples',
     accentHex: '#65a30d',
     skinTonePreview: ['#d6f0a8', '#8bc462', '#4d7c0f']
+  },
+  {
+    id: 'br0d1e',
+    name: 'Br0d1e',
+    age: 48,
+    demographic: 'Retro Automaton, MK-IV',
+    bio: 'Built in a 1970s mall arcade basement with brushed steel plating and squarish retro-futuristic cheeks. Slaps ring out cold and dead solid—yet his internals still shit like a regular human.',
+    skinDifference: 'Metal Box Cheeks · Zero Budge · Cold Thunk',
+    accentHex: '#0ea5e9',
+    skinTonePreview: ['#e2e8f0', '#94a3b8', '#475569']
+  },
+  {
+    id: 'jace',
+    name: 'Jace',
+    age: 24,
+    demographic: 'Chicken-Leg Skate Rat, 24',
+    bio: 'Skinny chicken legs, spiny boney cheeks, and baggy jeans barely sagged past the firing line. Sporting an awful scratcher ass tattoo of his ex whose face looks way more like a walnut.',
+    skinDifference: 'Boney Flat Ass · Baggy Jeans · Walnut Ex Tattoo',
+    accentHex: '#3b82f6',
+    skinTonePreview: ['#f9e4d2', '#e8bfa0', '#60a5fa']
+  },
+  {
+    id: 'nigel',
+    name: 'Nigel',
+    age: 65,
+    demographic: 'Aero Cyclist, 65 (Looks 61)',
+    bio: 'Dropped from 160kg through relentless cycling, leaving loose cheeks that literally flap in the breeze—tamed with a tactical ass water-bottle strap and twin stick-on latex aero fins.',
+    skinDifference: 'Flapping Saggy Ass · Bottle Strap · Latex Fins',
+    accentHex: '#06b6d4',
+    skinTonePreview: ['#fae1cc', '#e5b394', '#06b6d4']
   }
 ];
 

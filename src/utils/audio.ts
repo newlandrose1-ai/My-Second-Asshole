@@ -1,5 +1,7 @@
 // Custom Web Audio API Cartoon Sound Synthesizer for "My Second Asshole"
 // Zero external asset dependencies - 100% reliable and instantaneous!
+import type { PlayerSkinId } from '../types/game';
+import type { AssSlapTone } from './assEngine';
 
 export interface AudioEffectVisualizerSnapshot {
   strainIntensity: number;
@@ -36,6 +38,13 @@ class SoundEngine {
   private ambienceTimer: number | null = null;
   private lastFlushAmbienceAt: number = 0;
   private lastEventKind: string = '';
+
+  // Character-specific ambient world loop & musical fart state
+  private ambienceCharacter: PlayerSkinId | null = null;
+  private charAmbienceBus: GainNode | null = null;
+  private charAmbienceTimer: number | null = null;
+  private charPhraseStep: number = 0;
+  private bubbaFartNoteStep: number = 0;
 
   private readonly strainBandsOut = new Float32Array(16);
   private readonly fartBandsOut = new Float32Array(16);
@@ -126,14 +135,51 @@ class SoundEngine {
     }
   }
 
-  public setAmbienceContext(nextContext: AmbienceContext) {
+  public setAmbienceContext(nextContext: AmbienceContext, characterId?: PlayerSkinId | null) {
     this.ambienceContext = nextContext;
+    if (characterId !== undefined) {
+      this.setAmbienceCharacter(characterId);
+    }
     if (!this.ctx || !this.mallBus || !this.toiletBus || !this.enabled) return;
     const now = this.ctx.currentTime;
     const mallGain = nextContext === 'foodcourt' ? 1.15 : nextContext === 'toilet' ? 0.58 : 0.95;
     const toiletGain = nextContext === 'toilet' ? 1.18 : nextContext === 'foodcourt' ? 0.55 : 0.85;
     this.mallBus.gain.setTargetAtTime(mallGain, now, 0.45);
     this.toiletBus.gain.setTargetAtTime(toiletGain, now, 0.45);
+  }
+
+  public setAmbienceCharacter(characterId: PlayerSkinId | null) {
+    const changed = this.ambienceCharacter !== characterId;
+    this.ambienceCharacter = characterId;
+    if (!changed && this.charAmbienceTimer !== null) return;
+
+    if (this.charAmbienceTimer !== null) {
+      window.clearTimeout(this.charAmbienceTimer);
+      this.charAmbienceTimer = null;
+    }
+
+    if (this.ctx && this.charAmbienceBus) {
+      const now = this.ctx.currentTime;
+      const hasCharAmb = Boolean(
+        characterId === 'big_pete' ||
+          characterId === 'ol_nancy' ||
+          characterId === 'bubba_joe' ||
+          characterId === 'tina_mae' ||
+          characterId === 'pride_percy' ||
+          characterId === 'norman_nomad' ||
+          characterId === 'jen_and_jan' ||
+          characterId === 'fat_jackson'
+      );
+      this.charAmbienceBus.gain.setTargetAtTime(hasCharAmb && this.enabled ? 0.88 : 0.0001, now, 0.25);
+    }
+
+    if (changed) {
+      this.charPhraseStep = 0;
+    }
+
+    if (characterId && this.ambienceStarted && this.enabled) {
+      this.scheduleCharacterAmbienceLoop(true);
+    }
   }
 
   private duckAmbience(duckDurationSec: number = 0.42) {
@@ -783,12 +829,81 @@ class SoundEngine {
     osc.stop(now + 0.07);
   }
 
-  // Hilarious brassy cartoon fart boost sound (modulating saw + pressure squeal)
-  playFartBoost(volumeScale: number = 1.0) {
+  // Hilarious brassy cartoon fart boost sound — or Bubba Joe's soulful musical-note saxophone farts!
+  playFartBoost(volumeScale: number = 1.0, playerSkinId?: PlayerSkinId) {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     const scale = Math.max(0.1, volumeScale);
+
+    if (playerSkinId === 'bubba_joe') {
+      // Bubba Joe: farts sound like soulful jazz-sax / brass musical notes!
+      const bluesScale = [116.54, 138.59, 155.56, 164.81, 174.61, 207.65, 233.08, 174.61];
+      const baseNote = bluesScale[this.bubbaFartNoteStep % bluesScale.length];
+      const nextNote = bluesScale[(this.bubbaFartNoteStep + 2) % bluesScale.length];
+      this.bubbaFartNoteStep++;
+
+      // Lead reed/sax musical fart voice
+      const saxOsc = ctx.createOscillator();
+      const saxSub = ctx.createOscillator();
+      const saxFormant = ctx.createBiquadFilter();
+      const vibOsc = ctx.createOscillator();
+      const vibGain = ctx.createGain();
+      const saxGain = ctx.createGain();
+
+      saxOsc.type = 'sawtooth';
+      saxOsc.frequency.setValueAtTime(baseNote * 0.92, now);
+      saxOsc.frequency.exponentialRampToValueAtTime(baseNote, now + 0.045);
+      saxOsc.frequency.setValueAtTime(baseNote, now + 0.21);
+      saxOsc.frequency.exponentialRampToValueAtTime(nextNote, now + 0.27);
+
+      saxSub.type = 'triangle';
+      saxSub.frequency.setValueAtTime(baseNote * 2, now);
+      saxSub.frequency.setValueAtTime(nextNote * 2, now + 0.27);
+
+      vibOsc.frequency.setValueAtTime(6.2, now);
+      vibGain.gain.setValueAtTime(4.5, now);
+      vibOsc.connect(vibGain);
+      vibGain.connect(saxOsc.frequency);
+
+      saxFormant.type = 'bandpass';
+      saxFormant.frequency.setValueAtTime(620, now);
+      saxFormant.Q.setValueAtTime(2.6, now);
+
+      saxGain.gain.setValueAtTime(0.001, now);
+      saxGain.gain.linearRampToValueAtTime(0.42 * scale, now + 0.03);
+      saxGain.gain.setValueAtTime(0.36 * scale, now + 0.26);
+      saxGain.gain.exponentialRampToValueAtTime(0.008, now + 0.41);
+
+      saxOsc.connect(saxFormant);
+      saxSub.connect(saxFormant);
+      saxFormant.connect(saxGain);
+      saxGain.connect(this.fartBus ?? ctx.destination);
+
+      // Subtle comical bass toot undercurrent so it still unmistakably reads as a musical fart
+      const tootOsc = ctx.createOscillator();
+      const tootLP = ctx.createBiquadFilter();
+      const tootGain = ctx.createGain();
+      tootOsc.type = 'sawtooth';
+      tootOsc.frequency.setValueAtTime(baseNote * 0.5, now);
+      tootLP.type = 'lowpass';
+      tootLP.frequency.setValueAtTime(260, now);
+      tootGain.gain.setValueAtTime(0.18 * scale, now);
+      tootGain.gain.exponentialRampToValueAtTime(0.008, now + 0.32);
+      tootOsc.connect(tootLP);
+      tootLP.connect(tootGain);
+      tootGain.connect(this.fartBus ?? ctx.destination);
+
+      saxOsc.start(now);
+      saxSub.start(now);
+      vibOsc.start(now);
+      tootOsc.start(now);
+      saxOsc.stop(now + 0.43);
+      saxSub.stop(now + 0.43);
+      vibOsc.stop(now + 0.43);
+      tootOsc.stop(now + 0.34);
+      return;
+    }
 
     // 1. Modulated rasp / rumble oscillator
     const osc = ctx.createOscillator();
@@ -912,52 +1027,173 @@ class SoundEngine {
     });
   }
 
-  // Visceral skin-slap transient + either reward chime or comical "oops drop" slide
-  playButtSmack(survived: boolean = true) {
+  // Visceral skin-slap transient driven by Adaptable Ass Engine acoustic profile + outcome cue
+  playButtSmack(
+    survived: boolean = true,
+    toneOrMetal:
+      | boolean
+      | { tone?: AssSlapTone; volumeScale?: number; pitchMult?: number } = false
+  ) {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    // 1. Crisp skin-slap noise snap
-    const bufferSize = Math.floor(ctx.sampleRate * 0.09);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.018));
+    const opts =
+      typeof toneOrMetal === 'boolean'
+        ? { tone: (toneOrMetal ? 'cold_metal' : 'crisp_firm') as AssSlapTone, volumeScale: 1.0, pitchMult: 1.0 }
+        : {
+            tone: toneOrMetal.tone ?? 'crisp_firm',
+            volumeScale: toneOrMetal.volumeScale ?? 1.0,
+            pitchMult: toneOrMetal.pitchMult ?? 1.0
+          };
+    const vol = Math.max(0.6, Math.min(1.6, opts.volumeScale));
+    const pitch = Math.max(0.65, Math.min(1.45, opts.pitchMult));
+
+    if (opts.tone === 'cold_metal') {
+      // Cold solid steel plate "THUNK" — heavy dead chassis thud + dampened icy metal clang, zero fleshy squish
+      const thudOsc = ctx.createOscillator();
+      const thudGain = ctx.createGain();
+      thudOsc.type = 'triangle';
+      thudOsc.frequency.setValueAtTime(155 * pitch, now);
+      thudOsc.frequency.exponentialRampToValueAtTime(52 * pitch, now + 0.09);
+      thudGain.gain.setValueAtTime(0.68 * vol, now);
+      thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      thudOsc.connect(thudGain);
+      thudGain.connect(ctx.destination);
+      thudOsc.start(now);
+      thudOsc.stop(now + 0.15);
+
+      // Deadened cold sheet-metal overtone partials
+      [318, 492, 865].forEach((freq, idx) => {
+        const f = freq * pitch;
+        const metalOsc = ctx.createOscillator();
+        const metalGain = ctx.createGain();
+        metalOsc.type = idx === 0 ? 'square' : 'sine';
+        metalOsc.frequency.setValueAtTime(f, now);
+        metalOsc.frequency.exponentialRampToValueAtTime(f * 0.96, now + 0.11);
+
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'bandpass';
+        lp.frequency.setValueAtTime(f, now);
+        lp.Q.setValueAtTime(4.5, now);
+
+        metalGain.gain.setValueAtTime((idx === 0 ? 0.18 : 0.14) * vol, now);
+        metalGain.gain.exponentialRampToValueAtTime(0.001, now + (0.09 + idx * 0.02));
+
+        metalOsc.connect(lp);
+        lp.connect(metalGain);
+        metalGain.connect(ctx.destination);
+        metalOsc.start(now);
+        metalOsc.stop(now + 0.16);
+      });
+
+      // Short cold crisp impact transient
+      const bufLen = Math.floor(ctx.sampleRate * 0.032);
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.007));
+      }
+      const clickSrc = ctx.createBufferSource();
+      clickSrc.buffer = buf;
+      const clickFilter = ctx.createBiquadFilter();
+      clickFilter.type = 'highpass';
+      clickFilter.frequency.setValueAtTime(1600, now);
+      const clickGain = ctx.createGain();
+      clickGain.gain.setValueAtTime(0.32 * vol, now);
+      clickGain.gain.exponentialRampToValueAtTime(0.005, now + 0.03);
+      clickSrc.connect(clickFilter);
+      clickFilter.connect(clickGain);
+      clickGain.connect(ctx.destination);
+      clickSrc.start(now);
+      clickSrc.stop(now + 0.035);
+    } else {
+      const isFirm = opts.tone === 'crisp_firm';
+      const isHeavy = opts.tone === 'heavy_fleshy';
+      const isFlappy = opts.tone === 'flappy_wet';
+      const isBoney = opts.tone === 'light_boney';
+      const isAlien = opts.tone === 'rubbery_alien';
+
+      const emitNoiseCrack = (startAt: number, gainAmp: number, bpFreq: number, decaySec: number) => {
+        const dur = isHeavy ? 0.11 : 0.085;
+        const bufferSize = Math.floor(ctx.sampleRate * dur);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * decaySec));
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(bpFreq * pitch, startAt);
+        bp.Q.setValueAtTime(isFirm ? 1.7 : isHeavy ? 0.95 : 1.35, startAt);
+
+        const slapGain = ctx.createGain();
+        slapGain.gain.setValueAtTime(Math.min(1.0, gainAmp * vol), startAt);
+        slapGain.gain.exponentialRampToValueAtTime(0.01, startAt + dur);
+
+        noise.connect(bp);
+        bp.connect(slapGain);
+        slapGain.connect(ctx.destination);
+        noise.start(startAt);
+        noise.stop(startAt + dur + 0.01);
+      };
+
+      // 1. Primary skin-slap transient tuned by character tissue firmness
+      const crackFreq = isFirm ? 1520 : isBoney ? 1850 : isHeavy ? 780 : isFlappy ? 1050 : 1220;
+      const crackDecay = isFirm ? 0.013 : isHeavy ? 0.024 : isBoney ? 0.011 : 0.017;
+      emitNoiseCrack(now, isFirm ? 0.78 : isHeavy ? 0.62 : 0.64, crackFreq, crackDecay);
+
+      // Extra high-snap whip layer on firm cheeks (Big Pete cracks loud!)
+      if (isFirm) {
+        emitNoiseCrack(now, 0.42, 2650, 0.008);
+      }
+
+      // Secondary trailing cheek flap slap for Nigel's loose flapping cheeks
+      if (isFlappy) {
+        emitNoiseCrack(now + 0.048, 0.38, 860, 0.018);
+      }
+
+      // 2. Body resonance thwack (taut firm drum-pop vs heavy pillow thud vs alien boing)
+      const thumpOsc = ctx.createOscillator();
+      const thumpGain = ctx.createGain();
+      thumpOsc.type = isAlien ? 'triangle' : 'sine';
+      const startHz = (isFirm ? 215 : isHeavy ? 148 : isBoney ? 290 : isAlien ? 320 : 230) * pitch;
+      const endHz = (isFirm ? 62 : isHeavy ? 42 : isBoney ? 115 : isAlien ? 145 : 68) * pitch;
+      const bodyDur = isHeavy ? 0.15 : isFirm ? 0.095 : 0.11;
+
+      thumpOsc.frequency.setValueAtTime(startHz, now);
+      thumpOsc.frequency.exponentialRampToValueAtTime(endHz, now + bodyDur);
+      if (isAlien) {
+        thumpOsc.frequency.exponentialRampToValueAtTime(220 * pitch, now + 0.16);
+      }
+
+      thumpGain.gain.setValueAtTime(Math.min(0.9, (isFirm ? 0.54 : isHeavy ? 0.56 : 0.4) * vol), now);
+      thumpGain.gain.exponentialRampToValueAtTime(0.001, now + bodyDur + (isAlien ? 0.06 : 0.02));
+
+      thumpOsc.connect(thumpGain);
+      thumpGain.connect(ctx.destination);
+      thumpOsc.start(now);
+      thumpOsc.stop(now + bodyDur + 0.08);
+
+      // Subtle firm-cheek ripple shimmer pulse 24ms after impact (for crisp_firm)
+      if (isFirm) {
+        const ripOsc = ctx.createOscillator();
+        const ripGain = ctx.createGain();
+        ripOsc.type = 'sine';
+        ripOsc.frequency.setValueAtTime(165 * pitch, now + 0.024);
+        ripOsc.frequency.exponentialRampToValueAtTime(78 * pitch, now + 0.11);
+        ripGain.gain.setValueAtTime(0.22 * vol, now + 0.024);
+        ripGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        ripOsc.connect(ripGain);
+        ripGain.connect(ctx.destination);
+        ripOsc.start(now + 0.024);
+        ripOsc.stop(now + 0.13);
+      }
     }
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1150, now);
-    bp.Q.setValueAtTime(1.4, now);
-
-    const slapGain = ctx.createGain();
-    slapGain.gain.setValueAtTime(0.65, now);
-    slapGain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
-
-    noise.connect(bp);
-    bp.connect(slapGain);
-    slapGain.connect(ctx.destination);
-    noise.start(now);
-    noise.stop(now + 0.1);
-
-    // 2. Fleshy cheek thwack resonance
-    const thumpOsc = ctx.createOscillator();
-    const thumpGain = ctx.createGain();
-    thumpOsc.type = 'sine';
-    thumpOsc.frequency.setValueAtTime(240, now);
-    thumpOsc.frequency.exponentialRampToValueAtTime(68, now + 0.11);
-
-    thumpGain.gain.setValueAtTime(0.42, now);
-    thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-
-    thumpOsc.connect(thumpGain);
-    thumpGain.connect(ctx.destination);
-    thumpOsc.start(now);
-    thumpOsc.stop(now + 0.13);
 
     // 3. Outcome cue: Bright bonus ding vs Oops early drop slide
     const cueOsc = ctx.createOscillator();
@@ -1529,7 +1765,12 @@ class SoundEngine {
     toiletBus.connect(master);
     this.toiletBus = toiletBus;
 
-    this.ambienceNodes = [master, mallBus, toiletBus];
+    const charBus = ctx.createGain();
+    charBus.gain.setValueAtTime(this.ambienceCharacter ? 0.88 : 0.0001, now);
+    charBus.connect(master);
+    this.charAmbienceBus = charBus;
+
+    this.ambienceNodes = [master, mallBus, toiletBus, charBus];
     this.ambienceSources = [];
 
     // Layer 1: Distant shopping centre / food court concourse HVAC + crowd wash
@@ -1596,6 +1837,9 @@ class SoundEngine {
     this.ambienceSources.push(hum1, hum2);
 
     this.scheduleNextAmbientEvent(true);
+    if (this.ambienceCharacter) {
+      this.scheduleCharacterAmbienceLoop(true);
+    }
   }
 
   public stopAmbience() {
@@ -1603,6 +1847,10 @@ class SoundEngine {
     if (this.ambienceTimer !== null) {
       window.clearTimeout(this.ambienceTimer);
       this.ambienceTimer = null;
+    }
+    if (this.charAmbienceTimer !== null) {
+      window.clearTimeout(this.charAmbienceTimer);
+      this.charAmbienceTimer = null;
     }
 
     const ctx = this.ctx;
@@ -1623,6 +1871,7 @@ class SoundEngine {
     this.ambienceMaster = null;
     this.mallBus = null;
     this.toiletBus = null;
+    this.charAmbienceBus = null;
 
     window.setTimeout(() => {
       sources.forEach((src) => {
@@ -1641,6 +1890,935 @@ class SoundEngine {
         }
       });
     }, 180);
+  }
+
+  // ---- Character-Specific Signature Ambient Soundscapes ----
+
+  private scheduleCharacterAmbienceLoop(immediate: boolean = false) {
+    if (this.charAmbienceTimer !== null) {
+      window.clearTimeout(this.charAmbienceTimer);
+      this.charAmbienceTimer = null;
+    }
+    if (!this.ambienceStarted || !this.enabled || !this.ambienceCharacter) return;
+
+    const getCycleDelayMs = () => {
+      switch (this.ambienceCharacter) {
+        case 'big_pete':
+          return 2500;
+        case 'ol_nancy':
+          return 2250;
+        case 'bubba_joe':
+          return 2150;
+        case 'tina_mae':
+          return 2400;
+        case 'pride_percy':
+          return 1900;
+        case 'norman_nomad':
+          return 2600;
+        case 'jen_and_jan':
+          return 1960;
+        case 'fat_jackson':
+          return 2120;
+        default:
+          return 2600;
+      }
+    };
+
+    const delayMs = immediate ? 240 : getCycleDelayMs();
+    this.charAmbienceTimer = window.setTimeout(() => {
+      if (!this.ambienceStarted || !this.enabled || !this.ambienceCharacter) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        this.triggerCharacterAmbienceBar(this.ambienceCharacter);
+      }
+      this.scheduleCharacterAmbienceLoop(false);
+    }, delayMs);
+  }
+
+  private triggerCharacterAmbienceBar(skinId: PlayerSkinId) {
+    if (!this.ctx || !this.charAmbienceBus || this.ctx.state !== 'running') return;
+    const step = this.charPhraseStep++;
+    switch (skinId) {
+      case 'big_pete':
+        this.playPete70sTinnyBandBar(step);
+        break;
+      case 'ol_nancy':
+        this.playNancy1930sSwingBar(step);
+        break;
+      case 'bubba_joe':
+        this.playBubbaSaloonBar(step);
+        break;
+      case 'tina_mae':
+        this.playTinaMaeChairAndTruckBar(step);
+        break;
+      case 'pride_percy':
+        this.playPercyFestivalSpeakerBar(step);
+        break;
+      case 'norman_nomad':
+        this.playNormanRoadsideBar(step);
+        break;
+      case 'jen_and_jan':
+        this.playJenAndJanDualPopBar(step);
+        break;
+      case 'fat_jackson':
+        this.playFatJacksonAngstyRockBar(step);
+        break;
+    }
+  }
+
+  // Big Pete: Boring 70s soft-rock band muffled through bad tinny cassette/AM playback
+  private playPete70sTinnyBandBar(step: number) {
+    const ctx = this.ctx!;
+    const out = this.charAmbienceBus!;
+    const now = ctx.currentTime;
+    const dur = 2.45;
+
+    // Bad tinny speaker bandpass + slight nasal honk + tape hiss
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(590, now);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2050, now);
+    const honk = ctx.createBiquadFilter();
+    honk.type = 'peaking';
+    honk.frequency.setValueAtTime(1220, now);
+    honk.gain.setValueAtTime(5.5, now);
+
+    const bus = ctx.createGain();
+    bus.gain.setValueAtTime(0.46, now);
+    bus.connect(hp);
+    hp.connect(lp);
+    lp.connect(honk);
+    this.connectWithPan(ctx, honk, out, 0.28);
+
+    // Cassette tape hiss bed
+    const hissLen = Math.floor(ctx.sampleRate * dur);
+    const hissBuf = ctx.createBuffer(1, hissLen, ctx.sampleRate);
+    const hissData = hissBuf.getChannelData(0);
+    for (let i = 0; i < hissLen; i++) {
+      hissData[i] = (Math.random() * 2 - 1) * 0.14;
+    }
+    const hiss = ctx.createBufferSource();
+    hiss.buffer = hissBuf;
+    const hissGain = ctx.createGain();
+    hissGain.gain.setValueAtTime(0.065, now);
+    hiss.connect(hissGain);
+    hissGain.connect(bus);
+    hiss.start(now);
+    hiss.stop(now + dur);
+
+    // Boring plodding 70s bassline + cheesy organ drone (Em7 -> A7 alternation)
+    const isAlt = step % 2 === 1;
+    const bassNotes = isAlt ? [110, 110, 130.81, 146.83] : [82.41, 82.41, 98.0, 110.0];
+    const chord = isAlt ? [220, 277.18, 329.63, 392.0] : [164.81, 196.0, 246.94, 293.66];
+
+    // Cheesy Farfisa organ pad with subtle cheap tape wow wobble
+    chord.forEach((f) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.linearRampToValueAtTime(f * 0.992, now + 1.2);
+      osc.frequency.linearRampToValueAtTime(f * 1.005, now + 2.3);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.042, now + 0.15);
+      g.gain.setValueAtTime(0.038, now + 2.05);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
+      osc.connect(g);
+      g.connect(bus);
+      osc.start(now);
+      osc.stop(now + 2.44);
+    });
+
+    // Plodding muffled bass & cardboard snare ticks
+    bassNotes.forEach((bf, idx) => {
+      const t = now + idx * 0.6;
+      const bass = ctx.createOscillator();
+      const bg = ctx.createGain();
+      bass.type = 'triangle';
+      bass.frequency.setValueAtTime(bf * 2, t);
+      bg.gain.setValueAtTime(0.001, t);
+      bg.gain.linearRampToValueAtTime(0.14, t + 0.02);
+      bg.gain.exponentialRampToValueAtTime(0.002, t + 0.45);
+      bass.connect(bg);
+      bg.connect(bus);
+      bass.start(t);
+      bass.stop(t + 0.48);
+
+      // Tinny snare/hat tick on beats 2 & 4
+      if (idx === 1 || idx === 3) {
+        const tickLen = Math.floor(ctx.sampleRate * 0.055);
+        const tickBuf = ctx.createBuffer(1, tickLen, ctx.sampleRate);
+        const td = tickBuf.getChannelData(0);
+        for (let i = 0; i < tickLen; i++) {
+          td[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.015));
+        }
+        const tickSrc = ctx.createBufferSource();
+        tickSrc.buffer = tickBuf;
+        const tg = ctx.createGain();
+        tg.gain.setValueAtTime(0.16, t);
+        tickSrc.connect(tg);
+        tg.connect(bus);
+        tickSrc.start(t);
+      }
+    });
+  }
+
+  // Ol' Nancy: Old 1930s NY club folk-jazz swing record player (vinyl crackle + stride swing + brass/clarinet)
+  private playNancy1930sSwingBar(step: number) {
+    const ctx = this.ctx!;
+    const out = this.charAmbienceBus!;
+    const now = ctx.currentTime;
+    const dur = 2.2;
+
+    // 78rpm shellac phonograph filter
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(340, now);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2480, now);
+    const warm = ctx.createBiquadFilter();
+    warm.type = 'peaking';
+    warm.frequency.setValueAtTime(1020, now);
+    warm.gain.setValueAtTime(4.0, now);
+
+    const bus = ctx.createGain();
+    bus.gain.setValueAtTime(0.52, now);
+    bus.connect(hp);
+    hp.connect(lp);
+    lp.connect(warm);
+    this.connectWithPan(ctx, warm, out, -0.22);
+
+    // Warm 78rpm shellac hiss + tiny random vinyl dust crackle pops
+    const vinylLen = Math.floor(ctx.sampleRate * dur);
+    const vinylBuf = ctx.createBuffer(1, vinylLen, ctx.sampleRate);
+    const vd = vinylBuf.getChannelData(0);
+    for (let i = 0; i < vinylLen; i++) {
+      const dustPop = Math.random() < 0.0011 ? (Math.random() * 2 - 1) * 0.95 : 0;
+      vd[i] = (Math.random() * 2 - 1) * 0.065 + dustPop;
+    }
+    const vinyl = ctx.createBufferSource();
+    vinyl.buffer = vinylBuf;
+    const vg = ctx.createGain();
+    vg.gain.setValueAtTime(0.11, now);
+    vinyl.connect(vg);
+    vg.connect(bus);
+    vinyl.start(now);
+    vinyl.stop(now + dur);
+
+    // 1930s Swing progression: C6 -> A7 -> Dm7 -> G7
+    const barIdx = step % 4;
+    const bassSeq = [
+      [130.81, 164.81, 196.0, 220.0], // C stride
+      [110.0, 138.59, 164.81, 196.0], // A7 stride
+      [146.83, 174.61, 220.0, 261.63], // Dm7 stride
+      [98.0, 123.47, 146.83, 174.61] // G7 stride
+    ][barIdx];
+
+    const chordSeq = [
+      [261.63, 329.63, 392.0, 440.0],
+      [220.0, 277.18, 329.63, 392.0],
+      [293.66, 349.23, 440.0, 523.25],
+      [196.0, 246.94, 293.66, 349.23]
+    ][barIdx];
+
+    const clarinetMelody = [
+      [523.25, 659.25, 587.33, 523.25],
+      [554.37, 659.25, 493.88, 440.0],
+      [587.33, 698.46, 659.25, 587.33],
+      [587.33, 523.25, 493.88, 392.0]
+    ][barIdx];
+
+    const beatDur = 0.54;
+    for (let b = 0; b < 4; b++) {
+      const t = now + b * beatDur;
+
+      // Walking bass note
+      const bass = ctx.createOscillator();
+      const bg = ctx.createGain();
+      bass.type = 'triangle';
+      bass.frequency.setValueAtTime(bassSeq[b], t);
+      bg.gain.setValueAtTime(0.001, t);
+      bg.gain.linearRampToValueAtTime(0.16, t + 0.02);
+      bg.gain.exponentialRampToValueAtTime(0.003, t + beatDur * 0.88);
+      bass.connect(bg);
+      bg.connect(bus);
+      bass.start(t);
+      bass.stop(t + beatDur * 0.92);
+
+      // Folk-jazz guitar/banjo comp stab on swung beats 2 & 4 (plus swung skip)
+      if (b === 1 || b === 3) {
+        chordSeq.forEach((cf) => {
+          const osc = ctx.createOscillator();
+          const cg = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(cf, t);
+          cg.gain.setValueAtTime(0.001, t);
+          cg.gain.linearRampToValueAtTime(0.045, t + 0.01);
+          cg.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          osc.connect(cg);
+          cg.connect(bus);
+          osc.start(t);
+          osc.stop(t + 0.18);
+        });
+      }
+
+      // Swung brushed-snare triplet pulse ("spang-a-lang")
+      [0, beatDur * 0.66].forEach((swOff, sIdx) => {
+        if (b % 2 === 0 && sIdx === 1) return;
+        const st = t + swOff;
+        const bLen = Math.floor(ctx.sampleRate * 0.04);
+        const bBuf = ctx.createBuffer(1, bLen, ctx.sampleRate);
+        const bd = bBuf.getChannelData(0);
+        for (let i = 0; i < bLen; i++) {
+          bd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.014));
+        }
+        const bSrc = ctx.createBufferSource();
+        bSrc.buffer = bBuf;
+        const bgain = ctx.createGain();
+        bgain.gain.setValueAtTime(sIdx === 0 ? 0.075 : 0.055, st);
+        bSrc.connect(bgain);
+        bgain.connect(bus);
+        bSrc.start(st);
+      });
+
+      // Jaunty 1930s NY clarinet / folk-jazz horn melody
+      const melT = t + (b % 2 === 1 ? 0.06 : 0);
+      const mel = ctx.createOscillator();
+      const mg = ctx.createGain();
+      mel.type = 'sine';
+      mel.frequency.setValueAtTime(clarinetMelody[b], melT);
+      mg.gain.setValueAtTime(0.001, melT);
+      mg.gain.linearRampToValueAtTime(0.095, melT + 0.025);
+      mg.gain.exponentialRampToValueAtTime(0.002, melT + beatDur * 0.78);
+      mel.connect(mg);
+      mg.connect(bus);
+      mel.start(melT);
+      mel.stop(melT + beatDur * 0.82);
+    }
+  }
+
+  // Bubba Joe: Wild West barroom & detuned honky-tonk saloon piano ambient sounds
+  private playBubbaSaloonBar(step: number) {
+    const ctx = this.ctx!;
+    const out = this.charAmbienceBus!;
+    const now = ctx.currentTime;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(3400, now);
+    const bus = ctx.createGain();
+    bus.gain.setValueAtTime(0.48, now);
+    bus.connect(lp);
+    this.connectWithPan(ctx, lp, out, 0.12);
+
+    const playTackNote = (freq: number, start: number, dur: number, amp: number) => {
+      // Honky-tonk detuned dual upright piano strings
+      [-0.006, 0.006].forEach((det) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq * (1 + det), start);
+        g.gain.setValueAtTime(0.001, start);
+        g.gain.linearRampToValueAtTime(amp, start + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        osc.connect(g);
+        g.connect(bus);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      });
+    };
+
+    const bar = step % 4;
+    const roots = [130.81, 174.61, 130.81, 196.0]; // C, F, C, G
+    const root = roots[bar];
+    const chords = [
+      [261.63, 329.63, 392.0],
+      [349.23, 440.0, 523.25],
+      [261.63, 329.63, 392.0],
+      [293.66, 392.0, 493.88]
+    ][bar];
+    const ragLick = [
+      [523.25, 659.25, 587.33, 523.25, 659.25, 783.99],
+      [698.46, 659.25, 587.33, 523.25, 587.33, 698.46],
+      [523.25, 493.88, 523.25, 659.25, 587.33, 523.25],
+      [587.33, 659.25, 783.99, 659.25, 587.33, 493.88]
+    ][bar];
+
+    // Boom-chuck ragtime left hand (beats 1, 2, 3, 4)
+    [0, 0.52, 1.04, 1.56].forEach((off, idx) => {
+      const t = now + off;
+      if (idx % 2 === 0) {
+        playTackNote(idx === 0 ? root : root * 1.5, t, 0.36, 0.11);
+      } else {
+        chords.forEach((cf) => playTackNote(cf, t, 0.24, 0.048));
+      }
+    });
+
+    // Syncopated saloon right-hand ragtime run
+    ragLick.forEach((nf, idx) => {
+      playTackNote(nf, now + idx * 0.34 + (idx % 2 === 1 ? 0.04 : 0), 0.28, 0.068);
+    });
+
+    // Occasional barroom glass clink or wooden saloon creak
+    if (Math.random() < 0.72) {
+      const clinkT = now + 0.65 + Math.random() * 0.9;
+      [2150, 3290].forEach((cf, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(cf + Math.random() * 140, clinkT + i * 0.03);
+        g.gain.setValueAtTime(0.001, clinkT + i * 0.03);
+        g.gain.linearRampToValueAtTime(0.045, clinkT + i * 0.03 + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0008, clinkT + i * 0.03 + 0.18);
+        osc.connect(g);
+        this.connectWithPan(ctx, g, out, -0.52);
+        osc.start(clinkT + i * 0.03);
+        osc.stop(clinkT + i * 0.03 + 0.2);
+      });
+    }
+  }
+
+  // Tina-Mae: Buckling chair metal & plastic creaks + distant reversing vehicle backup beeper
+  private playTinaMaeChairAndTruckBar(step: number) {
+    const ctx = this.ctx!;
+    const out = this.charAmbienceBus!;
+    const now = ctx.currentTime;
+
+    // 1. Distant reversing vehicle backup alarm ("beep... beep... beep...") muffled outside the stall
+    const truckPan = 0.52;
+    [0.12, 1.08, 2.04].forEach((off) => {
+      const t = now + off;
+      const beep = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      beep.type = 'square';
+      beep.frequency.setValueAtTime(1120, t);
+
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(980, t);
+
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.068, t + 0.012);
+      g.gain.setValueAtTime(0.064, t + 0.26);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.32);
+
+      beep.connect(lp);
+      lp.connect(g);
+      this.connectWithPan(ctx, g, out, truckPan);
+      beep.start(t);
+      beep.stop(t + 0.34);
+    });
+
+    // Subtle distant truck engine rumble underneath the backup alarm
+    const diesel = ctx.createOscillator();
+    const dieselLP = ctx.createBiquadFilter();
+    const dieselG = ctx.createGain();
+    diesel.type = 'sawtooth';
+    diesel.frequency.setValueAtTime(54, now);
+    dieselLP.type = 'lowpass';
+    dieselLP.frequency.setValueAtTime(140, now);
+    dieselG.gain.setValueAtTime(0.001, now);
+    dieselG.gain.linearRampToValueAtTime(0.085, now + 0.3);
+    dieselG.gain.setValueAtTime(0.08, now + 1.9);
+    dieselG.gain.exponentialRampToValueAtTime(0.001, now + 2.35);
+    diesel.connect(dieselLP);
+    dieselLP.connect(dieselG);
+    this.connectWithPan(ctx, dieselG, out, truckPan);
+    diesel.start(now);
+    diesel.stop(now + 2.38);
+
+    // 2. Strained metal chair groan buckling under heavy weight
+    const creakAt = now + (step % 2 === 0 ? 0.35 : 0.72);
+    const metal = ctx.createOscillator();
+    const metalBP = ctx.createBiquadFilter();
+    const metalG = ctx.createGain();
+    metal.type = 'sawtooth';
+    metal.frequency.setValueAtTime(98 + (step % 3) * 14, creakAt);
+    metal.frequency.linearRampToValueAtTime(162, creakAt + 0.22);
+    metal.frequency.linearRampToValueAtTime(86, creakAt + 0.56);
+
+    metalBP.type = 'bandpass';
+    metalBP.frequency.setValueAtTime(460, creakAt);
+    metalBP.Q.setValueAtTime(5.2, creakAt);
+
+    metalG.gain.setValueAtTime(0.001, creakAt);
+    metalG.gain.linearRampToValueAtTime(0.24, creakAt + 0.09);
+    metalG.gain.linearRampToValueAtTime(0.18, creakAt + 0.38);
+    metalG.gain.exponentialRampToValueAtTime(0.001, creakAt + 0.62);
+
+    metal.connect(metalBP);
+    metalBP.connect(metalG);
+    this.connectWithPan(ctx, metalG, out, -0.18);
+    metal.start(creakAt);
+    metal.stop(creakAt + 0.65);
+
+    // 3. Sharp brittle plastic shell creaks & buckle snaps
+    [creakAt + 0.14, creakAt + 0.44, creakAt + 1.25].forEach((pt, idx) => {
+      const pLen = Math.floor(ctx.sampleRate * 0.045);
+      const pBuf = ctx.createBuffer(1, pLen, ctx.sampleRate);
+      const pd = pBuf.getChannelData(0);
+      for (let i = 0; i < pLen; i++) {
+        pd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.01));
+      }
+      const pSrc = ctx.createBufferSource();
+      pSrc.buffer = pBuf;
+      const pBP = ctx.createBiquadFilter();
+      pBP.type = 'bandpass';
+      pBP.frequency.setValueAtTime(1450 + idx * 380, pt);
+      pBP.Q.setValueAtTime(4.8, pt);
+      const pg = ctx.createGain();
+      pg.gain.setValueAtTime(0.22, pt);
+      pg.gain.exponentialRampToValueAtTime(0.002, pt + 0.045);
+      pSrc.connect(pBP);
+      pBP.connect(pg);
+      this.connectWithPan(ctx, pg, out, idx % 2 === 0 ? -0.3 : 0.2);
+      pSrc.start(pt);
+    });
+  }
+
+  // Pride Month Percy: God-awful doof-doof festival EDM blown out of a cheap speaker (kept at gentle ambient level)
+  private playPercyFestivalSpeakerBar(step: number) {
+    const ctx = this.ctx!;
+    const out = this.charAmbienceBus!;
+    const now = ctx.currentTime;
+    const beatDur = 0.465; // ~129 BPM relentless doof-doof
+
+    // Blown tiny speaker waveshaper distortion + box rattle EQ, padded down so it stays ambient
+    const shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 255 - 1;
+      curve[i] = Math.tanh(x * 7.5);
+    }
+    shaper.curve = curve;
+
+    const speakerBox = ctx.createBiquadFilter();
+    speakerBox.type = 'bandpass';
+    speakerBox.frequency.setValueAtTime(980, now);
+    speakerBox.Q.setValueAtTime(0.85, now);
+
+    const grillBuzz = ctx.createBiquadFilter();
+    grillBuzz.type = 'peaking';
+    grillBuzz.frequency.setValueAtTime(2400, now);
+    grillBuzz.gain.setValueAtTime(5.5, now);
+
+    const bus = ctx.createGain();
+    bus.gain.setValueAtTime(0.3, now);
+    shaper.connect(speakerBox);
+    speakerBox.connect(grillBuzz);
+    grillBuzz.connect(bus);
+    this.connectWithPan(ctx, bus, out, 0.25);
+
+    const bassNote = [65.41, 65.41, 58.27, 51.91][step % 4];
+    const synthChord = [
+      [261.63, 311.13, 392.0],
+      [261.63, 311.13, 392.0],
+      [233.08, 293.66, 349.23],
+      [207.65, 261.63, 311.13]
+    ][step % 4];
+
+    for (let b = 0; b < 4; b++) {
+      const t = now + b * beatDur;
+
+      // Blown "DOOF" kick pounding the cheap cone into clipping
+      const kick = ctx.createOscillator();
+      const kg = ctx.createGain();
+      kick.type = 'sine';
+      kick.frequency.setValueAtTime(145, t);
+      kick.frequency.exponentialRampToValueAtTime(48, t + 0.14);
+      kg.gain.setValueAtTime(0.95, t);
+      kg.gain.exponentialRampToValueAtTime(0.01, t + 0.26);
+      kick.connect(kg);
+      kg.connect(shaper);
+      kick.start(t);
+      kick.stop(t + 0.28);
+
+      // Plastic grill rattle burst synchronized with every doof kick
+      const rattleLen = Math.floor(ctx.sampleRate * 0.06);
+      const rattleBuf = ctx.createBuffer(1, rattleLen, ctx.sampleRate);
+      const rd = rattleBuf.getChannelData(0);
+      for (let i = 0; i < rattleLen; i++) {
+        rd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.016));
+      }
+      const rSrc = ctx.createBufferSource();
+      rSrc.buffer = rattleBuf;
+      const rg = ctx.createGain();
+      rg.gain.setValueAtTime(0.24, t);
+      rSrc.connect(rg);
+      rg.connect(shaper);
+      rSrc.start(t);
+
+      // Off-beat cheesy festival supersaw stab + sizzling hi-hat
+      const offT = t + beatDur * 0.5;
+      synthChord.forEach((f, ci) => {
+        const sOsc = ctx.createOscillator();
+        const sg = ctx.createGain();
+        sOsc.type = 'sawtooth';
+        sOsc.frequency.setValueAtTime(f * (ci === 1 ? 1.008 : 0.994), offT);
+        sg.gain.setValueAtTime(0.001, offT);
+        sg.gain.linearRampToValueAtTime(0.14, offT + 0.015);
+        sg.gain.exponentialRampToValueAtTime(0.004, offT + 0.18);
+        sOsc.connect(sg);
+        sg.connect(shaper);
+        sOsc.start(offT);
+        sOsc.stop(offT + 0.2);
+      });
+
+      // Off-beat bass pump
+      const bOsc = ctx.createOscillator();
+      const bg = ctx.createGain();
+      bOsc.type = 'sawtooth';
+      bOsc.frequency.setValueAtTime(bassNote, offT);
+      bg.gain.setValueAtTime(0.28, offT);
+      bg.gain.exponentialRampToValueAtTime(0.008, offT + 0.2);
+      bOsc.connect(bg);
+      bg.connect(shaper);
+      bOsc.start(offT);
+      bOsc.stop(offT + 0.22);
+    }
+  }
+
+  // Norman the Nomad: Outdoor crows cawing + distant cars honking & passing roadside rumble
+  private playNormanRoadsideBar(step: number) {
+    const ctx = this.ctx!;
+    const out = this.charAmbienceBus!;
+    const now = ctx.currentTime;
+
+    // 1. Subtle distant roadside traffic whoosh
+    if (step % 2 === 0) {
+      const wDur = 1.9;
+      const wBuf = this.createSoftNoiseBuffer(ctx, wDur, 0.45);
+      const wSrc = ctx.createBufferSource();
+      wSrc.buffer = wBuf;
+      const wLP = ctx.createBiquadFilter();
+      wLP.type = 'lowpass';
+      wLP.frequency.setValueAtTime(320, now);
+      wLP.frequency.linearRampToValueAtTime(620, now + 0.9);
+      wLP.frequency.linearRampToValueAtTime(260, now + wDur);
+      const wg = ctx.createGain();
+      wg.gain.setValueAtTime(0.001, now);
+      wg.gain.linearRampToValueAtTime(0.075, now + 0.85);
+      wg.gain.exponentialRampToValueAtTime(0.001, now + wDur);
+      wSrc.connect(wLP);
+      wLP.connect(wg);
+      this.connectWithPan(ctx, wg, out, step % 4 === 0 ? -0.35 : 0.35);
+      wSrc.start(now);
+      wSrc.stop(now + wDur + 0.04);
+    }
+
+    // 2. Raspy crows cawing ("CAW! CAW! CAW!")
+    const crowPan = step % 2 === 0 ? -0.58 : 0.54;
+    const cawCount = step % 3 === 0 ? 3 : 2;
+    for (let c = 0; c < cawCount; c++) {
+      const ct = now + 0.16 + c * 0.42 + (Math.random() * 0.05);
+      const cDur = 0.25 + Math.random() * 0.05;
+      const caw = ctx.createOscillator();
+      const vib = ctx.createOscillator();
+      const vibGain = ctx.createGain();
+      const formant = ctx.createBiquadFilter();
+      const lp = ctx.createBiquadFilter();
+      const cg = ctx.createGain();
+
+      caw.type = 'sawtooth';
+      const fStart = 640 + (c % 2) * 55;
+      caw.frequency.setValueAtTime(fStart, ct);
+      caw.frequency.exponentialRampToValueAtTime(fStart * 0.72, ct + cDur);
+
+      // Harsh vocal fry vibrato for crow rasp
+      vib.type = 'sine';
+      vib.frequency.setValueAtTime(42, ct);
+      vibGain.gain.setValueAtTime(38, ct);
+      vib.connect(vibGain);
+      vibGain.connect(caw.frequency);
+
+      formant.type = 'bandpass';
+      formant.frequency.setValueAtTime(1240, ct);
+      formant.Q.setValueAtTime(3.2, ct);
+
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2200, ct);
+
+      cg.gain.setValueAtTime(0.001, ct);
+      cg.gain.linearRampToValueAtTime(0.145, ct + 0.035);
+      cg.gain.setValueAtTime(0.125, ct + cDur * 0.6);
+      cg.gain.exponentialRampToValueAtTime(0.001, ct + cDur);
+
+      caw.connect(formant);
+      formant.connect(lp);
+      lp.connect(cg);
+      this.connectWithPan(ctx, cg, out, crowPan);
+      caw.start(ct);
+      vib.start(ct);
+      caw.stop(ct + cDur + 0.02);
+      vib.stop(ct + cDur + 0.02);
+    }
+
+    // 3. Distant dual-tone car horn honk ("HONK-HONK!")
+    const honkPan = crowPan > 0 ? -0.45 : 0.48;
+    const honkStarts = step % 2 === 1 ? [1.28, 1.54] : [1.45];
+    honkStarts.forEach((hOff, hi) => {
+      const ht = now + hOff;
+      const hDur = hi === 0 && honkStarts.length > 1 ? 0.14 : 0.34;
+      [392.0, 493.88].forEach((hf) => {
+        const osc = ctx.createOscillator();
+        const lp = ctx.createBiquadFilter();
+        const hg = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(hf, ht);
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(860, ht); // muffled distance
+        hg.gain.setValueAtTime(0.001, ht);
+        hg.gain.linearRampToValueAtTime(0.048, ht + 0.018);
+        hg.gain.setValueAtTime(0.044, ht + hDur - 0.04);
+        hg.gain.exponentialRampToValueAtTime(0.0008, ht + hDur);
+        osc.connect(lp);
+        lp.connect(hg);
+        this.connectWithPan(ctx, hg, out, honkPan);
+        osc.start(ht);
+        osc.stop(ht + hDur + 0.02);
+      });
+    });
+  }
+
+  // Jen & Jan: Two separate, conflicting, equally dreadful pop songs with a muffled whining lady singing
+  private playJenAndJanDualPopBar(step: number) {
+    const ctx = this.ctx!;
+    const out = this.charAmbienceBus!;
+    const now = ctx.currentTime;
+
+    // Song A (Left ear): Cheesy 126 BPM C-major bubblegum pop + nasally whining vocalist
+    const songALp = ctx.createBiquadFilter();
+    songALp.type = 'lowpass';
+    songALp.frequency.setValueAtTime(1650, now);
+    const songAGain = ctx.createGain();
+    songAGain.gain.setValueAtTime(0.32, now);
+    songALp.connect(songAGain);
+    this.connectWithPan(ctx, songAGain, out, -0.52);
+
+    const chordsA = [
+      [261.63, 329.63, 392.0],
+      [196.0, 246.94, 293.66],
+      [220.0, 261.63, 329.63],
+      [174.61, 220.0, 261.63]
+    ][step % 4];
+    const beatA = 0.475;
+    for (let b = 0; b < 4; b++) {
+      const t = now + b * beatA;
+      chordsA.forEach((f) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.06, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.002, t + 0.24);
+        osc.connect(g);
+        g.connect(songALp);
+        osc.start(t);
+        osc.stop(t + 0.26);
+      });
+    }
+
+    // Whining lady A (muffled nasal vibrato sliding flat across notes)
+    const whineA = [587.33, 659.25, 523.25][step % 3];
+    const vOscA = ctx.createOscillator();
+    const vNasalA = ctx.createBiquadFilter();
+    const vGainA = ctx.createGain();
+    vOscA.type = 'sawtooth';
+    vOscA.frequency.setValueAtTime(whineA, now + 0.12);
+    vOscA.frequency.linearRampToValueAtTime(whineA * 0.94, now + 0.95);
+    vOscA.frequency.linearRampToValueAtTime(whineA * 1.03, now + 1.55);
+    vNasalA.type = 'bandpass';
+    vNasalA.frequency.setValueAtTime(1180, now + 0.12);
+    vNasalA.Q.setValueAtTime(4.2, now + 0.12);
+    vGainA.gain.setValueAtTime(0.001, now + 0.12);
+    vGainA.gain.linearRampToValueAtTime(0.24, now + 0.28);
+    vGainA.gain.setValueAtTime(0.2, now + 1.25);
+    vGainA.gain.exponentialRampToValueAtTime(0.001, now + 1.68);
+    vOscA.connect(vNasalA);
+    vNasalA.connect(vGainA);
+    vGainA.connect(songALp);
+    vOscA.start(now + 0.12);
+    vOscA.stop(now + 1.72);
+
+    // Song B (Right ear): Conflicting 109 BPM Db-major/Bbm tragic-electro pop + whining lady B
+    const songBLp = ctx.createBiquadFilter();
+    songBLp.type = 'lowpass';
+    songBLp.frequency.setValueAtTime(1550, now);
+    const songBGain = ctx.createGain();
+    songBGain.gain.setValueAtTime(0.32, now);
+    songBLp.connect(songBGain);
+    this.connectWithPan(ctx, songBGain, out, 0.54);
+
+    const chordsB = [
+      [277.18, 349.23, 415.3], // Db
+      [207.65, 261.63, 311.13], // Ab
+      [233.08, 277.18, 349.23], // Bbm
+      [185.0, 233.08, 277.18] // Gb
+    ][(step + 1) % 4];
+    const beatB = 0.55;
+    for (let b = 0; b < 3; b++) {
+      const t = now + 0.18 + b * beatB;
+      chordsB.forEach((f) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.065, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.002, t + 0.34);
+        osc.connect(g);
+        g.connect(songBLp);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
+    }
+
+    // Whining lady B (overlapping flat-pitched melodramatic wail)
+    const whineB = [622.25, 554.37, 466.16][step % 3];
+    const vOscB = ctx.createOscillator();
+    const vNasalB = ctx.createBiquadFilter();
+    const vGainB = ctx.createGain();
+    vOscB.type = 'sawtooth';
+    vOscB.frequency.setValueAtTime(whineB * 0.96, now + 0.35);
+    vOscB.frequency.linearRampToValueAtTime(whineB * 1.04, now + 0.85);
+    vOscB.frequency.linearRampToValueAtTime(whineB * 0.89, now + 1.82);
+    vNasalB.type = 'bandpass';
+    vNasalB.frequency.setValueAtTime(1040, now + 0.35);
+    vNasalB.Q.setValueAtTime(4.5, now + 0.35);
+    vGainB.gain.setValueAtTime(0.001, now + 0.35);
+    vGainB.gain.linearRampToValueAtTime(0.24, now + 0.52);
+    vGainB.gain.setValueAtTime(0.19, now + 1.45);
+    vGainB.gain.exponentialRampToValueAtTime(0.001, now + 1.88);
+    vOscB.connect(vNasalB);
+    vNasalB.connect(vGainB);
+    vGainB.connect(songBLp);
+    vOscB.start(now + 0.35);
+    vOscB.stop(now + 1.92);
+  }
+
+  // Fat Jackson: Overly serious corny 2000s butt-rock / angsty edge-lord power-chord ballad
+  private playFatJacksonAngstyRockBar(step: number) {
+    const ctx = this.ctx!;
+    const out = this.charAmbienceBus!;
+    const now = ctx.currentTime;
+
+    // Distorted amp stack filtered nicely so it sits comfortably in background ambience
+    const ampClip = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 255 - 1;
+      curve[i] = Math.tanh(x * 5.2);
+    }
+    ampClip.curve = curve;
+
+    const cabLP = ctx.createBiquadFilter();
+    cabLP.type = 'lowpass';
+    cabLP.frequency.setValueAtTime(2150, now);
+
+    const bus = ctx.createGain();
+    bus.gain.setValueAtTime(0.32, now);
+    ampClip.connect(cabLP);
+    cabLP.connect(bus);
+    this.connectWithPan(ctx, bus, out, -0.15);
+
+    // Melodramatic minor Drop-D progression: Dm5 -> Bb5 -> Gm5 -> A5
+    const barIdx = step % 4;
+    const rootFreq = [73.42, 58.27, 98.0, 110.0][barIdx];
+    const leadNote = [587.33, 466.16, 523.25, 440.0][barIdx];
+    const arpNotes = [rootFreq * 2, rootFreq * 3, rootFreq * 4.76, rootFreq * 4]; // dark minor arpeggio
+
+    // 1. Overly dramatic clean/chorus "sad verses" arpeggio
+    arpNotes.forEach((af, i) => {
+      const t = now + i * 0.48;
+      const aOsc = ctx.createOscillator();
+      const ag = ctx.createGain();
+      aOsc.type = 'triangle';
+      aOsc.frequency.setValueAtTime(af, t);
+      ag.gain.setValueAtTime(0.001, t);
+      ag.gain.linearRampToValueAtTime(0.16, t + 0.02);
+      ag.gain.exponentialRampToValueAtTime(0.003, t + 0.56);
+      aOsc.connect(ag);
+      ag.connect(bus);
+      aOsc.start(t);
+      aOsc.stop(t + 0.58);
+    });
+
+    // 2. Heavy angsty power-chord chugs (root + 5th + octave through tube crunch)
+    [0, 0.52, 1.04, 1.38, 1.68].forEach((off, ci) => {
+      const t = now + off;
+      const chordDur = ci === 0 || ci === 2 ? 0.42 : 0.24;
+      [rootFreq, rootFreq * 1.498, rootFreq * 2].forEach((pf) => {
+        const gOsc = ctx.createOscillator();
+        const gg = ctx.createGain();
+        gOsc.type = 'sawtooth';
+        gOsc.frequency.setValueAtTime(pf, t);
+        gg.gain.setValueAtTime(0.001, t);
+        gg.gain.linearRampToValueAtTime(0.13, t + 0.015);
+        gg.gain.exponentialRampToValueAtTime(0.004, t + chordDur);
+        gOsc.connect(gg);
+        gg.connect(ampClip);
+        gOsc.start(t);
+        gOsc.stop(t + chordDur + 0.03);
+      });
+    });
+
+    // 3. Overblown dramatic rock drums (BOOM... CRACK... crash)
+    [0, 1.36].forEach((kt) => {
+      const t = now + kt;
+      const k = ctx.createOscillator();
+      const kg = ctx.createGain();
+      k.type = 'sine';
+      k.frequency.setValueAtTime(115, t);
+      k.frequency.exponentialRampToValueAtTime(42, t + 0.16);
+      kg.gain.setValueAtTime(0.28, t);
+      kg.gain.exponentialRampToValueAtTime(0.004, t + 0.22);
+      k.connect(kg);
+      kg.connect(bus);
+      k.start(t);
+      k.stop(t + 0.24);
+    });
+    const snareT = now + 1.04;
+    const sLen = Math.floor(ctx.sampleRate * 0.18);
+    const sBuf = ctx.createBuffer(1, sLen, ctx.sampleRate);
+    const sd = sBuf.getChannelData(0);
+    for (let i = 0; i < sLen; i++) {
+      sd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.055));
+    }
+    const sSrc = ctx.createBufferSource();
+    sSrc.buffer = sBuf;
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.22, snareT);
+    sSrc.connect(sg);
+    sg.connect(bus);
+    sSrc.start(snareT);
+
+    // 4. Weeping overly earnest pinch-harmonic guitar bend
+    if (step % 2 === 1) {
+      const lT = now + 0.6;
+      const lead = ctx.createOscillator();
+      const vib = ctx.createOscillator();
+      const vg = ctx.createGain();
+      const lg = ctx.createGain();
+      lead.type = 'sawtooth';
+      lead.frequency.setValueAtTime(leadNote * 0.89, lT);
+      lead.frequency.linearRampToValueAtTime(leadNote, lT + 0.35);
+      vib.frequency.setValueAtTime(6.2, lT);
+      vg.gain.setValueAtTime(11, lT);
+      vib.connect(vg);
+      vg.connect(lead.frequency);
+      lg.gain.setValueAtTime(0.001, lT);
+      lg.gain.linearRampToValueAtTime(0.11, lT + 0.12);
+      lg.gain.exponentialRampToValueAtTime(0.002, lT + 1.25);
+      lead.connect(lg);
+      lg.connect(ampClip);
+      lead.start(lT);
+      vib.start(lT);
+      lead.stop(lT + 1.28);
+      vib.stop(lT + 1.28);
+    }
   }
 
   private scheduleNextAmbientEvent(initial: boolean = false) {

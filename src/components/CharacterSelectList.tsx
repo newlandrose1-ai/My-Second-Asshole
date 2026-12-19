@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, Sparkles } from 'lucide-react';
 import { ComposedMealProfile, PlayerSkinId } from '../types/game';
 import { PLAYER_SKINS, getPlayerSkin } from '../utils/gameData';
+import { getAssProfile } from '../utils/assEngine';
 import { CharacterPortraitCircle } from './GameIcons';
 
 interface CharacterSelectListProps {
@@ -10,71 +11,12 @@ interface CharacterSelectListProps {
   mealProfile?: ComposedMealProfile;
 }
 
-const UPCOMING_SILHOUETTE_VARIANTS = [
-  'mohawk',
-  'wide_brim',
-  'giant_buns'
-] as const;
-
-type SilhouetteVariant = (typeof UPCOMING_SILHOUETTE_VARIANTS)[number];
-
-const MysteryFighterSilhouette: React.FC<{ variant: SilhouetteVariant }> = ({ variant }) => {
-  return (
-    <svg viewBox="0 0 64 64" fill="none" className="w-full h-full block" aria-hidden="true">
-      <rect width="64" height="64" fill="#e6dcc9" />
-      <radialGradient id={`sil-glow-${variant}`} cx="50%" cy="32%" r="60%">
-        <stop offset="0%" stopColor="#f5efe2" stopOpacity="0.85" />
-        <stop offset="100%" stopColor="#d4c7b0" stopOpacity="0.65" />
-      </radialGradient>
-      <rect width="64" height="64" fill={`url(#sil-glow-${variant})`} />
-
-      {/* Shoulder Bust */}
-      <path d="M12 66c3-11 10-16 20-16s17 5 20 16H12z" fill="#b4a796" />
-
-      {/* Distinct Fighter Head Silhouettes */}
-      {variant === 'mohawk' && (
-        <g fill="#a99b89">
-          <path d="M27 8l5-4 5 4-1 10h-8l-1-10z" />
-          <ellipse cx="32" cy="31" rx="12.5" ry="13.5" />
-        </g>
-      )}
-      {variant === 'wide_brim' && (
-        <g fill="#a99b89">
-          <rect x="12" y="21" width="40" height="4.5" rx="2" />
-          <path d="M20 22c1-7 5-10 12-10s11 3 12 10H20z" />
-          <ellipse cx="32" cy="33" rx="12" ry="12.5" />
-        </g>
-      )}
-      {variant === 'giant_buns' && (
-        <g fill="#a99b89">
-          <circle cx="19" cy="20" r="6.5" />
-          <circle cx="45" cy="20" r="6.5" />
-          <ellipse cx="32" cy="31.5" rx="12.5" ry="13" />
-        </g>
-      )}
-
-      {/* Subtle Question Mark */}
-      <text
-        x="32"
-        y="37"
-        textAnchor="middle"
-        fontSize="16"
-        fontWeight="900"
-        fontFamily="monospace"
-        fill="#efe6d6"
-        opacity="0.72"
-      >
-        ?
-      </text>
-    </svg>
-  );
-};
-
 export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
   playerSkinId,
   onSelectPlayerSkin
 }) => {
   const activeSkin = getPlayerSkin(playerSkinId);
+  const activeAss = getAssProfile(activeSkin.id);
 
   return (
     <div
@@ -105,7 +47,7 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
           Pick Your Fighter
         </h3>
         <p className="text-[11px] font-mono font-bold text-[#4a3a31]">
-          {PLAYER_SKINS.length} Playable Contenders · {UPCOMING_SILHOUETTE_VARIANTS.length} Upcoming Slots
+          {PLAYER_SKINS.length} Playable Contenders · Pick Your Throne Champion
         </p>
       </div>
 
@@ -135,6 +77,14 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
               <p className="text-xs text-[#4a3a31] leading-relaxed">
                 {activeSkin.bio}
               </p>
+              <div className="pt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono">
+                <span className="font-black text-[#a84234] uppercase tracking-tight">
+                  {activeAss.gameplay.playstyleTitle}:
+                </span>
+                <span className="font-semibold text-[#2b211c]">
+                  {activeAss.gameplay.playstyleSummary}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -178,9 +128,9 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
                 </>
               ) : (
                 <>
-                  {(skin.id === 'jen_and_jan' ||
-                    skin.id === 'fat_jackson' ||
-                    skin.id === 'guy_manson') && (
+                  {(skin.id === 'br0d1e' ||
+                    skin.id === 'jace' ||
+                    skin.id === 'nigel') && (
                     <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#f6e59d] border border-[#5a463a] text-[#2b211c] text-[8.5px] font-mono font-black leading-none z-20">
                       NEW
                     </span>
@@ -214,35 +164,6 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
             </button>
           );
         })}
-
-        {/* Upcoming Mystery Challenger Slots */}
-        {UPCOMING_SILHOUETTE_VARIANTS.map((variant, idx) => (
-          <div
-            key={`upcoming-${variant}-${idx}`}
-            aria-label="Upcoming fighter slot — Coming Soon"
-            className="relative rounded-2xl border-2 border-dashed border-[#b6a389] bg-[#f7efe0]/80 p-2 sm:p-2.5 text-center flex flex-col items-center justify-between gap-1.5 min-h-[120px] sm:min-h-[130px] shadow-[inset_0_2px_6px_rgba(74,57,46,0.08)]"
-          >
-            <span
-              aria-hidden="true"
-              className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold text-[#8a7760]"
-            >
-              ?
-            </span>
-
-            <div className="mt-1 w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-[#b6a389] opacity-80 shrink-0">
-              <MysteryFighterSilhouette variant={variant} />
-            </div>
-
-            <div className="w-full min-w-0 pt-0.5">
-              <div className="text-[11.5px] font-display font-bold text-[#7c6a56] leading-tight">
-                Coming Soon
-              </div>
-              <div className="text-[9.5px] font-mono text-[#9a8872] truncate mt-0.5">
-                Upcoming Skin
-              </div>
-            </div>
-          </div>
-        ))}
       </div>
     </div>
   );

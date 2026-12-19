@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { GameMode, PlayerSkinId, PoopExpression, PoopQualityTier } from '../types/game';
 import { sounds } from '../utils/audio';
+import { getAssProfile, evaluateAssPhysicsFrame } from '../utils/assEngine';
 
 interface PoopLogCanvasProps {
   gameMode?: GameMode;
@@ -60,6 +61,7 @@ interface FartParticle {
   radius: number;
   alpha: number;
   rotation: number;
+  musicNote?: '♪' | '♫';
 }
 
 interface SplashDrop {
@@ -269,13 +271,21 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
 
       const canvas = canvasRef.current;
       const h = canvas ? canvas.clientHeight : 360;
+      const isRobot = propsRef.current.playerSkinId === 'br0d1e';
+      const isBigPete = (propsRef.current.playerSkinId ?? 'big_pete') === 'big_pete';
       impactTextRef.current = {
         text: droppedEarly
-          ? 'SLAP-DROPPED EARLY!'
+          ? isRobot
+            ? 'THUNK-DROPPED EARLY!'
+            : 'SLAP-DROPPED EARLY!'
+          : isRobot
+          ? `THUNK! +${lastSmackBonus} PTS`
+          : isBigPete
+          ? `CRACK! +${lastSmackBonus} PTS`
           : `SMACK! +${lastSmackBonus} PTS`,
         alpha: 1.0,
         y: Math.min(160, h * 0.42),
-        color: droppedEarly ? '#fb7185' : '#f472b6'
+        color: droppedEarly ? '#fb7185' : isRobot ? '#38bdf8' : isBigPete ? '#fb923c' : '#f472b6'
       };
     }
   }, [lastSmackTimestamp, lastSmackSide, lastSmackBonus, droppedEarly]);
@@ -369,7 +379,8 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
     if (!isFarting) return;
 
     const emitFartBurst = (volumeScale: number) => {
-      sounds.playFartBoost(volumeScale);
+      const skinId = propsRef.current.playerSkinId ?? 'big_pete';
+      sounds.playFartBoost(volumeScale, skinId);
       const canvas = canvasRef.current;
       const cx = canvas ? canvas.clientWidth / 2 : 200;
       const count = volumeScale >= 0.9 ? 14 : 9;
@@ -381,7 +392,8 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
           vy: 2 + Math.random() * 7,
           radius: 8 + Math.random() * 12,
           alpha: 0.9,
-          rotation: Math.random() * Math.PI * 2
+          rotation: Math.random() * Math.PI * 2,
+          musicNote: skinId === 'bubba_joe' && i % 2 === 0 ? (i % 4 === 0 ? '♫' : '♪') : undefined
         });
       }
       fartPulseRef.current = 1.0;
@@ -2418,28 +2430,31 @@ function drawAsscheeksAndPorcelainSeat(
   const now = Date.now();
   const perfNow = performance.now();
 
-  // Viscoelastic slap jiggle wave (Fat Jackson and Tina-Mae have extra cheek flab bounce!)
-  const slapElapsedSec = slapTriggeredAt > 0 ? Math.max(0, (perfNow - slapTriggeredAt) / 1000) : 10;
-  const isRecentlySlapped = slapElapsedSec < 0.85;
-  const flabJiggleBoost = playerSkinId === 'fat_jackson' ? 1.45 : playerSkinId === 'tina_mae' ? 1.28 : 1.0;
-  const slapWave = isRecentlySlapped
-    ? Math.sin(slapElapsedSec * 34) * Math.exp(-slapElapsedSec * 4.8) * 11 * flabJiggleBoost
-    : 0;
-  const leftSlapBounce = slapSide === 'left' ? slapWave : slapWave * 0.35;
-  const rightSlapBounce = slapSide === 'right' ? slapWave : slapWave * 0.35;
+  const assProfile = getAssProfile(playerSkinId);
+  const { anatomy } = assProfile;
+  const motion = evaluateAssPhysicsFrame(assProfile, {
+    nowMs: now,
+    perfNowMs: perfNow,
+    slapTriggeredAt,
+    slapSide,
+    isPushing,
+    isFarting,
+    tension
+  });
 
-  // Dynamic motion offsets (clench, high-tension tremble scales smoothly with visual tension!)
-  const clenchIn = isPushing ? 4 + (tension / 100) * 4 : (tension / 100) * 2.5;
-  const trembleIntensity =
-    tension > 35 ? ((tension - 35) / 65) * (isPushing ? 4.4 : 2.2) : 0;
-  const trembleSpeed = 0.055 + (tension / 100) * 0.055;
-  const trembleX = trembleIntensity > 0 ? Math.sin(now * trembleSpeed) * trembleIntensity : 0;
-  const trembleY = trembleIntensity > 0 ? Math.cos(now * (trembleSpeed * 1.25)) * (trembleIntensity * 0.72) : 0;
-  const fartFlutter = isFarting ? Math.sin(now * 0.095) * 4.5 : 0;
+  const isMetalRobot = anatomy.surfaceMaterial === 'brushed_steel';
+  const isBoneySkater = playerSkinId === 'jace';
+  const isFlappingCyclist = playerSkinId === 'nigel';
 
-  const totalSpread = Math.max(0, -clenchIn * 0.35) + Math.abs(fartFlutter) * 0.45;
-  const buttCX = centerX + trembleX;
-  const buttCY = startY + trembleY;
+  const slapElapsedSec = motion.slapElapsedSec;
+  const leftSlapBounce = motion.leftSlapBounce;
+  const rightSlapBounce = motion.rightSlapBounce;
+  const leftCyclistFlap = motion.leftFlap;
+  const rightCyclistFlap = motion.rightFlap;
+  const fartFlutter = motion.fartFlutter;
+  const totalSpread = motion.totalSpread;
+  const buttCX = centerX + motion.trembleX;
+  const buttCY = startY + motion.trembleY;
 
   // 1. Porcelain Toilet Tank with Beveled Lid & Chrome Seat Hinges (comic-inked for crisp depth)
   const tankGrad = ctx.createLinearGradient(centerX - 122, startY - 86, centerX + 122, startY - 40);
@@ -2607,8 +2622,30 @@ function drawAsscheeksAndPorcelainSeat(
   // 3. Soft Cast Ambient Occlusion Shadow from Butt onto Porcelain Seat
   ctx.fillStyle = 'rgba(72, 48, 38, 0.14)';
   ctx.beginPath();
-  ctx.ellipse(buttCX - 36 - totalSpread * 0.55, buttCY + 13, 46, 13, -0.06, 0, Math.PI * 2);
-  ctx.ellipse(buttCX + 36 + totalSpread * 0.55, buttCY + 13, 46, 13, 0.06, 0, Math.PI * 2);
+  if (playerSkinId === 'jen_and_jan') {
+    ctx.ellipse(buttCX - 46 - totalSpread * 0.45, buttCY + 13, 42, 12, -0.06, 0, Math.PI * 2);
+    ctx.ellipse(buttCX + 26 + totalSpread * 0.35, buttCY + 13, 32, 11, 0.02, 0, Math.PI * 2);
+    ctx.ellipse(buttCX + 78 + totalSpread * 0.55, buttCY + 12, 36, 11, 0.08, 0, Math.PI * 2);
+  } else {
+    ctx.ellipse(
+      buttCX - 36 - totalSpread * 0.55 + motion.breezeSwayX * 0.45,
+      buttCY + 13 + motion.breezeSwayY * 0.35,
+      46,
+      13,
+      -0.06,
+      0,
+      Math.PI * 2
+    );
+    ctx.ellipse(
+      buttCX + 36 + totalSpread * 0.55 + motion.breezeSwayX * 0.45,
+      buttCY + 13 + motion.breezeSwayY * 0.35,
+      46,
+      13,
+      0.06,
+      0,
+      Math.PI * 2
+    );
+  }
   ctx.fill();
 
   // 4. Unified Cohesive Waist, Hips & Soft Pastel Grimy Cartoon Butt Anatomy
@@ -2634,7 +2671,9 @@ function drawAsscheeksAndPorcelainSeat(
   const isMassiveMuffin = playerSkinId === 'fat_jackson';
   const isGreenAlien = playerSkinId === 'guy_manson';
 
-  const skinTop = isGreenAlien
+  const skinTop = isMetalRobot
+    ? '#f1f5f9'
+    : isGreenAlien
     ? normT < 0.5
       ? mixHex('#d6f0a8', '#dff49e', normT * 2)
       : mixHex('#dff49e', '#eaf78e', (normT - 0.5) * 2)
@@ -2654,11 +2693,21 @@ function drawAsscheeksAndPorcelainSeat(
     ? normT < 0.5
       ? mixHex('#f7dec9', '#f5ccb8', normT * 2)
       : mixHex('#f5ccb8', '#f3babc', (normT - 0.5) * 2)
+    : isBoneySkater
+    ? normT < 0.5
+      ? mixHex('#faeadd', '#f7dcc8', normT * 2)
+      : mixHex('#f7dcc8', '#f4c8c8', (normT - 0.5) * 2)
+    : isFlappingCyclist
+    ? normT < 0.5
+      ? mixHex('#fae1cc', '#f6cdb4', normT * 2)
+      : mixHex('#f6cdb4', '#f2b8b6', (normT - 0.5) * 2)
     : normT < 0.5
     ? mixHex('#fff1e5', '#fce3d4', normT * 2)
     : mixHex('#fce3d4', '#fad0d4', (normT - 0.5) * 2);
 
-  const skinMid = isGreenAlien
+  const skinMid = isMetalRobot
+    ? '#94a3b8'
+    : isGreenAlien
     ? normT < 0.45
       ? mixHex('#8bc462', '#82be58', normT / 0.45)
       : normT < 0.78
@@ -2682,6 +2731,18 @@ function drawAsscheeksAndPorcelainSeat(
       : normT < 0.78
       ? mixHex('#e3a688', '#e29698', (normT - 0.45) / 0.33)
       : mixHex('#e29698', '#d77884', (normT - 0.78) / 0.22)
+    : isBoneySkater
+    ? normT < 0.45
+      ? mixHex('#ecc8ad', '#e8b89b', normT / 0.45)
+      : normT < 0.78
+      ? mixHex('#e8b89b', '#e7a8ae', (normT - 0.45) / 0.33)
+      : mixHex('#e7a8ae', '#de8a98', (normT - 0.78) / 0.22)
+    : isFlappingCyclist
+    ? normT < 0.45
+      ? mixHex('#e6b394', '#e3a386', normT / 0.45)
+      : normT < 0.78
+      ? mixHex('#e3a386', '#e39396', (normT - 0.45) / 0.33)
+      : mixHex('#e39396', '#d87684', (normT - 0.78) / 0.22)
     : isSeniorWhite
     ? normT < 0.45
       ? mixHex('#f1d4be', '#ecc4b0', normT / 0.45)
@@ -2694,7 +2755,9 @@ function drawAsscheeksAndPorcelainSeat(
     ? mixHex('#f4b89c', '#f5a8b0', (normT - 0.45) / 0.33)
     : mixHex('#f5a8b0', '#ee8a98', (normT - 0.78) / 0.22);
 
-  const skinShadow = isGreenAlien
+  const skinShadow = isMetalRobot
+    ? '#475569'
+    : isGreenAlien
     ? normT < 0.45
       ? mixHex('#568d39', '#4d8232', normT / 0.45)
       : mixHex('#4d8232', '#3d6b26', (normT - 0.45) / 0.55)
@@ -2710,12 +2773,22 @@ function drawAsscheeksAndPorcelainSeat(
     ? normT < 0.45
       ? mixHex('#cc8f70', '#ce7d76', normT / 0.45)
       : mixHex('#ce7d76', '#bd5868', (normT - 0.45) / 0.55)
+    : isBoneySkater
+    ? normT < 0.45
+      ? mixHex('#cfa386', '#cf8d84', normT / 0.45)
+      : mixHex('#cf8d84', '#bf6878', (normT - 0.45) / 0.55)
+    : isFlappingCyclist
+    ? normT < 0.45
+      ? mixHex('#c48666', '#c67470', normT / 0.45)
+      : mixHex('#c67470', '#b45364', (normT - 0.45) / 0.55)
     : normT < 0.45
     ? mixHex('#e2a384', '#e48d84', normT / 0.45)
     : mixHex('#e48d84', '#d16578', (normT - 0.45) / 0.55);
 
-  // Soft, muted contour lines (no harsh dark strokes)
-  const skinOutline = isGreenAlien
+  // Soft, muted contour lines (or cold steel edge for Br0d1e)
+  const skinOutline = isMetalRobot
+    ? 'rgba(30, 41, 59, 0.92)'
+    : isGreenAlien
     ? normT > 0.72
       ? 'rgba(34, 72, 22, 0.76)'
       : 'rgba(42, 82, 28, 0.68)'
@@ -2727,107 +2800,465 @@ function drawAsscheeksAndPorcelainSeat(
     ? 'rgba(148, 56, 72, 0.68)'
     : 'rgba(138, 88, 66, 0.58)';
 
-  const cleftGap = 3.5 + totalSpread * 0.58;
-  const cheekSpreadShift = totalSpread * 0.65;
+  const cleftGap = motion.cleftGap;
+  const cheekSpreadShift = motion.cheekSpreadShift;
 
-  // Seamless upper waist / lower back torso taper (Fat Jackson and extra-wide Tina-Mae flare wider)
-  const waistSpread = isMassiveMuffin ? 36 : hasCheekFlab ? 18 : 0;
-  const waistGrad = ctx.createLinearGradient(buttCX, buttCY - 88, buttCX, buttCY - 32);
-  waistGrad.addColorStop(0, skinMid);
-  waistGrad.addColorStop(0.5, skinTop);
-  waistGrad.addColorStop(1, skinMid);
-  ctx.fillStyle = waistGrad;
-  ctx.strokeStyle = skinOutline;
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(buttCX - (54 + waistSpread) - cheekSpreadShift * 0.25, buttCY - 86);
-  ctx.quadraticCurveTo(buttCX - (58 + waistSpread) - cheekSpreadShift * 0.35, buttCY - 62, buttCX - (68 + waistSpread) - cheekSpreadShift * 0.45, buttCY - 44);
-  ctx.lineTo(buttCX + (68 + waistSpread) + cheekSpreadShift * 0.45, buttCY - 44);
-  ctx.quadraticCurveTo(buttCX + (58 + waistSpread) + cheekSpreadShift * 0.35, buttCY - 62, buttCX + (54 + waistSpread) + cheekSpreadShift * 0.25, buttCY - 86);
-  ctx.stroke();
-  ctx.closePath();
-  ctx.fill();
-
-  // Fat Jackson: Deep engulfing ambient muffin-shadow & under-seat wrap onto the toilet seat below before cheeks render
-  if (isMassiveMuffin) {
-    ctx.fillStyle = 'rgba(72, 42, 28, 0.32)';
+  // Seamless upper waist / lower back torso taper driven by Adaptable Ass Engine anatomy
+  const waistSpread = anatomy.waistSpread;
+  if (isMetalRobot) {
+    ctx.save();
+    const chassisGrad = ctx.createLinearGradient(buttCX - 70, buttCY - 86, buttCX + 70, buttCY - 40);
+    chassisGrad.addColorStop(0, '#64748b');
+    chassisGrad.addColorStop(0.25, '#e2e8f0');
+    chassisGrad.addColorStop(0.5, '#cbd5e1');
+    chassisGrad.addColorStop(0.75, '#f1f5f9');
+    chassisGrad.addColorStop(1, '#475569');
+    ctx.fillStyle = chassisGrad;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.ellipse(buttCX, buttCY + 22, 152 + cheekSpreadShift * 0.8, 34, 0, 0, Math.PI * 2);
+    ctx.roundRect(buttCX - 66, buttCY - 86, 132, 44, [10, 10, 4, 4]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Retro-futuristic cooling louvers & glowing tension LED bar on lower robot backplate
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.6;
+    [-44, -36, -28, 28, 36, 44].forEach((vx) => {
+      ctx.beginPath();
+      ctx.moveTo(buttCX + vx, buttCY - 78);
+      ctx.lineTo(buttCX + vx, buttCY - 58);
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(buttCX - 18, buttCY - 77, 36, 13, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    const ledCol = tension > 75 ? '#f43f5e' : tension > 42 ? '#fbbf24' : '#38bdf8';
+    ctx.fillStyle = ledCol;
+    for (let b = 0; b < 4; b++) {
+      ctx.globalAlpha = b / 4 <= normT + 0.2 ? 0.95 : 0.22;
+      ctx.fillRect(buttCX - 14 + b * 7.5, buttCY - 73.5, 5.5, 6);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  } else {
+    const rightTripleExtra = hasConjoinedTwin ? 26 : 0;
+    const waistGrad = ctx.createLinearGradient(buttCX, buttCY - 88, buttCX, buttCY - 32);
+    waistGrad.addColorStop(0, skinMid);
+    waistGrad.addColorStop(0.5, skinTop);
+    waistGrad.addColorStop(1, skinMid);
+    ctx.fillStyle = waistGrad;
+    ctx.strokeStyle = skinOutline;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(buttCX - (54 + waistSpread) - cheekSpreadShift * 0.25, buttCY - 86);
+    ctx.quadraticCurveTo(
+      buttCX - (58 + waistSpread) - cheekSpreadShift * 0.35,
+      buttCY - 62,
+      buttCX - (68 + waistSpread) - cheekSpreadShift * 0.45,
+      buttCY - 44
+    );
+    ctx.lineTo(buttCX + (68 + waistSpread + rightTripleExtra) + cheekSpreadShift * 0.45, buttCY - 44);
+    ctx.quadraticCurveTo(
+      buttCX + (58 + waistSpread + rightTripleExtra * 0.85) + cheekSpreadShift * 0.35,
+      buttCY - 62,
+      buttCX + (54 + waistSpread + rightTripleExtra * 0.65) + cheekSpreadShift * 0.25,
+      buttCY - 86
+    );
+    ctx.stroke();
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Fat Jackson: Seat-moulded semi-muffin hip swells cupping around the curved porcelain rim (not blotting it out)
+  if (isMassiveMuffin) {
+    ctx.fillStyle = 'rgba(72, 42, 28, 0.26)';
+    ctx.beginPath();
+    ctx.ellipse(buttCX, buttCY + 14, 136 + cheekSpreadShift * 0.55, 22, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Heavy lower muffin lobes spilling underneath the left and right outer porcelain seat rim
+    // Subtle semi-muffin side cushions hugging just around the outer rim contour
     ([-1, 1] as const).forEach((mSide) => {
       const mBounce = mSide === -1 ? leftSlapBounce : rightSlapBounce;
-      const lobeCX = buttCX + mSide * (126 + cheekSpreadShift * 0.6 + mBounce * 0.55);
+      const rimEdgeX = buttCX + mSide * (124 + cheekSpreadShift * 0.45 + mBounce * 0.4);
       const lobeGrad = ctx.createRadialGradient(
-        lobeCX - mSide * 8,
-        buttCY + 6,
+        rimEdgeX - mSide * 10,
+        buttCY - 8,
         6,
-        lobeCX,
-        buttCY + 14,
-        46
+        rimEdgeX,
+        buttCY - 2,
+        34
       );
-      lobeGrad.addColorStop(0, skinMid);
-      lobeGrad.addColorStop(0.65, skinShadow);
-      lobeGrad.addColorStop(1, 'rgba(138, 80, 62, 0.92)');
+      lobeGrad.addColorStop(0, skinTop);
+      lobeGrad.addColorStop(0.65, skinMid);
+      lobeGrad.addColorStop(1, skinShadow);
       ctx.fillStyle = lobeGrad;
       ctx.strokeStyle = skinOutline;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.moveTo(buttCX + mSide * 84, buttCY - 8);
+      ctx.moveTo(buttCX + mSide * 86, buttCY - 26);
       ctx.bezierCurveTo(
-        buttCX + mSide * 158,
-        buttCY - 10,
-        buttCX + mSide * 164,
-        buttCY + 24,
-        buttCX + mSide * 136,
-        buttCY + 34
+        buttCX + mSide * 134,
+        buttCY - 26,
+        buttCX + mSide * 144,
+        buttCY - 6,
+        buttCX + mSide * 132,
+        buttCY + 10
       );
       ctx.bezierCurveTo(
-        buttCX + mSide * 116,
-        buttCY + 40,
-        buttCX + mSide * 92,
-        buttCY + 30,
-        buttCX + mSide * 78,
-        buttCY + 14
+        buttCX + mSide * 124,
+        buttCY + 18,
+        buttCX + mSide * 102,
+        buttCY + 15,
+        buttCX + mSide * 84,
+        buttCY + 8
       );
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+
+      // Seat-rim contact indentation shadow where flesh moulds against porcelain edge
+      ctx.strokeStyle = 'rgba(116, 62, 46, 0.36)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(buttCX + mSide * 98, buttCY + 8);
+      ctx.quadraticCurveTo(buttCX + mSide * 119, buttCY + 13, buttCX + mSide * 131, buttCY + 5);
       ctx.stroke();
     });
   }
 
   const drawSculptedCheek = (side: -1 | 1) => {
-    const bounce = side === -1 ? leftSlapBounce : rightSlapBounce;
+    const bounce = isMetalRobot ? 0 : side === -1 ? leftSlapBounce : rightSlapBounce;
+    const flapOffset = side === -1 ? leftCyclistFlap : rightCyclistFlap;
     const isSlappedCheek = (side === -1 && slapSide === 'left') || (side === 1 && slapSide === 'right');
 
-    // Tina-Mae has MUCH wider lateral hips; Ol' Nancy droops lower with age sag; Fat Jackson is massive & engulfs the seat
-    const flabWidthExtra = isMassiveMuffin ? 64 : hasCheekFlab ? 42 : 0;
-    const flabDropExtra = isMassiveMuffin ? 34 : isSeniorWhite ? 15 : hasCheekFlab ? 10 : 0;
+    // BR0D1E: Squarish, solid retro-futuristic brushed-steel cheek plates (ZERO BUDGE on slaps!)
+    if (isMetalRobot) {
+      const boxLeft = side === -1 ? buttCX - 90 : buttCX + 6;
+      const boxTop = buttCY - 58;
+      const boxW = 84;
+      const boxH = 74;
+
+      ctx.save();
+
+      // Brushed metal steel plate gradient
+      const metalGrad = ctx.createLinearGradient(boxLeft, boxTop, boxLeft + boxW, boxTop + boxH);
+      metalGrad.addColorStop(0, isSlappedCheek && isFlushedBySlap ? '#e0f2fe' : '#e2e8f0');
+      metalGrad.addColorStop(0.28, '#cbd5e1');
+      metalGrad.addColorStop(0.55, isSlappedCheek && isFlushedBySlap ? '#bae6fd' : '#94a3b8');
+      metalGrad.addColorStop(1, '#475569');
+
+      ctx.fillStyle = metalGrad;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.roundRect(boxLeft, boxTop, boxW, boxH, side === -1 ? [14, 7, 7, 14] : [7, 14, 14, 7]);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner recessed retro panel bevel frame
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(boxLeft + 6, boxTop + 6, boxW - 12, boxH - 12, 6);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(boxLeft + 7.5, boxTop + 7.5, boxW - 15, boxH - 15, 5);
+      ctx.stroke();
+
+      // Diagonal brushed-chrome specular bar
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(boxLeft + 2, boxTop + 2, boxW - 4, boxH - 4, 8);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+      ctx.beginPath();
+      ctx.moveTo(boxLeft + 14, boxTop);
+      ctx.lineTo(boxLeft + 34, boxTop);
+      ctx.lineTo(boxLeft + 18, boxTop + boxH);
+      ctx.lineTo(boxLeft - 2, boxTop + boxH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Retro-futuristic horizontal seam & corner hex rivets
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(boxLeft + 8, boxTop + 34);
+      ctx.lineTo(boxLeft + boxW - 8, boxTop + 34);
+      ctx.stroke();
+
+      [
+        [boxLeft + 11, boxTop + 11],
+        [boxLeft + boxW - 11, boxTop + 11],
+        [boxLeft + 11, boxTop + boxH - 11],
+        [boxLeft + boxW - 11, boxTop + boxH - 11]
+      ].forEach(([rx, ry]) => {
+        ctx.fillStyle = '#64748b';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Small glowing retro diagnostic LED dot on outer corner
+      ctx.fillStyle = tension > 74 ? '#f43f5e' : '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(side === -1 ? boxLeft + 20 : boxLeft + boxW - 20, boxTop + 22, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cold icy-blue handprint frost smudge & metallic spark rays when slapped (cheek NEVER moves!)
+      if (isSlappedCheek && slapHandprintAlpha > 0.03) {
+        const slapCX = boxLeft + boxW * 0.5;
+        const slapCY = boxTop + boxH * 0.45;
+        ctx.save();
+        ctx.translate(slapCX, slapCY);
+        ctx.rotate(side * -0.22);
+        ctx.globalAlpha = slapHandprintAlpha * 0.72;
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 10, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        [-9, -3.5, 2, 7.5].forEach((fx, idx) => {
+          ctx.beginPath();
+          ctx.ellipse(fx, -9 - (idx === 1 || idx === 2 ? 2 : 0), 2.4, 6, fx * 0.03, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.beginPath();
+        ctx.ellipse(-12 * side, 2, 5.5, 2.5, side * -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (slapElapsedSec < 0.28) {
+          const rayAlpha = 1 - slapElapsedSec / 0.28;
+          ctx.save();
+          ctx.translate(slapCX, slapCY);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${rayAlpha})`;
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          for (let r = 0; r < 6; r++) {
+            const ang = (r * Math.PI) / 3 + 0.3;
+            const r1 = 18 + slapElapsedSec * 35;
+            const r2 = 30 + slapElapsedSec * 55;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+            ctx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+      return;
+    }
+
+    // Parametric cheek geometry driven by Adaptable Ass Engine anatomy + live motion deformation
+    const flabWidthExtra = anatomy.widthOffset;
+    const flabDropExtra = anatomy.dropOffset;
+    const cheekIndent = side === -1 ? motion.leftSlapIndent : motion.rightSlapIndent;
+    const breezeX = motion.breezeSwayX;
+    const breezeY = motion.breezeSwayY;
 
     const cx =
       buttCX +
       side *
         (32 +
-          (isMassiveMuffin ? 24 : hasCheekFlab ? 18 : 0) +
+          anatomy.centerSpreadOffset +
           cheekSpreadShift +
-          bounce * 0.85);
+          bounce * 0.85) +
+      breezeX * 0.35;
     const hipTopX =
       buttCX +
-      side * (58 + (isMassiveMuffin ? 38 : hasCheekFlab ? 26 : 0) + cheekSpreadShift * 0.45);
+      side * (58 + anatomy.hipTopOffset + cheekSpreadShift * 0.45 - motion.clenchIn * 0.25);
     const outerMidX =
       buttCX +
       side *
-        (89 + flabWidthExtra + cheekSpreadShift * 0.9 + bounce + (isFarting ? fartFlutter * 0.6 : 0));
-    const lowerApexX = cx + side * (isMassiveMuffin ? 26 : hasCheekFlab ? 22 : isSeniorWhite ? 2 : 6);
+        (89 +
+          flabWidthExtra +
+          motion.strainBulge -
+          cheekIndent * 0.65 +
+          cheekSpreadShift * 0.9 +
+          bounce +
+          flapOffset * 0.72 +
+          (isFarting ? fartFlutter * 0.6 : 0)) +
+      breezeX * 0.62;
+    const lowerApexX = cx + side * anatomy.lowerApexOffset + breezeX * 1.18;
     const innerCleftX = buttCX + side * (cleftGap + bounce * 0.15);
+    const innerCleftBottomX = innerCleftX + side * 8 + breezeX * 0.88;
 
     const topY = buttCY - 70;
-    const hipY = buttCY - (isMassiveMuffin ? 58 : hasCheekFlab ? 54 : 55);
+    const hipY = buttCY - (55 + (anatomy.upperFullness - 1) * 14);
     const midY =
-      buttCY - 16 + (isMassiveMuffin ? 8 : isSeniorWhite ? 7 : hasCheekFlab ? 4 : 0) + Math.abs(bounce) * 0.35;
-    const bottomY = buttCY + 16 + flabDropExtra + bounce * 0.45;
+      buttCY -
+      16 +
+      Math.max(0, flabDropExtra * 0.22) +
+      Math.abs(bounce) * 0.35 +
+      flapOffset * 0.25 +
+      breezeY * 0.42;
+    const bottomY =
+      buttCY +
+      16 +
+      flabDropExtra +
+      bounce * 0.45 +
+      Math.abs(flapOffset) * 0.55 +
+      breezeY * 1.05;
     const cleftMidY = buttCY - 16;
+
+    // Tina-Mae: One thick overhanging sub-fold flap under each cheek that flaps like a bird's wing
+    if (hasCheekFlab) {
+      const hingeX = innerCleftBottomX + side * 8;
+      const hingeY = bottomY - 12;
+      const wingSpan = 78 + flabWidthExtra * 0.34;
+      const wingDepth = 26;
+      const wingRot = -side * motion.wingFlapAngle;
+      const wingLiftY = -motion.wingFlapLift * 0.32;
+
+      ctx.save();
+      ctx.translate(hingeX, hingeY);
+      ctx.rotate(wingRot);
+
+      // Soft cast shadow beneath the flapping wing onto the porcelain seat
+      ctx.fillStyle = 'rgba(72, 42, 28, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(side * (wingSpan * 0.48), wingDepth * 0.56 + 4, wingSpan * 0.5, 9, side * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      const wingGrad = ctx.createRadialGradient(
+        side * (wingSpan * 0.38),
+        6 + wingLiftY * 0.3,
+        6,
+        side * (wingSpan * 0.48),
+        10,
+        wingSpan * 0.85
+      );
+      wingGrad.addColorStop(0, skinTop);
+      wingGrad.addColorStop(0.55, skinMid);
+      wingGrad.addColorStop(1, skinShadow);
+
+      ctx.fillStyle = wingGrad;
+      ctx.strokeStyle = skinOutline;
+      ctx.lineWidth = 2.1;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -4);
+      ctx.bezierCurveTo(
+        side * (wingSpan * 0.35),
+        -7,
+        side * (wingSpan * 0.84),
+        -5 + wingLiftY * 0.55,
+        side * wingSpan,
+        4 + wingLiftY
+      );
+      ctx.bezierCurveTo(
+        side * (wingSpan * 1.05),
+        wingDepth * 0.72 + wingLiftY,
+        side * (wingSpan * 0.64),
+        wingDepth + 6 + wingLiftY * 0.45,
+        side * (wingSpan * 0.26),
+        wingDepth - 2
+      );
+      ctx.bezierCurveTo(
+        side * (wingSpan * 0.1),
+        wingDepth - 5,
+        side * 2,
+        10,
+        0,
+        -4
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Warm underside bounce light + heavy sub-fold crease tuck shadow
+      ctx.strokeStyle = 'rgba(255, 242, 224, 0.32)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(side * (wingSpan * 0.24), wingDepth - 5);
+      ctx.quadraticCurveTo(
+        side * (wingSpan * 0.62),
+        wingDepth + 2 + wingLiftY * 0.4,
+        side * (wingSpan * 0.9),
+        10 + wingLiftY * 0.85
+      );
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(132, 72, 56, 0.48)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(side * 4, 2);
+      ctx.quadraticCurveTo(
+        side * (wingSpan * 0.44),
+        12 + wingLiftY * 0.25,
+        side * (wingSpan * 0.78),
+        6 + wingLiftY * 0.65
+      );
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    const traceCheekOutline = (closeBackToTop: boolean) => {
+      ctx.beginPath();
+      if (closeBackToTop) {
+        ctx.moveTo(buttCX, topY + 12);
+        ctx.quadraticCurveTo(buttCX + side * 26, topY - 2, hipTopX, hipY);
+      } else {
+        ctx.moveTo(hipTopX - side * 3, hipY - 5);
+      }
+      ctx.bezierCurveTo(
+        hipTopX + side * (isBoneySkater ? 10 : Math.round(28 * anatomy.upperFullness)),
+        hipY + 12,
+        outerMidX + side * (isBoneySkater ? 2 : Math.round(6 * anatomy.upperFullness)),
+        midY - (isMassiveMuffin ? 18 : 12),
+        outerMidX,
+        midY
+      );
+      if (isMassiveMuffin) {
+        // Seat-moulded flatter lower profile: compresses squarely onto porcelain contour & bulges into space around rim
+        ctx.bezierCurveTo(
+          outerMidX + side * 4,
+          bottomY - 12,
+          lowerApexX + side * 26,
+          bottomY - 3,
+          innerCleftBottomX,
+          bottomY - 8
+        );
+      } else {
+        ctx.bezierCurveTo(
+          outerMidX - side * 2 + breezeX * 0.3,
+          bottomY + Math.round(5 * anatomy.lowerRoundness),
+          lowerApexX + side * (isBoneySkater ? 12 : Math.round(23 * anatomy.lowerRoundness)),
+          bottomY + Math.round(9 * anatomy.lowerRoundness),
+          innerCleftBottomX,
+          bottomY - 4
+        );
+      }
+      ctx.bezierCurveTo(
+        innerCleftX + side * 2 + breezeX * 0.45,
+        bottomY - 10,
+        innerCleftX + breezeX * 0.12,
+        cleftMidY + 8,
+        innerCleftX,
+        closeBackToTop ? cleftMidY : cleftMidY - 8
+      );
+      if (closeBackToTop) {
+        ctx.closePath();
+      }
+    };
 
     const grad = ctx.createRadialGradient(
       cx - side * 4,
@@ -2835,7 +3266,7 @@ function drawAsscheeksAndPorcelainSeat(
       9,
       cx,
       buttCY - 12,
-      isMassiveMuffin || hasCheekFlab ? 96 : 64
+      isMassiveMuffin || hasCheekFlab ? 96 : isBoneySkater ? 44 : 66
     );
     grad.addColorStop(0, skinTop);
     grad.addColorStop(
@@ -2865,46 +3296,84 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
-    // Fill cheek mass
-    ctx.beginPath();
-    ctx.moveTo(buttCX, topY + 12);
-    ctx.quadraticCurveTo(buttCX + side * 26, topY - 2, hipTopX, hipY);
-    ctx.bezierCurveTo(
-      hipTopX + side * 28, hipY + 12,
-      outerMidX + side * 6, midY - 12,
-      outerMidX, midY
-    );
-    ctx.bezierCurveTo(
-      outerMidX - side * 2, bottomY + 5,
-      lowerApexX + side * 23, bottomY + 9,
-      innerCleftX + side * 8, bottomY - 4
-    );
-    ctx.bezierCurveTo(
-      innerCleftX + side * 2, bottomY - 10,
-      innerCleftX, cleftMidY + 8,
-      innerCleftX, cleftMidY
-    );
-    ctx.closePath();
+    // Fill cheek mass + internal volumetric layers (subsurface bounce light, cleft depth, traveling slap ripples)
+    traceCheekOutline(true);
     ctx.fill();
 
+    ctx.save();
+    traceCheekOutline(true);
+    ctx.clip();
+
+    // Warm porcelain bounce rim light along the underside of the cheek
+    if (anatomy.subsurfaceStrength > 0.1) {
+      const bounceAlpha = 0.24 * anatomy.subsurfaceStrength;
+      const bounceGrad = ctx.createLinearGradient(cx, bottomY - 18, cx, bottomY + 10);
+      bounceGrad.addColorStop(0, 'rgba(255, 248, 238, 0)');
+      bounceGrad.addColorStop(
+        1,
+        isGreenAlien
+          ? `rgba(218, 248, 175, ${bounceAlpha})`
+          : `rgba(255, 242, 224, ${bounceAlpha})`
+      );
+      ctx.fillStyle = bounceGrad;
+      ctx.fillRect(buttCX - 180, bottomY - 22, 360, 42);
+    }
+
+    // Traveling Surface Compression Ripple Waves (prominent on Big Pete's firmer cheeks when slapped!)
+    const slapOriginX = cx + side * 4 + bounce * 0.25;
+    const slapOriginY = buttCY - 20 + bounce * 0.25;
+    if (isSlappedCheek && motion.rippleActive && motion.rippleStrength > 0.04) {
+      const maxWaveR = 82;
+      const ringCount = Math.max(1, motion.rippleRingCount);
+      for (let rIdx = 0; rIdx < ringCount; rIdx++) {
+        const ringDelay = rIdx * 0.17;
+        const localT = motion.rippleProgress * motion.rippleSpeed - ringDelay;
+        if (localT <= 0.02 || localT >= 1.15) continue;
+
+        const normR = Math.min(1, localT / 1.15);
+        const radius = 10 + normR * maxWaveR;
+        const ringFade = Math.sin(normR * Math.PI) * Math.min(1, motion.rippleStrength);
+        if (ringFade <= 0.03) continue;
+
+        // Inner compression shadow trough
+        ctx.strokeStyle = isBrownSkin
+          ? `rgba(56, 24, 14, ${0.34 * ringFade})`
+          : isGreenAlien
+          ? `rgba(42, 78, 22, ${0.32 * ringFade})`
+          : `rgba(148, 66, 58, ${0.36 * ringFade})`;
+        ctx.lineWidth = Math.max(1.4, (4.2 - rIdx * 0.8) * Math.min(1.2, motion.rippleStrength));
+        ctx.beginPath();
+        for (let aStep = 0; aStep <= 24; aStep++) {
+          const ang = (aStep / 24) * Math.PI * 2;
+          const wobbleR = radius + Math.sin(ang * 4 + localT * 10) * 1.4 * ringFade;
+          const px = slapOriginX + Math.cos(ang) * wobbleR * 1.08;
+          const py = slapOriginY + Math.sin(ang) * wobbleR * 0.86;
+          if (aStep === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        // Trailing sunlit skin crest shimmer
+        ctx.strokeStyle = `rgba(255, 248, 238, ${0.42 * ringFade})`;
+        ctx.lineWidth = Math.max(1.0, 2.4 - rIdx * 0.5);
+        ctx.beginPath();
+        ctx.ellipse(
+          slapOriginX,
+          slapOriginY,
+          Math.max(4, (radius - 3.2) * 1.08),
+          Math.max(4, (radius - 3.2) * 0.86),
+          side * 0.14,
+          0,
+          Math.PI * 2
+        );
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
     // Soft outer cheek contour stroke (no harsh heavy border)
-    ctx.beginPath();
-    ctx.moveTo(hipTopX - side * 3, hipY - 5);
-    ctx.bezierCurveTo(
-      hipTopX + side * 28, hipY + 12,
-      outerMidX + side * 6, midY - 12,
-      outerMidX, midY
-    );
-    ctx.bezierCurveTo(
-      outerMidX - side * 2, bottomY + 5,
-      lowerApexX + side * 23, bottomY + 9,
-      innerCleftX + side * 8, bottomY - 4
-    );
-    ctx.bezierCurveTo(
-      innerCleftX + side * 2, bottomY - 10,
-      innerCleftX, cleftMidY + 8,
-      innerCleftX, cleftMidY - 8
-    );
+    traceCheekOutline(false);
     ctx.stroke();
 
     // Soft Ambient Occlusion Under Lower Cheek Curve
@@ -2932,18 +3401,15 @@ function drawAsscheeksAndPorcelainSeat(
     );
     ctx.stroke();
 
-    // Wet Sheen Specular Crescent on Cheek Crest
-    ctx.fillStyle = isBrownSkin
-      ? 'rgba(255, 228, 204, 0.24)'
-      : isSeniorWhite
-      ? 'rgba(255, 252, 248, 0.32)'
-      : 'rgba(255, 250, 244, 0.48)';
+    // Wet Sheen Specular Crescent on Cheek Crest (crisper on firm cheeks like Big Pete, softer on crepey/boney)
+    const sheenAlphaBase = isBrownSkin ? 0.24 : isSeniorWhite ? 0.3 : 0.34 + anatomy.specularCrispness * 0.2;
+    ctx.fillStyle = `rgba(255, 250, 244, ${sheenAlphaBase.toFixed(2)})`;
     ctx.beginPath();
     ctx.ellipse(
       cx - side * 2,
       buttCY - 28 + bounce * 0.2,
-      hasCheekFlab ? 28 : isMassiveMuffin ? 25 : 20,
-      hasCheekFlab ? 14 : 11.5,
+      hasCheekFlab ? 28 : isMassiveMuffin ? 25 : isBoneySkater ? 12 : 19 + anatomy.specularCrispness * 2,
+      hasCheekFlab ? 14 : isBoneySkater ? 7 : 10.5 + (1 - anatomy.specularCrispness) * 2.5,
       side * 0.25,
       0,
       Math.PI * 2
@@ -2954,76 +3420,90 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.strokeStyle = isBrownSkin ? 'rgba(255, 228, 204, 0.2)' : 'rgba(255, 255, 255, 0.42)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(cx + side * 12, buttCY - 8, 22, side === -1 ? Math.PI * 0.55 : Math.PI * 0.1, side === -1 ? Math.PI * 0.9 : Math.PI * 0.45);
+    ctx.arc(cx + side * 12, buttCY - 8, isBoneySkater ? 14 : 22, side === -1 ? Math.PI * 0.55 : Math.PI * 0.1, side === -1 ? Math.PI * 0.9 : Math.PI * 0.45);
     ctx.stroke();
 
-    // SKIN VARIANT 1: Big Pete — Dense, Curly, Coarse Hair Across Entire Ass Cheek & Cleft Edge
+    // SKIN VARIANT 1: Big Pete — Dense, Fine, Pube-Like Groomed Sasquatch Coat (hairs shiver on ripple wave!)
     if (hasCheekHair) {
       ctx.save();
+      traceCheekOutline(true);
+      ctx.clip();
       ctx.lineCap = 'round';
-      const hairSpecs: Array<[number, number, number, number, number]> = [
-        // Upper cheek tuftings
-        [0.14, -50, 7, -6, 1.5],
-        [0.28, -54, 8, -7, 1.6],
-        [0.44, -52, 9, -6, 1.65],
-        [0.62, -48, 8, -7, 1.55],
-        [0.78, -44, 9, -5, 1.5],
-        [0.9, -36, 10, -4, 1.55],
-        // Mid cheek thick forest
-        [0.08, -36, 7, -5, 1.65],
-        [0.2, -32, 9, 4, 1.75],
-        [0.34, -36, 10, -6, 1.85],
-        [0.48, -28, 9, -7, 1.7],
-        [0.6, -34, 10, -5, 1.75],
-        [0.74, -26, 11, 5, 1.7],
-        [0.88, -22, 10, 4, 1.65],
-        [0.98, -14, 9, 6, 1.6],
-        // Core & inner cleft bristly curls
-        [0.04, -24, 6, 5, 1.7],
-        [0.14, -18, 8, -5, 1.8],
-        [0.26, -14, 10, 6, 1.85],
-        [0.4, -16, 11, -5, 1.85],
-        [0.54, -12, 10, 6, 1.8],
-        [0.68, -14, 11, -5, 1.75],
-        [0.82, -8, 10, 6, 1.7],
-        [0.95, -2, 9, 6, 1.6],
-        // Lower cheek curls
-        [0.1, -6, 8, 5, 1.7],
-        [0.22, -2, 9, 6, 1.8],
-        [0.36, -4, 10, 5, 1.75],
-        [0.5, 1, 9, 6, 1.75],
-        [0.64, -1, 10, 5, 1.7],
-        [0.78, 3, 9, 6, 1.65],
-        [0.89, 7, 8, 6, 1.6],
-        // Bottom belly curlies
-        [0.18, 8, 7, 6, 1.6],
-        [0.34, 10, 8, 6, 1.65],
-        [0.5, 11, 8, 5, 1.6],
-        [0.68, 10, 7, 6, 1.55],
-        [0.44, -44, 7, 4, 1.5]
-      ];
-      for (let h = 0; h < hairSpecs.length; h++) {
-        const [xFrac, yOff, dx, dy, thick] = hairSpecs[h];
-        const hx = buttCX + side * (11 + xFrac * 68 + bounce * (0.4 + xFrac * 0.4));
-        const hy = buttCY + yOff + bounce * 0.25;
-        ctx.strokeStyle = h % 3 === 0 ? 'rgba(58, 30, 14, 0.62)' : 'rgba(78, 42, 22, 0.52)';
-        ctx.lineWidth = thick;
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        ctx.bezierCurveTo(
-          hx + side * (dx * 0.35),
-          hy + dy * 0.15 - 4.5,
-          hx + side * (dx * 0.72),
-          hy + dy * 0.85 + 2.5,
-          hx + side * dx,
-          hy + dy
-        );
-        ctx.stroke();
+      ctx.lineJoin = 'round';
+
+      const cols = 12;
+      const rows = 12;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = r * cols + c;
+          const n1 = Math.sin(idx * 12.9898 + 78.233) * 43758.5453;
+          const r1 = n1 - Math.floor(n1);
+          const n2 = Math.sin(idx * 93.9898 + 19.173) * 28411.192;
+          const r2 = n2 - Math.floor(n2);
+          const n3 = Math.sin(idx * 41.7321 + 61.509) * 19283.731;
+          const r3 = n3 - Math.floor(n3);
+
+          const u = (c + 0.2 + r1 * 0.65) / cols; // 0 (inner) -> 1 (outer)
+          const v = (r + 0.2 + r2 * 0.65) / rows; // 0 (top) -> 1 (bottom)
+
+          // Well-groomed Sasquatch boundary: dense inside the rounded cheek cushion, cleanly trimmed near edges
+          const normU = (u - 0.46) / 0.46;
+          const normV = (v - 0.5) / 0.48;
+          if (normU * normU + normV * normV > 1.06) continue;
+
+          let hx = buttCX + side * (11 + u * 72 + bounce * (0.35 + u * 0.45));
+          let hy = buttCY - 55 + v * 68 + bounce * 0.25;
+
+          if (isSlappedCheek && motion.rippleActive) {
+            const distFromImpact = Math.hypot(hx - slapOriginX, hy - slapOriginY);
+            const waveFront = motion.rippleProgress * motion.rippleSpeed * 82;
+            const prox = Math.exp(-Math.pow((distFromImpact - waveFront) / 16, 2));
+            const rippleKick =
+              Math.sin(distFromImpact * 0.24 - motion.rippleProgress * 16) *
+              2.2 *
+              prox *
+              motion.rippleStrength;
+            hx += rippleKick * side;
+            hy += rippleKick * 0.55;
+          }
+
+          // Fine, wiry, curly pube-like S-loops flowing gently with groomed Sasquatch contour
+          const len = 5.4 + r3 * 4.2;
+          const flowAngle =
+            side === -1
+              ? Math.PI - (0.38 - v * 0.72 + (r1 - 0.5) * 0.45)
+              : 0.38 - v * 0.72 + (r1 - 0.5) * 0.45;
+          const dx = Math.cos(flowAngle) * len;
+          const dy = Math.sin(flowAngle) * len;
+          const curlDir = (idx % 2 === 0 ? 1 : -1) * (2.6 + r2 * 2.1);
+
+          ctx.strokeStyle =
+            idx % 5 === 0
+              ? 'rgba(34, 17, 8, 0.74)'
+              : idx % 3 === 0
+              ? 'rgba(52, 27, 13, 0.64)'
+              : idx % 7 === 0
+              ? 'rgba(92, 54, 28, 0.46)'
+              : 'rgba(66, 36, 17, 0.56)';
+          ctx.lineWidth = 0.62 + r3 * 0.34;
+
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.bezierCurveTo(
+            hx + dx * 0.3 - dy * 0.38 * (curlDir * 0.45),
+            hy + dy * 0.3 + dx * 0.38 * (curlDir * 0.45),
+            hx + dx * 0.72 + dy * 0.42 * (curlDir * 0.45),
+            hy + dy * 0.72 - dx * 0.42 * (curlDir * 0.45),
+            hx + dx,
+            hy + dy
+          );
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
 
-    // SKIN VARIANT 2 & 3: Ol' Nancy (Deep Sagging Folds & Crepey Wrinkles) & Bubba Joe (Wrinkles)
+    // SKIN VARIANT 2 & 3: Ol' Nancy (Deep Sagging Folds & Crepey Wrinkles swaying in summer's breeze) & Bubba Joe (Wrinkles)
     if (hasWrinkles) {
       ctx.save();
       ctx.lineCap = 'round';
@@ -3031,29 +3511,29 @@ function drawAsscheeksAndPorcelainSeat(
       const wrinkleSheen = isBrownSkin ? 'rgba(232, 180, 140, 0.22)' : 'rgba(255, 252, 246, 0.56)';
       const arcs = isSeniorWhite
         ? [
-            { rx: -6, ry: -46, w: 22, curve: 5 },
-            { rx: 14, ry: -38, w: 26, curve: 7 },
-            { rx: -4, ry: -28, w: 32, curve: 8 },
-            { rx: 4, ry: -16, w: 38, curve: 11 },
-            { rx: -2, ry: -4, w: 40, curve: 13 },
-            { rx: 6, ry: 8, w: 36, curve: 14 },
-            { rx: 10, ry: 18, w: 30, curve: 12 },
-            { rx: 24, ry: -22, w: 20, curve: 7 },
-            { rx: -10, ry: 2, w: 18, curve: 8 }
+            { rx: -6, ry: -44, w: 22, curve: 5, sw: 0.15 },
+            { rx: 14, ry: -35, w: 26, curve: 7, sw: 0.24 },
+            { rx: -4, ry: -24, w: 32, curve: 9, sw: 0.36 },
+            { rx: 4, ry: -11, w: 38, curve: 12, sw: 0.52 },
+            { rx: -2, ry: 3, w: 40, curve: 14, sw: 0.68 },
+            { rx: 6, ry: 16, w: 36, curve: 15, sw: 0.85 },
+            { rx: 10, ry: 27, w: 30, curve: 13, sw: 1.0 },
+            { rx: 24, ry: -18, w: 20, curve: 8, sw: 0.45 },
+            { rx: -10, ry: 9, w: 18, curve: 9, sw: 0.78 }
           ]
         : [
-            { rx: 0, ry: -24, w: 24, curve: 6 },
-            { rx: 6, ry: -12, w: 30, curve: 8 },
-            { rx: 10, ry: 2, w: 28, curve: 9 },
-            { rx: -4, ry: -38, w: 18, curve: 4 },
-            { rx: 20, ry: -28, w: 16, curve: 5 }
+            { rx: 0, ry: -24, w: 24, curve: 6, sw: 0 },
+            { rx: 6, ry: -12, w: 30, curve: 8, sw: 0 },
+            { rx: 10, ry: 2, w: 28, curve: 9, sw: 0 },
+            { rx: -4, ry: -38, w: 18, curve: 4, sw: 0 },
+            { rx: 20, ry: -28, w: 16, curve: 5, sw: 0 }
           ];
       for (let w = 0; w < arcs.length; w++) {
         const a = arcs[w];
-        const x1 = cx + side * (a.rx - 14);
-        const x2 = cx + side * (a.rx + a.w - 14);
-        const y0 = buttCY + a.ry + bounce * 0.3;
-        const cpx = (x1 + x2) / 2;
+        const x1 = cx + side * (a.rx - 14) + breezeX * a.sw;
+        const x2 = cx + side * (a.rx + a.w - 14) + breezeX * a.sw;
+        const y0 = buttCY + a.ry + bounce * 0.3 + breezeY * a.sw;
+        const cpx = (x1 + x2) / 2 + breezeX * (a.sw * 0.16);
         const cpy = y0 + a.curve;
 
         ctx.strokeStyle = wrinkleShadow;
@@ -3071,59 +3551,69 @@ function drawAsscheeksAndPorcelainSeat(
         ctx.stroke();
       }
 
-      // Extra vertical papery sag drapes + drooping bottom skin shelf on Ol' Nancy
+      // Extra vertical papery sag drapes + pendulous swaying lower skin pouch on Ol' Nancy
       if (isSeniorWhite) {
         ctx.strokeStyle = 'rgba(130, 82, 62, 0.38)';
         ctx.lineWidth = 1.4;
         [
-          [cx - side * 8, buttCY - 30, cx - side * 12, buttCY - 6],
-          [cx + side * 6, buttCY - 22, cx + side * 2, buttCY + 4],
-          [cx + side * 20, buttCY - 18, cx + side * 18, buttCY + 8],
-          [outerMidX - side * 20, midY - 6, outerMidX - side * 26, bottomY - 12]
+          [cx - side * 8, buttCY - 28, cx - side * 12 + breezeX * 0.72, buttCY + 2 + breezeY * 0.65],
+          [cx + side * 6, buttCY - 20, cx + side * 2 + breezeX * 0.85, buttCY + 14 + breezeY * 0.8],
+          [cx + side * 20, buttCY - 16, cx + side * 18 + breezeX * 0.9, buttCY + 18 + breezeY * 0.85],
+          [outerMidX - side * 20, midY - 4, outerMidX - side * 26 + breezeX * 0.45, bottomY - 12]
         ].forEach(([vx1, vy1, vx2, vy2]) => {
           ctx.beginPath();
           ctx.moveTo(vx1, vy1 + bounce * 0.25);
-          ctx.quadraticCurveTo((vx1 + vx2) / 2 + side * 4, (vy1 + vy2) / 2, vx2, vy2 + bounce * 0.3);
+          ctx.quadraticCurveTo((vx1 + vx2) / 2 + side * 4 + breezeX * 0.2, (vy1 + vy2) / 2, vx2, vy2 + bounce * 0.3);
           ctx.stroke();
         });
 
-        // Pendulous sagging lower skin pouch line near bottom rim
-        ctx.strokeStyle = 'rgba(122, 74, 54, 0.5)';
+        // Pendulous sagging lower skin pouch line near bottom rim (sways like fabric in a light summer breeze)
+        ctx.strokeStyle = 'rgba(122, 74, 54, 0.52)';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(innerCleftX + side * 8, bottomY - 9);
-        ctx.quadraticCurveTo(cx + side * 4, bottomY + 5, outerMidX - side * 12, bottomY - 7);
+        ctx.moveTo(innerCleftBottomX, bottomY - 9);
+        ctx.quadraticCurveTo(cx + side * 4 + breezeX * 0.9, bottomY + 7, outerMidX - side * 12, bottomY - 7);
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // SKIN VARIANT 4: Tina-Mae — Extra-Wide Saddlebag Flab & Deep Horizontal Hip Rolls
+    // SKIN VARIANT 4: Tina-Mae — Extra-Wide Flabby Saddlebags, Deep Horizontal Rolls & Dimples
     if (hasCheekFlab) {
       ctx.save();
       ctx.lineCap = 'round';
-      const flabStartX = cx - side * 14;
+      const flabStartX = cx - side * 16;
       const flabEndX = outerMidX - side * 10;
-      const flabY = bottomY - 8;
-      ctx.strokeStyle = 'rgba(142, 84, 66, 0.46)';
-      ctx.lineWidth = 2.3;
+      const flabY = bottomY - 9;
+      ctx.strokeStyle = 'rgba(142, 84, 66, 0.48)';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(flabStartX, flabY - 2);
-      ctx.quadraticCurveTo((flabStartX + flabEndX) / 2, flabY + 9, flabEndX, flabY - 4);
+      ctx.quadraticCurveTo((flabStartX + flabEndX) / 2, flabY + 11, flabEndX, flabY - 4);
       ctx.stroke();
 
-      const hipRollStartX = outerMidX - side * 34;
+      // Secondary upper roll overhang crease for extra flabbiness
+      const hipRollStartX = outerMidX - side * 42;
       const hipRollEndX = outerMidX - side * 4;
       const hipRollY = midY + 4;
-      ctx.strokeStyle = 'rgba(142, 84, 66, 0.38)';
-      ctx.lineWidth = 1.9;
+      ctx.strokeStyle = 'rgba(142, 84, 66, 0.4)';
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.moveTo(hipRollStartX, hipRollY - 7);
-      ctx.quadraticCurveTo(outerMidX - side * 16, hipRollY + 5, hipRollEndX, hipRollY - 2);
+      ctx.moveTo(hipRollStartX, hipRollY - 8);
+      ctx.quadraticCurveTo(outerMidX - side * 18, hipRollY + 7, hipRollEndX, hipRollY - 2);
       ctx.stroke();
 
-      // Upper outer saddlebag dimple & soft stretch dimples
-      ctx.strokeStyle = 'rgba(148, 86, 66, 0.36)';
+      const midFlabStartX = cx - side * 4;
+      const midFlabEndX = outerMidX - side * 16;
+      ctx.strokeStyle = 'rgba(142, 84, 66, 0.3)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(midFlabStartX, buttCY - 2 + bounce * 0.25);
+      ctx.quadraticCurveTo((midFlabStartX + midFlabEndX) / 2, buttCY + 8 + bounce * 0.28, midFlabEndX, buttCY - 1 + bounce * 0.25);
+      ctx.stroke();
+
+      // Upper outer saddlebag dimples & soft stretch dimples
+      ctx.strokeStyle = 'rgba(148, 86, 66, 0.38)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(cx + side * 32, buttCY - 12 + bounce * 0.25, 4.8, 0.25 * Math.PI, 0.85 * Math.PI);
@@ -3132,7 +3622,10 @@ function drawAsscheeksAndPorcelainSeat(
       ctx.arc(cx + side * 12, buttCY + 4 + bounce * 0.3, 3.8, 0.2 * Math.PI, 0.8 * Math.PI);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(cx + side * 48, buttCY - 22 + bounce * 0.25, 3.8, 0.2 * Math.PI, 0.82 * Math.PI);
+      ctx.arc(cx + side * 52, buttCY - 20 + bounce * 0.25, 4.2, 0.2 * Math.PI, 0.82 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx + side * 26, buttCY + 14 + bounce * 0.3, 3.6, 0.22 * Math.PI, 0.82 * Math.PI);
       ctx.stroke();
       ctx.restore();
     }
@@ -3205,63 +3698,87 @@ function drawAsscheeksAndPorcelainSeat(
         ctx.fill();
       }
 
-      // Raised bumpy warts scattered asymmetrically across both cheeks
-      const wartSpecs: Array<[number, number, number]> =
+      // Pronounced raised cauliflower warts scattered asymmetrically across both cheeks
+      const wartSpecs: Array<[number, number, number, boolean]> =
         side === -1
           ? [
-              [-14, -30, 4.4],
-              [-5, -24, 2.8],
-              [-28, -8, 4.0],
-              [6, -12, 3.1],
-              [-12, 10, 3.5]
+              [-15, -31, 6.8, true],
+              [-4, -22, 4.4, false],
+              [-30, -8, 6.2, false],
+              [7, -12, 4.8, false],
+              [-13, 9, 5.4, true]
             ]
           : [
-              [16, -32, 4.3],
-              [7, -26, 2.7],
-              [28, -14, 3.8],
-              [-8, -36, 3.0],
-              [24, 10, 3.4]
+              [16, -32, 6.6, true],
+              [6, -24, 4.2, false],
+              [30, -14, 5.9, false],
+              [-8, -36, 4.6, false],
+              [24, 9, 5.2, false]
             ];
 
-      wartSpecs.forEach(([ox, oy, wr]) => {
+      wartSpecs.forEach(([ox, oy, wr, hasHair]) => {
         const wx = cx + ox + bounce * 0.35;
         const wy = buttCY + oy + bounce * 0.25;
 
-        // Drop shadow under wart
-        ctx.fillStyle = 'rgba(76, 42, 22, 0.32)';
+        // Thick elevated cast shadow under wart
+        ctx.fillStyle = 'rgba(62, 32, 16, 0.42)';
         ctx.beginPath();
-        ctx.ellipse(wx + 0.8, wy + 1.5, wr * 1.12, wr * 0.9, 0, 0, Math.PI * 2);
+        ctx.ellipse(wx + 1.4, wy + 2.4, wr * 1.18, wr * 0.96, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Bumpy wart dome
-        ctx.fillStyle = '#b38268';
-        ctx.strokeStyle = '#5c3b2a';
-        ctx.lineWidth = 1.35;
+        // Craggy bumpy cauliflower wart silhouette
+        const wartGrad = ctx.createRadialGradient(wx - wr * 0.25, wy - wr * 0.25, wr * 0.15, wx, wy, wr * 1.1);
+        wartGrad.addColorStop(0, '#c89b72');
+        wartGrad.addColorStop(0.55, '#9d6a49');
+        wartGrad.addColorStop(1, '#684029');
+        ctx.fillStyle = wartGrad;
+        ctx.strokeStyle = '#472a19';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.ellipse(wx, wy, wr, wr * 0.88, side * 0.2, 0, Math.PI * 2);
+        const lobes = 7;
+        for (let i = 0; i <= 28; i++) {
+          const ang = (i / 28) * Math.PI * 2;
+          const bump = 1 + Math.sin(ang * lobes + ox) * 0.14;
+          const px = wx + Math.cos(ang) * wr * bump;
+          const py = wy + Math.sin(ang) * wr * 0.9 * bump;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Rough wart highlight + dark pore dot
-        ctx.fillStyle = 'rgba(238, 210, 188, 0.74)';
+        // Rough raised keratin cap + cluster nodules & dark central pit
+        ctx.fillStyle = 'rgba(244, 219, 186, 0.72)';
         ctx.beginPath();
-        ctx.arc(wx - wr * 0.28, wy - wr * 0.24, wr * 0.25, 0, Math.PI * 2);
+        ctx.arc(wx - wr * 0.26, wy - wr * 0.26, wr * 0.3, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = 'rgba(94, 58, 38, 0.68)';
+        ctx.fillStyle = 'rgba(72, 42, 24, 0.78)';
         ctx.beginPath();
-        ctx.arc(wx + wr * 0.24, wy + wr * 0.16, wr * 0.18, 0, Math.PI * 2);
+        ctx.arc(wx + wr * 0.2, wy + wr * 0.14, wr * 0.2, 0, Math.PI * 2);
+        ctx.arc(wx - wr * 0.18, wy + wr * 0.28, wr * 0.14, 0, Math.PI * 2);
         ctx.fill();
+
+        if (hasHair) {
+          ctx.strokeStyle = 'rgba(42, 24, 12, 0.78)';
+          ctx.lineWidth = 1.0;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(wx + wr * 0.1, wy - wr * 0.1);
+          ctx.quadraticCurveTo(wx + side * (wr + 3), wy - wr * 0.8, wx + side * (wr + 6), wy - wr * 0.4);
+          ctx.stroke();
+        }
       });
 
       ctx.restore();
     }
 
-    // SKIN VARIANT 6: Fat Jackson — Massive Sagging Muffin Shelves & Under-Seat Engulfing Folds
+    // SKIN VARIANT 6: Fat Jackson — Seat-Moulded Flattened Compression Shelves & Semi-Muffin Rim Folds
     if (isMassiveMuffin) {
       ctx.save();
       ctx.lineCap = 'round';
-      // Upper hip love-handle shelf bulging past the toilet rim
+      // Upper hip semi-muffin roll gently cradling the outer seat rim
       ctx.strokeStyle = 'rgba(138, 78, 58, 0.46)';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
@@ -3269,22 +3786,30 @@ function drawAsscheeksAndPorcelainSeat(
       ctx.quadraticCurveTo(outerMidX - side * 8, midY - 4, outerMidX - side * 2, midY - 11);
       ctx.stroke();
 
-      // Heavy bottom muffin fold spilling underneath and enveloping the seat
-      ctx.strokeStyle = 'rgba(124, 68, 50, 0.48)';
-      ctx.lineWidth = 2.8;
+      // Flat seat-moulded compression crease along bottom porcelain contact line
+      ctx.strokeStyle = 'rgba(116, 62, 46, 0.5)';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(cx - side * 12, bottomY - 12);
-      ctx.quadraticCurveTo(lowerApexX + side * 8, bottomY + 5, outerMidX - side * 12, bottomY - 8);
+      ctx.moveTo(cx - side * 10, bottomY - 14);
+      ctx.quadraticCurveTo(lowerApexX + side * 6, bottomY - 6, outerMidX - side * 8, bottomY - 13);
+      ctx.stroke();
+
+      // Porcelain-contact underside flat highlight where flesh presses against white seat
+      ctx.strokeStyle = 'rgba(255, 246, 232, 0.34)';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(cx - side * 6, bottomY - 11);
+      ctx.quadraticCurveTo(lowerApexX + side * 6, bottomY - 4, outerMidX - side * 10, bottomY - 10);
       ctx.stroke();
 
       // Secondary lower dimple & squishy crease
       ctx.strokeStyle = 'rgba(138, 80, 62, 0.34)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(cx + side * 22, buttCY - 14 + bounce * 0.25, 5.2, 0.2 * Math.PI, 0.85 * Math.PI);
+      ctx.arc(cx + side * 20, buttCY - 14 + bounce * 0.25, 5.2, 0.2 * Math.PI, 0.85 * Math.PI);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(cx - side * 2, buttCY + 6 + bounce * 0.3, 4.2, 0.2 * Math.PI, 0.82 * Math.PI);
+      ctx.arc(cx - side * 2, buttCY + 2 + bounce * 0.3, 4.2, 0.2 * Math.PI, 0.82 * Math.PI);
       ctx.stroke();
       ctx.restore();
     }
@@ -3351,6 +3876,196 @@ function drawAsscheeksAndPorcelainSeat(
         ctx.ellipse(craterX, craterY - 0.6, cr * 0.82, cr * 0.58, side * -0.15, Math.PI * 1.08, Math.PI * 1.92);
         ctx.stroke();
       });
+
+      ctx.restore();
+    }
+
+    // SKIN VARIANT 8: Jace — Spiny Boney Cheek Knobs + Terrible Scratcher Walnut-Face Ex-Girlfriend Tattoo
+    if (isBoneySkater) {
+      ctx.save();
+      // Sharp jutting hip bone / sit-bone contours under thin skin
+      ctx.strokeStyle = 'rgba(148, 92, 68, 0.46)';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(hipTopX - side * 9, hipY + 8, 6.5, side === -1 ? -0.3 : 1.9, side === -1 ? 1.2 : 3.4);
+      ctx.stroke();
+
+      // Concave hollow flat-cheek rib shadow
+      ctx.strokeStyle = 'rgba(142, 86, 66, 0.34)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cx - side * 4, buttCY - 32);
+      ctx.quadraticCurveTo(cx + side * 8, buttCY - 12, cx - side * 2, buttCY + 2);
+      ctx.stroke();
+
+      // Awful scratcher tattoo on right cheek of his ex-girlfriend looking way more like a walnut
+      if (side === 1) {
+        const tx = cx + 6 + bounce * 0.3;
+        const ty = buttCY - 22 + bounce * 0.25;
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(-0.14);
+
+        // Terrible faded blue-black prison-scratcher tattoo ink
+        ctx.strokeStyle = 'rgba(34, 52, 68, 0.84)';
+        ctx.fillStyle = 'rgba(132, 92, 58, 0.22)';
+        ctx.lineWidth = 1.35;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // Lumpy walnut-shaped head outline (wrinkly walnut shell instead of human chin/cheeks)
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.bezierCurveTo(8, -15, 13, -8, 11, -1);
+        ctx.bezierCurveTo(13, 6, 8, 13, 0, 14);
+        ctx.bezierCurveTo(-8, 13, -13, 6, -11, -1);
+        ctx.bezierCurveTo(-13, -8, -8, -15, 0, -14);
+        ctx.fill();
+        ctx.stroke();
+
+        // Deep crinkly walnut-shell ridges & middle nut seam splitting her forehead
+        ctx.lineWidth = 1.05;
+        ctx.beginPath();
+        ctx.moveTo(0, -13.5);
+        ctx.lineTo(-0.8, -5);
+        ctx.lineTo(0.8, -2);
+        ctx.moveTo(-7, -9);
+        ctx.quadraticCurveTo(-5, -5, -8, -1);
+        ctx.moveTo(7, -8.5);
+        ctx.quadraticCurveTo(5, -4, 8, 0);
+        ctx.moveTo(-8, 4);
+        ctx.quadraticCurveTo(-5, 8, -3, 12);
+        ctx.moveTo(8, 4);
+        ctx.quadraticCurveTo(5, 8, 3, 12);
+        ctx.stroke();
+
+        // Scraggly uneven stick hair strands sticking off top of walnut
+        ctx.beginPath();
+        ctx.moveTo(-8, -11);
+        ctx.lineTo(-14, -15);
+        ctx.moveTo(-4, -13.5);
+        ctx.lineTo(-6, -18.5);
+        ctx.moveTo(5, -13.5);
+        ctx.lineTo(9, -18);
+        ctx.moveTo(9, -10);
+        ctx.lineTo(15, -13);
+        ctx.stroke();
+
+        // Wonky lopsided stick-figure face features (wrong heights & bad proportions)
+        ctx.fillStyle = 'rgba(34, 52, 68, 0.88)';
+        ctx.beginPath();
+        ctx.arc(-4.6, -3.5, 1.4, 0, Math.PI * 2);
+        ctx.arc(4.8, -1.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        // Crooked eyelashes & bumpy nose
+        ctx.beginPath();
+        ctx.moveTo(-6.5, -6);
+        ctx.lineTo(-2.5, -5.2);
+        ctx.moveTo(2.5, -4.4);
+        ctx.lineTo(7, -3.8);
+        ctx.moveTo(0.2, -1);
+        ctx.lineTo(-1.4, 3);
+        ctx.lineTo(1.6, 3.3);
+        ctx.stroke();
+        // Unfortunate crooked walnut smirk
+        ctx.beginPath();
+        ctx.moveTo(-4.8, 6.2);
+        ctx.quadraticCurveTo(-0.5, 9.2, 4.6, 5.4);
+        ctx.stroke();
+
+        // Bad scratcher banner "BRITTANY" crossed out poorly
+        ctx.font = '700 5.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('BRITTNY', 0, 20.5);
+        ctx.beginPath();
+        ctx.moveTo(-12, 19);
+        ctx.lineTo(12, 18);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // SKIN VARIANT 9: Nigel — Ex-160kg Loose Weight-Loss Flapping Skin Folds + Stick-On Latex Aero Fins
+    if (isFlappingCyclist) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      // Loose weight-loss stretch marks & hollow skin drapes that wobble with flapOffset
+      ctx.strokeStyle = 'rgba(148, 92, 70, 0.44)';
+      ctx.lineWidth = 1.65;
+      [
+        { y: -32, w: 26, sag: 7 },
+        { y: -16, w: 32, sag: 10 },
+        { y: 1, w: 34, sag: 12 },
+        { y: 13, w: 28, sag: 11 }
+      ].forEach((fold, idx) => {
+        const fx1 = cx - side * (14 - idx * 2) + flapOffset * 0.25;
+        const fx2 = cx + side * (fold.w - 10) + flapOffset * 0.45;
+        const fy = buttCY + fold.y + bounce * 0.3 + flapOffset * (0.2 + idx * 0.12);
+        ctx.beginPath();
+        ctx.moveTo(fx1, fy);
+        ctx.quadraticCurveTo((fx1 + fx2) / 2, fy + fold.sag + Math.abs(flapOffset) * 0.35, fx2, fy + 3);
+        ctx.stroke();
+      });
+
+      // Vertical weight-loss silvery stretch creases
+      ctx.strokeStyle = 'rgba(255, 245, 235, 0.48)';
+      ctx.lineWidth = 1.1;
+      [-10, 4, 16].forEach((ox) => {
+        ctx.beginPath();
+        ctx.moveTo(cx + side * ox, buttCY - 30);
+        ctx.quadraticCurveTo(cx + side * (ox + 3), buttCY - 12, cx + side * ox, buttCY + 6);
+        ctx.stroke();
+      });
+
+      // Stick-on Aerodynamic Latex Fin (one stuck onto each cheek!)
+      const finX = cx + side * 14 + bounce * 0.45 + flapOffset * 0.38;
+      const finY = buttCY - 18 + bounce * 0.25 + flapOffset * 0.22;
+      ctx.save();
+      ctx.translate(finX, finY);
+      ctx.rotate(side * (0.14 + flapOffset * 0.025));
+
+      // Adhesive glossy latex mounting pad stuck flat onto cheek
+      ctx.fillStyle = 'rgba(22, 78, 99, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(side * 1, 2, 12.5, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0891b2';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 11.5, 4.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Sleek swept-back translucent glossy latex shark fin sticking out from cheek
+      const finGrad = ctx.createLinearGradient(-4, -22, 8, 2);
+      finGrad.addColorStop(0, '#67e8f9');
+      finGrad.addColorStop(0.5, '#06b6d4');
+      finGrad.addColorStop(1, '#0e7490');
+      ctx.fillStyle = finGrad;
+      ctx.strokeStyle = '#083344';
+      ctx.lineWidth = 1.7;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-7, 0);
+      ctx.bezierCurveTo(-5, -14, 2, -24, 10 * side + (side === -1 ? 4 : 0), -25);
+      ctx.bezierCurveTo(side * 5 + 3, -15, 7, -6, 8, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glossy latex highlight streak
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-3.5, -3);
+      ctx.quadraticCurveTo(0, -14, side * 5 + 1, -20);
+      ctx.stroke();
+      ctx.restore();
 
       ctx.restore();
     }
@@ -3422,113 +4137,272 @@ function drawAsscheeksAndPorcelainSeat(
     }
   };
 
-  drawSculptedCheek(-1);
-  drawSculptedCheek(1);
-
-  // Jen & Jan: Separate smaller non-pooping twin arse jutting off cleanly on a weird right angle
+  // Jen & Jan: One single cohesive triple-cheeked ass with non-symmetrical centered hole in Cleft 1
   if (hasConjoinedTwin) {
-    const twinX = buttCX + 114 + cheekSpreadShift * 0.4 + rightSlapBounce * 0.42;
-    const twinY = buttCY - 16 + rightSlapBounce * 0.16;
+    // 1. Left Cheek (left of the centered hole)
+    drawSculptedCheek(-1);
 
-    // Fleshy conjoined hip saddle linking Jen's right flank into Jan's tilted arse
-    const bridgeGrad = ctx.createLinearGradient(buttCX + 62, twinY - 24, twinX, twinY + 12);
-    bridgeGrad.addColorStop(0, skinMid);
-    bridgeGrad.addColorStop(0.55, skinTop);
-    bridgeGrad.addColorStop(1, skinMid);
-    ctx.fillStyle = bridgeGrad;
-    ctx.strokeStyle = skinOutline;
-    ctx.lineWidth = 2.1;
-    ctx.beginPath();
-    ctx.moveTo(buttCX + 62, twinY - 36);
-    ctx.quadraticCurveTo(buttCX + 92, twinY - 38, twinX + 10, twinY - 32);
-    ctx.lineTo(twinX + 6, twinY + 10);
-    ctx.quadraticCurveTo(buttCX + 92, twinY + 14, buttCX + 68, twinY + 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    // 2. Helper to sculpt Middle & Right cheeks seamlessly on the right side
+    const drawTripleExtraCheek = (
+      xLeft: number,
+      xRight: number,
+      cheekTopY: number,
+      cheekBotY: number,
+      bounceAmt: number,
+      isOuterRight: boolean,
+      slapHitOnRight: boolean
+    ) => {
+      const midX = (xLeft + xRight) * 0.5;
+      const midY = (cheekTopY + cheekBotY) * 0.5;
 
-    // Tilted smaller twin arse (Jan — strictly NO pooping sphincter)
-    ctx.save();
-    ctx.translate(twinX, twinY);
-    ctx.rotate(0.52);
-    ctx.scale(0.57, 0.57);
+      const traceCheek = () => {
+        ctx.beginPath();
+        ctx.moveTo(xLeft, cheekTopY + 14);
+        ctx.quadraticCurveTo(midX, cheekTopY - 6, xRight - (isOuterRight ? 16 : 6), cheekTopY + 12);
+        if (isOuterRight) {
+          ctx.bezierCurveTo(
+            xRight + 10,
+            cheekTopY + 24,
+            xRight + 10,
+            midY + 6,
+            xRight + 2,
+            cheekBotY - 12
+          );
+          ctx.bezierCurveTo(
+            xRight - 6,
+            cheekBotY + 8,
+            midX + 6,
+            cheekBotY + 12,
+            xLeft + 4,
+            cheekBotY - 5
+          );
+        } else {
+          ctx.bezierCurveTo(
+            xRight + 6,
+            cheekTopY + 28,
+            xRight + 4,
+            cheekBotY - 12,
+            xRight - 4,
+            cheekBotY - 4
+          );
+          ctx.bezierCurveTo(
+            midX + 4,
+            cheekBotY + 10,
+            xLeft + 10,
+            cheekBotY + 8,
+            xLeft,
+            cheekBotY - 5
+          );
+        }
+        ctx.bezierCurveTo(xLeft - 2, cheekBotY - 14, xLeft, midY + 4, xLeft, cheekTopY + 14);
+        ctx.closePath();
+      };
 
-    ([-1, 1] as const).forEach((tSide) => {
-      const tGrad = ctx.createRadialGradient(tSide * 28, -22, 8, tSide * 30, -10, 58);
+      const tGrad = ctx.createRadialGradient(
+        midX - 4,
+        buttCY - 28 + bounceAmt * 0.25,
+        8,
+        midX,
+        buttCY - 10,
+        isOuterRight ? 62 : 52
+      );
       tGrad.addColorStop(0, skinTop);
-      tGrad.addColorStop(0.6, skinMid);
-      tGrad.addColorStop(1, skinShadow);
+      tGrad.addColorStop(
+        0.58,
+        slapHitOnRight && isFlushedBySlap ? '#f7b9c2' : skinMid
+      );
+      tGrad.addColorStop(
+        1,
+        slapHitOnRight && isFlushedBySlap ? '#e58697' : skinShadow
+      );
+
       ctx.fillStyle = tGrad;
       ctx.strokeStyle = skinOutline;
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(0, -56);
-      ctx.quadraticCurveTo(tSide * 26, -68, tSide * 56, -52);
-      ctx.bezierCurveTo(tSide * 86, -40, tSide * 94, -22, tSide * 88, -10);
-      ctx.bezierCurveTo(tSide * 86, 16, tSide * 62, 24, tSide * 10, 12);
-      ctx.bezierCurveTo(tSide * 4, 4, tSide * 3, -8, tSide * 3, -18);
-      ctx.closePath();
+      ctx.lineWidth = 2.3;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      traceCheek();
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 250, 244, 0.38)';
-      ctx.beginPath();
-      ctx.ellipse(tSide * 28, -24, 17, 10, tSide * 0.25, 0, Math.PI * 2);
-      ctx.fill();
-    });
+      // Warm underside porcelain bounce light + wet sheen crest
+      ctx.save();
+      traceCheek();
+      ctx.clip();
+      const bGrad = ctx.createLinearGradient(midX, cheekBotY - 18, midX, cheekBotY + 10);
+      bGrad.addColorStop(0, 'rgba(255, 248, 238, 0)');
+      bGrad.addColorStop(1, 'rgba(255, 242, 224, 0.2)');
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(xLeft - 10, cheekBotY - 22, xRight - xLeft + 30, 42);
+      ctx.restore();
 
-    // Jan's sealed twin cleft line (strictly non-pooping)
-    ctx.strokeStyle = 'rgba(138, 82, 62, 0.65)';
-    ctx.lineWidth = 3.0;
+      ctx.fillStyle = 'rgba(255, 250, 244, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(midX - 2, buttCY - 27 + bounceAmt * 0.2, isOuterRight ? 17 : 14, 9.5, 0.22, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    const middleBounce = leftSlapBounce * 0.38 + rightSlapBounce * 0.62;
+    const outerBounce = rightSlapBounce;
+    const cleft1RightX = buttCX + cleftGap + middleBounce * 0.15;
+    const cleft2X = buttCX + 56 + cheekSpreadShift * 0.45 + rightSlapBounce * 0.38;
+    const farRightX =
+      buttCX +
+      112 +
+      motion.strainBulge +
+      cheekSpreadShift * 0.85 +
+      outerBounce +
+      (isFarting ? fartFlutter * 0.5 : 0);
+
+    // Draw Far-Right Cheek first, then Middle Cheek overlapping seamlessly into Cleft 2
+    drawTripleExtraCheek(
+      cleft2X - 4,
+      farRightX,
+      buttCY - 64,
+      buttCY + 14 + outerBounce * 0.38,
+      outerBounce,
+      true,
+      slapSide === 'right'
+    );
+    drawTripleExtraCheek(
+      cleft1RightX,
+      cleft2X + 4,
+      buttCY - 67,
+      buttCY + 17 + middleBounce * 0.4,
+      middleBounce,
+      false,
+      slapSide === 'right'
+    );
+
+    // Sealed Cleft 2 Y-crease shadow between Middle Cheek & Far-Right Cheek (strictly no second hole!)
+    ctx.strokeStyle = tension > 78 ? 'rgba(156, 56, 72, 0.48)' : 'rgba(142, 86, 66, 0.42)';
+    ctx.lineWidth = 2.1;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(0, -52);
-    ctx.quadraticCurveTo(1, -24, 0, 12);
+    ctx.moveTo(cleft2X - 1, buttCY - 52);
+    ctx.quadraticCurveTo(cleft2X + 2, buttCY - 22, cleft2X - 2, buttCY + 10);
     ctx.stroke();
-    ctx.restore();
+
+    // Right slap handprint & rays centered over the outer-right twin cheek mass
+    if (slapSide === 'right' && slapHandprintAlpha > 0.03) {
+      ctx.save();
+      ctx.translate(buttCX + 78 + outerBounce * 0.3, buttCY - 20 + outerBounce * 0.2);
+      ctx.rotate(-0.22);
+      ctx.globalAlpha = slapHandprintAlpha * 0.65;
+      ctx.fillStyle = '#e06472';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 9.5, 8.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      [-8.5, -3.2, 2, 7].forEach((fx, idx) => {
+        ctx.beginPath();
+        ctx.ellipse(fx, -8.5 - (idx === 1 || idx === 2 ? 2 : 0), 2.3, 5.8, fx * 0.03, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+  } else {
+    drawSculptedCheek(-1);
+    drawSculptedCheek(1);
   }
 
-  // Subtle Lower-Back Vertical Spine Groove
-  ctx.strokeStyle = isGreenAlien
-    ? 'rgba(42, 78, 26, 0.34)'
-    : isBrownSkin
-    ? 'rgba(58, 28, 16, 0.25)'
-    : tension > 78
-    ? 'rgba(156, 56, 72, 0.24)'
-    : 'rgba(142, 86, 66, 0.2)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(buttCX, buttCY - 74);
-  ctx.lineTo(buttCX, buttCY - 46);
-  ctx.stroke();
+  // Subtle Lower-Back Vertical Spine Groove (or Jace protruding bony tailbone/spine bumps)
+  if (isBoneySkater) {
+    ctx.strokeStyle = 'rgba(138, 86, 66, 0.44)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(buttCX, buttCY - 82);
+    ctx.lineTo(buttCX, buttCY - 44);
+    ctx.stroke();
 
-  // Bubba Joe: Plush Striped Athletic Sweatband Wrapped Tightly Around His Ass
+    // Knobby bony vertebrae + sharp sacrum ridge pushing through pale skin
+    [-78, -68, -58, -48].forEach((vy) => {
+      ctx.fillStyle = 'rgba(255, 245, 236, 0.65)';
+      ctx.strokeStyle = 'rgba(138, 86, 66, 0.38)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(buttCX, buttCY + vy, 3.6, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  } else if (!isMetalRobot) {
+    ctx.strokeStyle = isGreenAlien
+      ? 'rgba(42, 78, 26, 0.34)'
+      : isBrownSkin
+      ? 'rgba(58, 28, 16, 0.25)'
+      : tension > 78
+      ? 'rgba(156, 56, 72, 0.24)'
+      : 'rgba(142, 86, 66, 0.2)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(buttCX, buttCY - 74);
+    ctx.lineTo(buttCX, buttCY - 46);
+    ctx.stroke();
+  }
+
+  // Bubba Joe: Plush Striped Athletic Sweatband Moulded Precisely Around Twin Cheek Curves & Cleft
   if (isBrownSkin) {
-    const sbLeftHip = buttCX - 78 - leftSlapBounce * 0.65;
-    const sbRightHip = buttCX + 78 + rightSlapBounce * 0.65;
-    const sbTopY = buttCY - 49;
-    const sbBotY = buttCY - 25;
+    const sbLeftHip = buttCX - (77 + cheekSpreadShift * 0.65 + leftSlapBounce * 0.65);
+    const sbRightHip = buttCX + (77 + cheekSpreadShift * 0.65 + rightSlapBounce * 0.65);
+    const sbTopY = buttCY - 48;
+    const sbBotY = buttCY - 24;
+    const segs = 20;
+
+    // 3D cheek-contour function: rises cleanly over twin glute crests, wraps outer hips, and dips deep into center cleft
+    const evalSweatbandPoint = (u: number, baseY: number, isBottomEdge: boolean): [number, number] => {
+      const halfSpan = (sbRightHip - sbLeftHip) * 0.5;
+      const centerMid = (sbLeftHip + sbRightHip) * 0.5;
+      const x = centerMid + u * halfSpan;
+      const absU = Math.abs(u);
+      const cleftDip = Math.exp(-Math.pow(u / 0.19, 2)) * (isBottomEdge ? 9.5 : 8.5);
+      const cheekDome = Math.exp(-Math.pow((absU - 0.5) / 0.32, 2)) * (isBottomEdge ? -5.8 : -7.2);
+      const outerWrap = Math.pow(absU, 3.2) * (isBottomEdge ? 7.5 : 5.5);
+      const slapLift =
+        (u < 0 ? leftSlapBounce : rightSlapBounce) *
+        0.22 *
+        Math.exp(-Math.pow((absU - 0.5) / 0.35, 2));
+      return [x, baseY + cleftDip + cheekDome + outerWrap + slapLift];
+    };
 
     ctx.save();
 
-    // Soft elastic squeeze shadow directly above & below the sweatband edges
-    ctx.strokeStyle = 'rgba(46, 20, 10, 0.42)';
-    ctx.lineWidth = 3.2;
+    // Soft elastic skin-squeeze shadows hugging top & bottom contours around both cheeks & cleft
+    ctx.strokeStyle = 'rgba(46, 20, 10, 0.44)';
+    ctx.lineWidth = 3.0;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(sbLeftHip - 4, sbTopY + 1);
-    ctx.quadraticCurveTo(buttCX, sbTopY - 8, sbRightHip + 4, sbTopY + 1);
-    ctx.moveTo(sbLeftHip - 6, sbBotY + 3);
-    ctx.quadraticCurveTo(buttCX, sbBotY - 6, sbRightHip + 6, sbBotY + 3);
+    for (let s = 0; s <= segs; s++) {
+      const u = -1 + (s / segs) * 2;
+      const [px, py] = evalSweatbandPoint(u, sbTopY - 1.2, false);
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    for (let s = 0; s <= segs; s++) {
+      const u = -1 + (s / segs) * 2;
+      const [px, py] = evalSweatbandPoint(u, sbBotY + 1.8, true);
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
     ctx.stroke();
 
     const traceSweatband = () => {
       ctx.beginPath();
-      ctx.moveTo(sbLeftHip - 2, sbTopY);
-      ctx.quadraticCurveTo(buttCX, sbTopY - 9, sbRightHip + 2, sbTopY);
-      ctx.bezierCurveTo(sbRightHip + 9, sbTopY + 7, sbRightHip + 11, sbBotY - 5, sbRightHip + 6, sbBotY);
-      ctx.quadraticCurveTo(buttCX, sbBotY - 8, sbLeftHip - 6, sbBotY);
-      ctx.bezierCurveTo(sbLeftHip - 11, sbBotY - 5, sbLeftHip - 9, sbTopY + 7, sbLeftHip - 2, sbTopY);
+      for (let s = 0; s <= segs; s++) {
+        const u = -1 + (s / segs) * 2;
+        const [px, py] = evalSweatbandPoint(u, sbTopY, false);
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      const [rTopX, rTopY] = evalSweatbandPoint(1, sbTopY, false);
+      const [rBotX, rBotY] = evalSweatbandPoint(1, sbBotY, true);
+      ctx.bezierCurveTo(rTopX + 8, rTopY + 6, rBotX + 8, rBotY - 5, rBotX, rBotY);
+      for (let s = segs; s >= 0; s--) {
+        const u = -1 + (s / segs) * 2;
+        const [px, py] = evalSweatbandPoint(u, sbBotY, true);
+        ctx.lineTo(px, py);
+      }
+      const [lBotX, lBotY] = evalSweatbandPoint(-1, sbBotY, true);
+      const [lTopX, lTopY] = evalSweatbandPoint(-1, sbTopY, false);
+      ctx.bezierCurveTo(lBotX - 8, lBotY - 5, lTopX - 8, lTopY + 6, lTopX, lTopY);
       ctx.closePath();
     };
 
@@ -3536,47 +4410,65 @@ function drawAsscheeksAndPorcelainSeat(
     traceSweatband();
     ctx.clip();
 
-    // Plush cream terrycloth base with 3D cylindrical cheek shading
-    const terryGrad = ctx.createLinearGradient(sbLeftHip - 10, sbTopY, sbRightHip + 10, sbTopY);
-    terryGrad.addColorStop(0, '#cfc2aa');
-    terryGrad.addColorStop(0.22, '#fbf7ee');
-    terryGrad.addColorStop(0.5, '#e8dcc7');
-    terryGrad.addColorStop(0.78, '#fbf7ee');
-    terryGrad.addColorStop(1, '#cfc2aa');
+    // Plush cream terrycloth base with twin-dome shading & central cleft depth shadow
+    const terryGrad = ctx.createLinearGradient(sbLeftHip - 8, sbTopY, sbRightHip + 8, sbTopY);
+    terryGrad.addColorStop(0, '#bfa98d');
+    terryGrad.addColorStop(0.24, '#fbf7ee');
+    terryGrad.addColorStop(0.5, '#cdbc9f');
+    terryGrad.addColorStop(0.76, '#fbf7ee');
+    terryGrad.addColorStop(1, '#bfa98d');
     ctx.fillStyle = terryGrad;
-    ctx.fillRect(sbLeftHip - 16, sbTopY - 14, sbRightHip - sbLeftHip + 32, sbBotY - sbTopY + 26);
+    ctx.fillRect(sbLeftHip - 16, sbTopY - 22, sbRightHip - sbLeftHip + 32, sbBotY - sbTopY + 46);
 
-    // Classic crimson + butter-gold + crimson athletic band stripes following cheek curvature
+    // Classic crimson + butter-gold + crimson stripes moulding seamlessly over every cheek curve
     const drawBandStripe = (yOffset: number, height: number, color: string) => {
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.moveTo(sbLeftHip - 14, sbTopY + yOffset);
-      ctx.quadraticCurveTo(buttCX, sbTopY + yOffset - 9, sbRightHip + 14, sbTopY + yOffset);
-      ctx.lineTo(sbRightHip + 14, sbTopY + yOffset + height);
-      ctx.quadraticCurveTo(buttCX, sbTopY + yOffset + height - 9, sbLeftHip - 14, sbTopY + yOffset + height);
+      for (let s = 0; s <= segs; s++) {
+        const u = -1 + (s / segs) * 2;
+        const [px, py] = evalSweatbandPoint(u, sbTopY + yOffset, false);
+        if (s === 0) ctx.moveTo(px - (s === 0 ? 10 : 0), py);
+        else ctx.lineTo(px + (s === segs ? 10 : 0), py);
+      }
+      for (let s = segs; s >= 0; s--) {
+        const u = -1 + (s / segs) * 2;
+        const [px, py] = evalSweatbandPoint(u, sbTopY + yOffset + height, false);
+        ctx.lineTo(px + (s === segs ? 10 : s === 0 ? -10 : 0), py);
+      }
       ctx.closePath();
       ctx.fill();
     };
-    drawBandStripe(5.5, 4.2, '#d9483b');
-    drawBandStripe(10.5, 3.8, '#f5c242');
-    drawBandStripe(15.0, 4.2, '#d9483b');
+    drawBandStripe(5.2, 4.1, '#d9483b');
+    drawBandStripe(10.1, 3.8, '#f5c242');
+    drawBandStripe(14.7, 4.1, '#d9483b');
 
-    // Subtle vertical knitted terrycloth rib texture
+    // Subtle knitted vertical terrycloth ribs following cheek curvature
     ctx.strokeStyle = 'rgba(84, 62, 46, 0.16)';
-    ctx.lineWidth = 1.1;
-    for (let rx = sbLeftHip - 6; rx <= sbRightHip + 6; rx += 5.5) {
+    ctx.lineWidth = 1.05;
+    for (let u = -0.96; u <= 0.96; u += 0.065) {
+      const [tx, ty] = evalSweatbandPoint(u, sbTopY - 2, false);
+      const [bx, by] = evalSweatbandPoint(u, sbBotY + 2, true);
       ctx.beginPath();
-      ctx.moveTo(rx, sbTopY - 8);
-      ctx.lineTo(rx, sbBotY + 4);
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(bx, by);
       ctx.stroke();
     }
 
-    // Center cleft contour shadow across the stretched fabric
-    ctx.strokeStyle = 'rgba(58, 34, 20, 0.34)';
-    ctx.lineWidth = 2.4;
+    // Deep cleft contour crease shadow tucked right inside the band's center dip
+    const [cTopX, cTopY] = evalSweatbandPoint(0, sbTopY - 2, false);
+    const [cBotX, cBotY] = evalSweatbandPoint(0, sbBotY + 2, true);
+    const cleftGrad = ctx.createLinearGradient(buttCX - 14, cTopY, buttCX + 14, cTopY);
+    cleftGrad.addColorStop(0, 'rgba(58, 34, 20, 0)');
+    cleftGrad.addColorStop(0.5, 'rgba(58, 34, 20, 0.34)');
+    cleftGrad.addColorStop(1, 'rgba(58, 34, 20, 0)');
+    ctx.fillStyle = cleftGrad;
+    ctx.fillRect(buttCX - 14, cTopY - 4, 28, cBotY - cTopY + 8);
+
+    ctx.strokeStyle = 'rgba(46, 22, 12, 0.42)';
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
-    ctx.moveTo(buttCX, sbTopY - 8);
-    ctx.lineTo(buttCX, sbBotY - 2);
+    ctx.moveTo(cTopX, cTopY);
+    ctx.lineTo(cBotX, cBotY);
     ctx.stroke();
 
     ctx.restore();
@@ -3588,10 +4480,10 @@ function drawAsscheeksAndPorcelainSeat(
     traceSweatband();
     ctx.stroke();
 
-    // Sweat droplets glistening just below the band
+    // Sweat droplets glistening just below the moulded band
     [
-      [buttCX - 54, sbBotY + 7],
-      [buttCX + 48, sbBotY + 9]
+      [buttCX - 54, sbBotY + 6],
+      [buttCX + 48, sbBotY + 8]
     ].forEach(([dx, dy]) => {
       ctx.fillStyle = '#bae6fd';
       ctx.strokeStyle = '#0284c7';
@@ -3683,86 +4575,125 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.restore();
   }
 
-  // Pride Month Percy: Cheek-Wrapping Rainbow Briefs (Parted at Center for Clear Gameplay) + Swaying Detailed Condom
+  // Pride Month Percy: 3D Cheek-Moulded Rainbow Briefs + Heavy Filled Jiggling Condom
   if (hasRainbowUndies) {
     const bandShift = cheekSpreadShift * 0.35;
     const leftWaistX = buttCX - 55 - bandShift;
     const rightWaistX = buttCX + 55 + bandShift;
-    const leftOuterX = buttCX - 87 - cheekSpreadShift * 0.88 - leftSlapBounce * 0.85;
-    const rightOuterX = buttCX + 87 + cheekSpreadShift * 0.88 + rightSlapBounce * 0.85;
+    const leftOuterX = buttCX - 89 - cheekSpreadShift * 0.88 - leftSlapBounce * 0.85;
+    const rightOuterX = buttCX + 89 + cheekSpreadShift * 0.88 + rightSlapBounce * 0.85;
     const centerWindowX = cleftGap + 18;
     const rainbowStripes = ['#f87171', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#818cf8', '#d946ef'];
-    const bandTopY = buttCY - 83;
+    const bandTopY = buttCY - 82;
     const briefsBotY = buttCY + 8;
+    const segs = 20;
+
+    // 3D cheek-contour function for waistband & stripes: rises cleanly over twin cheek domes and dips into center cleft
+    const evalWaistCurvePoint = (u: number, baseY: number): [number, number] => {
+      const halfSpan = (rightWaistX - leftWaistX) * 0.5;
+      const mid = (leftWaistX + rightWaistX) * 0.5;
+      const x = mid + u * halfSpan;
+      const absU = Math.abs(u);
+      const cleftDip = Math.exp(-Math.pow(u / 0.2, 2)) * 8.5;
+      const cheekCrest = Math.exp(-Math.pow((absU - 0.52) / 0.32, 2)) * -4.8;
+      const hipWrap = Math.pow(absU, 2.8) * 5.2;
+      const slapBump =
+        (u < 0 ? leftSlapBounce : rightSlapBounce) *
+        0.18 *
+        Math.exp(-Math.pow((absU - 0.52) / 0.35, 2));
+      return [x, baseY + cleftDip + cheekCrest + hipWrap + slapBump];
+    };
+
+    const evalBodyStripePoint = (u: number, baseY: number): [number, number] => {
+      const halfSpan = (rightOuterX - leftOuterX) * 0.5;
+      const mid = (leftOuterX + rightOuterX) * 0.5;
+      const x = mid + u * halfSpan;
+      const absU = Math.abs(u);
+      const cleftDip = Math.exp(-Math.pow(u / 0.19, 2)) * 10.5;
+      const cheekDome = Math.exp(-Math.pow((absU - 0.48) / 0.32, 2)) * -6.5;
+      const outerWrap = Math.pow(absU, 3.0) * 7.5;
+      return [x, baseY + cleftDip + cheekDome + outerWrap];
+    };
 
     const tracePartedBriefsPath = () => {
       ctx.beginPath();
-      // Top waistband
-      ctx.moveTo(leftWaistX, bandTopY);
-      ctx.quadraticCurveTo(buttCX, bandTopY + 7, rightWaistX, bandTopY);
-      // Right outer hip & cheek wrap
+      for (let s = 0; s <= segs; s++) {
+        const u = -1 + (s / segs) * 2;
+        const [px, py] = evalWaistCurvePoint(u, bandTopY);
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      const [rWaistX, rWaistY] = evalWaistCurvePoint(1, bandTopY);
+      const [lWaistX, lWaistY] = evalWaistCurvePoint(-1, bandTopY);
+      // Right outer hip hugging rounded cheek curve cleanly
       ctx.bezierCurveTo(
-        rightWaistX + 18,
-        bandTopY + 22,
-        rightOuterX + 5,
-        buttCY - 32,
+        rWaistX + 20,
+        rWaistY + 20,
+        rightOuterX + 4,
+        buttCY - 30,
         rightOuterX - 4,
-        buttCY - 6
+        buttCY - 4
       );
-      // Right cheek lower leg-opening sweep up toward center arch
+      // Right cheek lower leg-opening moulded tightly under cheek curve up to parted window
       ctx.bezierCurveTo(
-        rightOuterX - 18,
-        briefsBotY + 3,
+        rightOuterX - 20,
+        briefsBotY + 5,
         buttCX + centerWindowX + 22,
-        briefsBotY - 1,
+        briefsBotY + 1,
         buttCX + centerWindowX,
         buttCY - 22
       );
       // Smooth parted U-arch cleanly clearing the emergence center
-      ctx.quadraticCurveTo(buttCX, buttCY - 40, buttCX - centerWindowX, buttCY - 22);
-      // Left cheek lower leg-opening sweep out to left hip
+      ctx.quadraticCurveTo(buttCX, buttCY - 37, buttCX - centerWindowX, buttCY - 22);
+      // Left cheek lower leg-opening moulded tightly under cheek curve out to left hip
       ctx.bezierCurveTo(
         buttCX - centerWindowX - 22,
-        briefsBotY - 1,
-        leftOuterX + 18,
-        briefsBotY + 3,
+        briefsBotY + 1,
+        leftOuterX + 20,
+        briefsBotY + 5,
         leftOuterX + 4,
-        buttCY - 6
+        buttCY - 4
       );
-      // Left outer cheek & hip back up to waist
+      // Left outer cheek hugging back up to waist
       ctx.bezierCurveTo(
-        leftOuterX - 5,
-        buttCY - 32,
-        leftWaistX - 18,
-        bandTopY + 22,
-        leftWaistX,
-        bandTopY
+        leftOuterX - 4,
+        buttCY - 30,
+        lWaistX - 20,
+        lWaistY + 20,
+        lWaistX,
+        lWaistY
       );
       ctx.closePath();
     };
 
     ctx.save();
 
-    // Subtle skin compression shadow beneath the leg openings
-    ctx.strokeStyle = 'rgba(138, 76, 58, 0.32)';
-    ctx.lineWidth = 3.2;
+    // Skin compression shadow directly above waistband & beneath lower leg openings
+    ctx.strokeStyle = 'rgba(138, 76, 58, 0.34)';
+    ctx.lineWidth = 3.0;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(leftOuterX + 5, buttCY - 3);
+    for (let s = 0; s <= segs; s++) {
+      const u = -1 + (s / segs) * 2;
+      const [px, py] = evalWaistCurvePoint(u, bandTopY - 1.2);
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.moveTo(leftOuterX + 5, buttCY - 1);
     ctx.bezierCurveTo(
       leftOuterX + 20,
-      briefsBotY + 5,
+      briefsBotY + 7,
       buttCX - centerWindowX - 20,
-      briefsBotY + 1,
+      briefsBotY + 3,
       buttCX - centerWindowX,
       buttCY - 20
     );
-    ctx.moveTo(rightOuterX - 5, buttCY - 3);
+    ctx.moveTo(rightOuterX - 5, buttCY - 1);
     ctx.bezierCurveTo(
       rightOuterX - 20,
-      briefsBotY + 5,
+      briefsBotY + 7,
       buttCX + centerWindowX + 20,
-      briefsBotY + 1,
+      briefsBotY + 3,
       buttCX + centerWindowX,
       buttCY - 20
     );
@@ -3773,39 +4704,53 @@ function drawAsscheeksAndPorcelainSeat(
     tracePartedBriefsPath();
     ctx.clip();
 
-    const stripeSpan = (briefsBotY - bandTopY + 16) / rainbowStripes.length;
+    const stripeSpan = (briefsBotY - bandTopY + 18) / rainbowStripes.length;
     rainbowStripes.forEach((col, i) => {
       const y0 = bandTopY + i * stripeSpan;
-      const y1 = y0 + stripeSpan + 1.5;
+      const y1 = y0 + stripeSpan + 1.8;
       ctx.fillStyle = col;
       ctx.beginPath();
-      ctx.moveTo(leftOuterX - 14, y0);
-      ctx.quadraticCurveTo(buttCX, y0 + 10, rightOuterX + 14, y0);
-      ctx.lineTo(rightOuterX + 14, y1);
-      ctx.quadraticCurveTo(buttCX, y1 + 10, leftOuterX - 14, y1);
+      for (let s = 0; s <= segs; s++) {
+        const u = -1 + (s / segs) * 2;
+        const [px, py] = evalBodyStripePoint(u, y0);
+        if (s === 0) ctx.moveTo(px - 10, py);
+        else ctx.lineTo(px + (s === segs ? 10 : 0), py);
+      }
+      for (let s = segs; s >= 0; s--) {
+        const u = -1 + (s / segs) * 2;
+        const [px, py] = evalBodyStripePoint(u, y1);
+        ctx.lineTo(px + (s === segs ? 10 : s === 0 ? -10 : 0), py);
+      }
       ctx.closePath();
       ctx.fill();
     });
 
-    // Dark athletic waistband across top rim
-    ctx.fillStyle = 'rgba(43, 33, 28, 0.88)';
+    // Dark athletic waistband moulded tightly across twin cheeks & center cleft
+    ctx.fillStyle = 'rgba(43, 33, 28, 0.9)';
     ctx.beginPath();
-    ctx.moveTo(leftWaistX - 8, bandTopY - 2);
-    ctx.quadraticCurveTo(buttCX, bandTopY + 5, rightWaistX + 8, bandTopY - 2);
-    ctx.lineTo(rightWaistX + 12, bandTopY + 12);
-    ctx.quadraticCurveTo(buttCX, bandTopY + 19, leftWaistX - 12, bandTopY + 12);
+    for (let s = 0; s <= segs; s++) {
+      const u = -1 + (s / segs) * 2;
+      const [px, py] = evalWaistCurvePoint(u, bandTopY - 2);
+      if (s === 0) ctx.moveTo(px - 10, py);
+      else ctx.lineTo(px + (s === segs ? 10 : 0), py);
+    }
+    for (let s = segs; s >= 0; s--) {
+      const u = -1 + (s / segs) * 2;
+      const [px, py] = evalWaistCurvePoint(u, bandTopY + 12);
+      ctx.lineTo(px + (s === segs ? 10 : s === 0 ? -10 : 0), py);
+    }
     ctx.closePath();
     ctx.fill();
 
-    // Soft 3D cylindrical cheek shading across the fabric
+    // Soft 3D cylindrical cheek shading & center cleft shadow across the stretched fabric
     const fabricShade = ctx.createLinearGradient(leftOuterX, buttCY - 40, rightOuterX, buttCY - 40);
-    fabricShade.addColorStop(0, 'rgba(48, 22, 30, 0.28)');
-    fabricShade.addColorStop(0.2, 'rgba(255, 255, 255, 0.14)');
-    fabricShade.addColorStop(0.5, 'rgba(48, 22, 30, 0.12)');
-    fabricShade.addColorStop(0.8, 'rgba(255, 255, 255, 0.14)');
-    fabricShade.addColorStop(1, 'rgba(48, 22, 30, 0.28)');
+    fabricShade.addColorStop(0, 'rgba(48, 22, 30, 0.32)');
+    fabricShade.addColorStop(0.22, 'rgba(255, 255, 255, 0.16)');
+    fabricShade.addColorStop(0.5, 'rgba(48, 22, 30, 0.28)');
+    fabricShade.addColorStop(0.78, 'rgba(255, 255, 255, 0.16)');
+    fabricShade.addColorStop(1, 'rgba(48, 22, 30, 0.32)');
     ctx.fillStyle = fabricShade;
-    ctx.fillRect(leftOuterX - 16, bandTopY - 6, rightOuterX - leftOuterX + 32, briefsBotY - bandTopY + 26);
+    ctx.fillRect(leftOuterX - 16, bandTopY - 10, rightOuterX - leftOuterX + 32, briefsBotY - bandTopY + 34);
 
     ctx.restore();
 
@@ -3820,15 +4765,22 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.lineWidth = 1.15;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
-    ctx.moveTo(leftWaistX + 1, bandTopY + 5);
-    ctx.quadraticCurveTo(buttCX, bandTopY + 12, rightWaistX - 1, bandTopY + 5);
+    for (let s = 0; s <= segs; s++) {
+      const u = -1 + (s / segs) * 2;
+      const [px, py] = evalWaistCurvePoint(u, bandTopY + 5);
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Prominent dangling condom tucked into the right waistband over the rainbow briefs
-    const swayAngle = -0.11 + Math.sin(perfNow * 0.0045) * 0.065 + rightSlapBounce * 0.035;
-    ctx.translate(rightWaistX + 4, bandTopY + 10);
-    ctx.rotate(swayAngle);
+    // Weighted, Filled & Physics-Jiggling Condom tucked into right waistband
+    const [condomAnchorX, condomAnchorY] = evalWaistCurvePoint(0.92, bandTopY + 8);
+    const stretch = motion.condomStretch;
+    const sloshX = motion.condomSloshX;
+    ctx.translate(condomAnchorX + 4, condomAnchorY);
+    ctx.rotate(motion.condomSwingAngle);
+    ctx.scale(1 / Math.sqrt(stretch), stretch);
 
     // Tucked gold-foil wrapper corner peeking above waistband
     ctx.fillStyle = '#fde047';
@@ -3852,46 +4804,78 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.fill();
     ctx.stroke();
 
-    // Translucent wavy pastel latex sheath
-    ctx.fillStyle = 'rgba(255, 250, 236, 0.86)';
+    // Heavy gravity-bulged translucent latex sheath (narrow taut upper neck -> plump weighted fluid pouch)
+    const traceWeightedCondom = () => {
+      ctx.beginPath();
+      ctx.moveTo(-5.8, 3.2);
+      ctx.bezierCurveTo(-5.2, 16, -4.6, 28, -6.2 + sloshX * 0.25, 39);
+      ctx.bezierCurveTo(-11.4 + sloshX * 0.55, 49, -12.6 + sloshX * 0.75, 62, -4.2 + sloshX * 0.5, 69.5);
+      ctx.bezierCurveTo(-2.5 + sloshX * 0.4, 72.8, -1.0 + sloshX * 0.35, 74.2, sloshX * 0.35, 74.4);
+      ctx.bezierCurveTo(1.0 + sloshX * 0.35, 74.2, 2.5 + sloshX * 0.4, 72.8, 4.2 + sloshX * 0.5, 69.5);
+      ctx.bezierCurveTo(12.6 + sloshX * 0.75, 62, 11.4 + sloshX * 0.55, 49, 6.2 + sloshX * 0.25, 39);
+      ctx.bezierCurveTo(4.6, 28, 5.2, 16, 5.8, 3.2);
+      ctx.closePath();
+    };
+
+    ctx.fillStyle = 'rgba(255, 250, 236, 0.72)';
+    ctx.strokeStyle = '#452923';
+    ctx.lineWidth = 1.5;
+    traceWeightedCondom();
+    ctx.fill();
+
+    // Heavy cloudy milky-amber pooled fluid filling the bottom half + sloshing liquid meniscus
+    ctx.save();
+    traceWeightedCondom();
+    ctx.clip();
+    const fillGrad = ctx.createRadialGradient(
+      sloshX * 0.5 - 2,
+      54,
+      2,
+      sloshX * 0.5,
+      57,
+      14
+    );
+    fillGrad.addColorStop(0, 'rgba(254, 249, 224, 0.96)');
+    fillGrad.addColorStop(0.55, 'rgba(244, 232, 178, 0.94)');
+    fillGrad.addColorStop(1, 'rgba(217, 194, 128, 0.95)');
+    ctx.fillStyle = fillGrad;
     ctx.beginPath();
-    ctx.moveTo(-6.4, 3.2);
-    ctx.bezierCurveTo(-7.6, 17, -6.4, 31, -6.9, 44);
-    ctx.bezierCurveTo(-7.2, 53, -4.8, 59.5, -2.5, 62.5);
-    ctx.bezierCurveTo(-2.2, 66, -1.1, 67.6, 0, 67.8);
-    ctx.bezierCurveTo(1.1, 67.6, 2.2, 66, 2.5, 62.5);
-    ctx.bezierCurveTo(4.8, 59.5, 7.2, 53, 6.9, 44);
-    ctx.bezierCurveTo(6.4, 31, 7.6, 17, 6.4, 3.2);
+    ctx.moveTo(-14, 41 + sloshX * 0.45);
+    ctx.quadraticCurveTo(sloshX * 0.35, 44 - sloshX * 0.25, 14, 41 - sloshX * 0.45);
+    ctx.lineTo(15, 76);
+    ctx.lineTo(-15, 76);
     ctx.closePath();
     ctx.fill();
+
+    // Meniscus shimmer rim at top of fluid level
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-9, 41.5 + sloshX * 0.4);
+    ctx.quadraticCurveTo(sloshX * 0.35, 44 - sloshX * 0.25, 9, 41.5 - sloshX * 0.4);
+    ctx.stroke();
+    ctx.restore();
+
+    traceWeightedCondom();
     ctx.stroke();
 
-    // Subtle latex rib rings
+    // Subtle taut latex rings on upper neck
     ctx.strokeStyle = 'rgba(120, 92, 74, 0.34)';
     ctx.lineWidth = 1.1;
-    [18, 34, 49].forEach((ry) => {
+    [16, 29].forEach((ry) => {
       ctx.beginPath();
-      ctx.moveTo(-5.5, ry);
-      ctx.quadraticCurveTo(0, ry + 2.5, 5.5, ry);
+      ctx.moveTo(-4.8, ry);
+      ctx.quadraticCurveTo(0, ry + 2.2, 4.8, ry);
       ctx.stroke();
     });
 
-    // Distinct bulbous reservoir tip
-    ctx.fillStyle = '#fffdf5';
-    ctx.strokeStyle = '#452923';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.ellipse(0, 64.6, 2.4, 3.1, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Bright specular gloss streak
+    // Bright glossy specular streak down the heavy bulging pouch
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 2.0;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-2.9, 9);
-    ctx.bezierCurveTo(-3.2, 24, -2.6, 40, -2.9, 54);
+    ctx.moveTo(-2.6, 10);
+    ctx.bezierCurveTo(-3.2, 26, -6.2 + sloshX * 0.35, 44, -4.6 + sloshX * 0.45, 62);
     ctx.stroke();
     ctx.restore();
   }
@@ -3920,6 +4904,199 @@ function drawAsscheeksAndPorcelainSeat(
       );
       ctx.stroke();
     });
+    ctx.restore();
+  }
+
+  // Jace: Skinny chicken-leg upper thighs + Huge Baggy Skate Jeans barely sagged past the firing line!
+  if (isBoneySkater) {
+    ctx.save();
+    // Skinny chicken-leg thighs descending cleanly into the wide open jeans top
+    ([-1, 1] as const).forEach((lSide) => {
+      ctx.fillStyle = skinMid;
+      ctx.strokeStyle = skinOutline;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(buttCX + lSide * 14, buttCY + 6);
+      ctx.lineTo(buttCX + lSide * 44, buttCY + 6);
+      ctx.lineTo(buttCX + lSide * 38, buttCY + 25);
+      ctx.lineTo(buttCX + lSide * 18, buttCY + 25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Gray boxer-brief waistband peeking just below the cheeks & right above the sagged denim rim
+    ctx.fillStyle = '#e2e8f0';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(buttCX - 76, buttCY + 14);
+    ctx.quadraticCurveTo(buttCX, buttCY + 19, buttCX + 76, buttCY + 14);
+    ctx.lineTo(buttCX + 82, buttCY + 23);
+    ctx.quadraticCurveTo(buttCX, buttCY + 28, buttCX - 82, buttCY + 23);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Baggy washed-indigo skate jeans bunched right below the poo firing line
+    const jeansGrad = ctx.createLinearGradient(buttCX - 110, buttCY + 16, buttCX + 110, buttCY + 58);
+    jeansGrad.addColorStop(0, '#334e73');
+    jeansGrad.addColorStop(0.25, '#52739e');
+    jeansGrad.addColorStop(0.5, '#3b587e');
+    jeansGrad.addColorStop(0.75, '#587aa6');
+    jeansGrad.addColorStop(1, '#29405e');
+    ctx.fillStyle = jeansGrad;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(buttCX - 84, buttCY + 15);
+    ctx.quadraticCurveTo(buttCX, buttCY + 23, buttCX + 84, buttCY + 15);
+    ctx.bezierCurveTo(buttCX + 108, buttCY + 24, buttCX + 114, buttCY + 44, buttCX + 108, buttCY + 58);
+    ctx.quadraticCurveTo(buttCX + 62, buttCY + 62, buttCX + 8, buttCY + 54);
+    ctx.lineTo(buttCX, buttCY + 42);
+    ctx.lineTo(buttCX - 8, buttCY + 54);
+    ctx.quadraticCurveTo(buttCX - 62, buttCY + 62, buttCX - 108, buttCY + 58);
+    ctx.bezierCurveTo(buttCX - 114, buttCY + 44, buttCX - 108, buttCY + 24, buttCX - 84, buttCY + 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Contrast gold-thread denim seam stitches, belt loops & oversized sagging back pockets
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(buttCX - 82, buttCY + 20);
+    ctx.quadraticCurveTo(buttCX, buttCY + 28, buttCX + 82, buttCY + 20);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Belt loops & oversized back pockets
+    [-58, -16, 16, 58].forEach((lx) => {
+      ctx.fillStyle = '#476891';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.3;
+      ctx.fillRect(buttCX + lx - 3, buttCY + 16, 6, 9);
+      ctx.strokeRect(buttCX + lx - 3, buttCY + 16, 6, 9);
+    });
+
+    ([-1, 1] as const).forEach((pSide) => {
+      const px = buttCX + pSide * 58;
+      const py = buttCY + 30;
+      ctx.fillStyle = 'rgba(42, 66, 98, 0.65)';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px - 17, py);
+      ctx.lineTo(px + 17, py);
+      ctx.lineTo(px + 15, py + 17);
+      ctx.lineTo(px, py + 22);
+      ctx.lineTo(px - 15, py + 17);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    ctx.restore();
+  }
+
+  // Nigel: Tactical Cycling Harness Strap Wrapping Ass Cheeks + Mounted Water Bottle Cage on Right Cheek
+  if (isFlappingCyclist) {
+    ctx.save();
+    const strapLeftX = buttCX - 86 - leftSlapBounce * 0.65 - leftCyclistFlap * 0.45;
+    const strapRightX = buttCX + 86 + rightSlapBounce * 0.65 + rightCyclistFlap * 0.45;
+    const strapY = buttCY - 44;
+
+    // Compression shadow beneath strap
+    ctx.strokeStyle = 'rgba(72, 34, 18, 0.4)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(strapLeftX, strapY + 11);
+    ctx.quadraticCurveTo(buttCX, strapY + 3, strapRightX, strapY + 11);
+    ctx.stroke();
+
+    // Heavy black tactical webbing strap across cheeks
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(strapLeftX, strapY);
+    ctx.quadraticCurveTo(buttCX, strapY - 9, strapRightX, strapY);
+    ctx.lineTo(strapRightX + 3, strapY + 10);
+    ctx.quadraticCurveTo(buttCX, strapY + 1, strapLeftX - 3, strapY + 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Reflective neon-cyan safety stripe down the strap
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(strapLeftX + 4, strapY + 5);
+    ctx.quadraticCurveTo(buttCX, strapY - 4, strapRightX - 4, strapY + 5);
+    ctx.stroke();
+
+    // Quick-release plastic tactical buckle centered near top cleft
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(buttCX - 10, strapY - 10, 20, 14, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(buttCX - 6, strapY - 5, 12, 4);
+
+    // Mounted Cycling Water Bottle & Cage Strapped to Right Outer Cheek/Hip
+    const bX = strapRightX - 10;
+    const bY = strapY + 14;
+    ctx.save();
+    ctx.translate(bX, bY);
+    ctx.rotate(0.28 + rightCyclistFlap * 0.015);
+
+    // Translucent squeeze cycling bidon bottle
+    const botGrad = ctx.createLinearGradient(-11, -18, 11, 20);
+    botGrad.addColorStop(0, '#ecfeff');
+    botGrad.addColorStop(0.5, '#a5f3fc');
+    botGrad.addColorStop(1, '#22d3ee');
+    ctx.fillStyle = botGrad;
+    ctx.strokeStyle = '#083344';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(-10, -14, 20, 34, [4, 4, 6, 6]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sloshing water level inside bottle
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.55)';
+    ctx.beginPath();
+    ctx.roundRect(-8.5, -1, 17, 19.5, [2, 2, 5, 5]);
+    ctx.fill();
+
+    // Sport screw cap + bite valve nozzle
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(-10.5, -21, 21, 8, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#22d3ee';
+    ctx.beginPath();
+    ctx.roundRect(-3.5, -27, 7, 6.5, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Alloy bottle cage retention arms wrapping the bottle
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-11, -6);
+    ctx.lineTo(11, -6);
+    ctx.moveTo(-11, 8);
+    ctx.lineTo(11, 8);
+    ctx.stroke();
+
+    ctx.restore();
     ctx.restore();
   }
 
@@ -3956,8 +5133,7 @@ function drawAsscheeksAndPorcelainSeat(
     }
   }
 
-  // 6. Central Entrance Area in Mild Gap (Soft Peach-to-Muted-Rose Subsurface Rim, Emergence Stretch & Afterglow Recovery)
-  const peteApertureExtra = playerSkinId === 'big_pete' ? 4 : 0;
+  // 6. Central Entrance Area in Mild Gap (Driven by Adaptable Ass Engine apertureScale)
   const isEmerging = !isSevered && lengthCm > 0.15;
   const emergeRatio = isEmerging ? Math.min(1, lengthCm / 12) : 0;
   const afterglowElapsedSec =
@@ -3967,11 +5143,12 @@ function drawAsscheeksAndPorcelainSeat(
   const ringWidth =
     (isSevered
       ? 21 + afterglowRecovery * 9
-      : (isPushing ? 33 : 26) + emergeRatio * 6 + totalSpread * 0.35) + peteApertureExtra;
+      : (isPushing ? 33 : 26) + emergeRatio * 6 + totalSpread * 0.35) * anatomy.apertureScale;
   const ringHeight =
     (isSevered
       ? 8.5 + afterglowRecovery * 5.5
-      : (isPushing ? 15.5 : 11.5) + emergeRatio * 3.2) + (playerSkinId === 'big_pete' ? 1.5 : 0);
+      : (isPushing ? 15.5 : 11.5) + emergeRatio * 3.2) *
+    (0.6 + anatomy.apertureScale * 0.4);
 
   // Warm subsurface scattering outer peach-rose (or chartreuse-olive for Guy Manson) halo
   const haloGrad = ctx.createRadialGradient(buttCX, buttCY, ringWidth * 0.4, buttCX, buttCY, ringWidth * 1.45);
@@ -4053,6 +5230,60 @@ function drawAsscheeksAndPorcelainSeat(
   ctx.beginPath();
   ctx.ellipse(buttCX - ringWidth * 0.28, buttCY - ringHeight * 0.36, 5.2, 1.8, -0.15, 0, Math.PI * 2);
   ctx.fill();
+
+  // Norman the Nomad: Long swollen drooping purplish-crimson hemorrhoid hanging from anal collar
+  if (hasWartsAndStain) {
+    const hSway =
+      Math.sin(perfNow * 0.0042) * 2.1 +
+      (leftSlapBounce + rightSlapBounce) * 0.28 +
+      (isFarting ? fartFlutter * 0.75 : 0);
+    const hPushSwell = isPushing ? 1.16 : 1.0;
+    const hOriginX = buttCX + 6;
+    const hOriginY = buttCY + ringHeight * 0.45;
+    const hDrop = 27 * hPushSwell;
+
+    ctx.save();
+    ctx.translate(hOriginX, hOriginY);
+    ctx.rotate(hSway * 0.032);
+
+    // Subtle shadow behind drooping hemorrhoid sac
+    ctx.fillStyle = 'rgba(54, 16, 26, 0.3)';
+    ctx.beginPath();
+    ctx.ellipse(1.5, hDrop * 0.56, 6.2 * hPushSwell, hDrop * 0.48, 0.06, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Swollen plum-crimson drooping sac attached by narrow stalk to anal rim
+    const hemGrad = ctx.createRadialGradient(-1.5, hDrop * 0.62, 1.5, 0, hDrop * 0.58, 12);
+    hemGrad.addColorStop(0, '#dc5a6c');
+    hemGrad.addColorStop(0.55, '#9f2848');
+    hemGrad.addColorStop(1, '#58122b');
+    ctx.fillStyle = hemGrad;
+    ctx.strokeStyle = '#3f0c1e';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-2.4, -1);
+    ctx.bezierCurveTo(-2.8, 6, -6.8 * hPushSwell, hDrop * 0.58, -5.2 * hPushSwell, hDrop * 0.88);
+    ctx.bezierCurveTo(-3.2 * hPushSwell, hDrop + 3.5, 3.8 * hPushSwell, hDrop + 3.5, 5.6 * hPushSwell, hDrop * 0.86);
+    ctx.bezierCurveTo(7.0 * hPushSwell, hDrop * 0.55, 2.8, 6, 2.4, -1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Engorged purple vein line + shiny wet catchlight on bulbous tip
+    ctx.strokeStyle = 'rgba(59, 7, 100, 0.55)';
+    ctx.lineWidth = 1.1;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-0.5, 5);
+    ctx.quadraticCurveTo(2.4, hDrop * 0.52, -0.8, hDrop * 0.82);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 228, 232, 0.65)';
+    ctx.beginPath();
+    ctx.ellipse(-2.0, hDrop * 0.65, 1.7, 4.2, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
   // Gentle soft steam wisps rising during full pass or afterglow
   if ((emergeRatio > 0.65 || (isSevered && afterglowElapsedSec < 3.5)) && !isFlushing) {
@@ -4202,6 +5433,21 @@ function drawFartPuffs(ctx: CanvasRenderingContext2D, puffs: FartParticle[], dtS
       ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      if (p.musicNote) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(Math.sin(p.rotation + p.alpha * 6) * 0.25);
+        ctx.font = `900 ${Math.round(13 + p.radius * 0.25)}px Outfit, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = `rgba(28, 25, 23, ${Math.min(1, p.alpha * 1.15)})`;
+        ctx.fillStyle = `rgba(253, 224, 71, ${Math.min(1, p.alpha * 1.15)})`;
+        ctx.strokeText(p.musicNote, 0, 0);
+        ctx.fillText(p.musicNote, 0, 0);
+        ctx.restore();
+      }
     }
   }
 }
