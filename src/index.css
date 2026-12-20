@@ -450,6 +450,34 @@
     0 14px 30px rgba(158, 66, 54, 0.36);
 }
 
+/* Authentic Fast-Food Canopy Awning Stripe & Thermal Order Ticket */
+.fastfood-awning-strip {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #d9483b 0px,
+    #d9483b 18px,
+    #fff4dd 18px,
+    #fff4dd 36px
+  );
+}
+
+.order-ticket-paper {
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(166, 134, 96, 0.08) 0%, transparent 40%),
+    linear-gradient(180deg, #fffdf6 0%, #faf3e4 78%, #f1e6cf 100%);
+  border: 2px solid #4d3b30;
+  color: #2b211c;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    0 10px 22px rgba(24, 18, 14, 0.24);
+}
+
+.order-ticket-perf {
+  background-image: radial-gradient(circle at 8px 0px, transparent 5px, #fffdf6 5.5px);
+  background-size: 16px 8px;
+  background-repeat: repeat-x;
+}
+
 @keyframes judgeReactHop {
   0%, 100% { transform: translateY(0) scale(1); }
   35% { transform: translateY(-5px) scale(1.04) rotate(-2deg); }

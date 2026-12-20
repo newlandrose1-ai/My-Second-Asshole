@@ -1,6 +1,7 @@
 export type GameState = 
   | 'LANDING'
   | 'TITLE_MENU'
+  | 'CHARACTER_SELECT'
   | 'TOURNAMENT_LADDER'
   | 'SELECT_DIET'
   | 'COUNTDOWN'

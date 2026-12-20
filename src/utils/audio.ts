@@ -213,11 +213,57 @@ class SoundEngine {
     osc.stop(ctx.currentTime + 0.06);
   }
 
-  // Straining push sound (comic low groan/pulse)
-  playStrain(intensity: number = 0.5, volumeScale: number = 1.0) {
+  // Straining push sound (comic low groan/pulse — or Br0d1e's dot-matrix/inkjet printer stepper buzz!)
+  playStrain(intensity: number = 0.5, volumeScale: number = 1.0, playerSkinId?: PlayerSkinId) {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const clampedIntensity = Math.max(0, Math.min(1, intensity));
+    const scale = Math.max(0.1, volumeScale);
+
+    if (playerSkinId === 'br0d1e') {
+      // Dot-matrix / inkjet printer stepper motor & printhead ratchet pulse
+      const motorOsc = ctx.createOscillator();
+      const motorGain = ctx.createGain();
+      const motorFilter = ctx.createBiquadFilter();
+      motorOsc.type = 'sawtooth';
+      const stepFreq = 210 + clampedIntensity * 135 + (Math.random() > 0.5 ? 28 : -18);
+      motorOsc.frequency.setValueAtTime(stepFreq, now);
+      motorOsc.frequency.setValueAtTime(stepFreq * 1.18, now + 0.035);
+      motorOsc.frequency.setValueAtTime(stepFreq * 0.94, now + 0.07);
+
+      motorFilter.type = 'bandpass';
+      motorFilter.frequency.setValueAtTime(1150 + clampedIntensity * 650, now);
+      motorFilter.Q.setValueAtTime(2.6, now);
+
+      motorGain.gain.setValueAtTime(0.001, now);
+      motorGain.gain.linearRampToValueAtTime(0.14 * scale, now + 0.01);
+      motorGain.gain.setValueAtTime(0.11 * scale, now + 0.085);
+      motorGain.gain.exponentialRampToValueAtTime(0.005, now + 0.125);
+
+      motorOsc.connect(motorFilter);
+      motorFilter.connect(motorGain);
+      motorGain.connect(this.strainBus ?? ctx.destination);
+      motorOsc.start(now);
+      motorOsc.stop(now + 0.13);
+
+      // Tiny crisp printhead pin / gear ticks
+      [0, 0.042, 0.082].forEach((offset, i) => {
+        const tick = ctx.createOscillator();
+        const tickGain = ctx.createGain();
+        tick.type = 'square';
+        tick.frequency.setValueAtTime(1650 + i * 240, now + offset);
+        tick.frequency.exponentialRampToValueAtTime(720, now + offset + 0.016);
+        tickGain.gain.setValueAtTime((0.055 + clampedIntensity * 0.04) * scale, now + offset);
+        tickGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.018);
+        tick.connect(tickGain);
+        tickGain.connect(this.strainBus ?? ctx.destination);
+        tick.start(now + offset);
+        tick.stop(now + offset + 0.02);
+      });
+      return;
+    }
+
     const osc = ctx.createOscillator();
     const subOsc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -225,14 +271,13 @@ class SoundEngine {
     osc.type = 'sawtooth';
     subOsc.type = 'sine';
 
-    const clampedIntensity = Math.max(0, Math.min(1, intensity));
     const baseFreq = 70 + clampedIntensity * 35;
     osc.frequency.setValueAtTime(baseFreq, now);
     osc.frequency.linearRampToValueAtTime(baseFreq + (Math.random() * 20 - 10), now + 0.08);
 
     subOsc.frequency.setValueAtTime(baseFreq * 0.5, now);
 
-    const peakGain = (0.1 + clampedIntensity * 0.1) * Math.max(0.1, volumeScale);
+    const peakGain = (0.1 + clampedIntensity * 0.1) * scale;
     gain.gain.setValueAtTime(peakGain, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
 
@@ -252,11 +297,39 @@ class SoundEngine {
     subOsc.stop(now + 0.13);
   }
 
-  // Cute squishy emergence squeak
-  playSqueak(pitch: number = 1.0) {
+  // Cute squishy emergence squeak — or Br0d1e's print carriage servo zip!
+  playSqueak(pitch: number = 1.0, playerSkinId?: PlayerSkinId) {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+
+    if (playerSkinId === 'br0d1e') {
+      // Rapid inkjet printhead zip-zip micro-carriage sweep
+      const zip = ctx.createOscillator();
+      const zipGain = ctx.createGain();
+      const bp = ctx.createBiquadFilter();
+      zip.type = 'square';
+      const base = 780 * Math.min(1.4, Math.max(0.8, pitch));
+      zip.frequency.setValueAtTime(base, now);
+      zip.frequency.linearRampToValueAtTime(base * 1.48, now + 0.035);
+      zip.frequency.setValueAtTime(base * 1.15, now + 0.05);
+      zip.frequency.exponentialRampToValueAtTime(base * 0.72, now + 0.11);
+
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1600, now);
+      bp.Q.setValueAtTime(3.0, now);
+
+      zipGain.gain.setValueAtTime(0.075, now);
+      zipGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+      zip.connect(bp);
+      bp.connect(zipGain);
+      zipGain.connect(ctx.destination);
+      zip.start(now);
+      zip.stop(now + 0.125);
+      return;
+    }
+
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
@@ -529,11 +602,41 @@ class SoundEngine {
     noise.stop(now + 0.08);
   }
 
-  // Satisfying water splash / PLOP
-  playPlop(sizeRatio: number = 1.0) {
+  // Satisfying water splash / PLOP — or Br0d1e's printer paper-feed ratchet & ready blip!
+  playPlop(sizeRatio: number = 1.0, playerSkinId?: PlayerSkinId) {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+
+    if (playerSkinId === 'br0d1e') {
+      // Crisp printer roller clunk + two-tone office-printer blip
+      const clunk = ctx.createOscillator();
+      const clunkGain = ctx.createGain();
+      clunk.type = 'triangle';
+      clunk.frequency.setValueAtTime(240, now);
+      clunk.frequency.exponentialRampToValueAtTime(75, now + 0.08);
+      clunkGain.gain.setValueAtTime(0.24, now);
+      clunkGain.gain.exponentialRampToValueAtTime(0.005, now + 0.09);
+      clunk.connect(clunkGain);
+      clunkGain.connect(ctx.destination);
+      clunk.start(now);
+      clunk.stop(now + 0.1);
+
+      [880, 1174.66].forEach((freq, idx) => {
+        const t = now + 0.04 + idx * 0.06;
+        const beep = ctx.createOscillator();
+        const bGain = ctx.createGain();
+        beep.type = 'sine';
+        beep.frequency.setValueAtTime(freq, t);
+        bGain.gain.setValueAtTime(0.11, t);
+        bGain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+        beep.connect(bGain);
+        bGain.connect(ctx.destination);
+        beep.start(t);
+        beep.stop(t + 0.06);
+      });
+      return;
+    }
 
     // Deep water body thump
     const osc1 = ctx.createOscillator();
@@ -698,13 +801,62 @@ class SoundEngine {
     });
   }
 
-  // Heavy thunk impact SFX on toilet bowl (porcelain ceramic clunk + visceral sub-bass splash)
-  playHeavyThunk(sizeRatio: number = 1.0) {
+  // Heavy thunk impact SFX on toilet bowl — or Br0d1e's printer tray eject clunk + print-complete chime!
+  playHeavyThunk(sizeRatio: number = 1.0, playerSkinId?: PlayerSkinId) {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
 
     const clampedRatio = Math.max(0.5, Math.min(3.0, sizeRatio));
+
+    if (playerSkinId === 'br0d1e') {
+      // Heavy mechanical output-tray drop + roller eject whirr + 2-note laser-printer "job done" chime
+      const trayOsc = ctx.createOscillator();
+      const trayGain = ctx.createGain();
+      trayOsc.type = 'triangle';
+      trayOsc.frequency.setValueAtTime(165, now);
+      trayOsc.frequency.exponentialRampToValueAtTime(42, now + 0.18);
+      trayGain.gain.setValueAtTime(0.45, now);
+      trayGain.gain.exponentialRampToValueAtTime(0.004, now + 0.22);
+      trayOsc.connect(trayGain);
+      trayGain.connect(ctx.destination);
+      trayOsc.start(now);
+      trayOsc.stop(now + 0.24);
+
+      const whirr = ctx.createOscillator();
+      const wGain = ctx.createGain();
+      const wFilter = ctx.createBiquadFilter();
+      whirr.type = 'sawtooth';
+      whirr.frequency.setValueAtTime(220, now + 0.03);
+      whirr.frequency.linearRampToValueAtTime(340, now + 0.18);
+      whirr.frequency.exponentialRampToValueAtTime(150, now + 0.3);
+      wFilter.type = 'bandpass';
+      wFilter.frequency.setValueAtTime(920, now);
+      wFilter.Q.setValueAtTime(2.5, now);
+      wGain.gain.setValueAtTime(0.14, now + 0.03);
+      wGain.gain.exponentialRampToValueAtTime(0.005, now + 0.31);
+      whirr.connect(wFilter);
+      wFilter.connect(wGain);
+      wGain.connect(ctx.destination);
+      whirr.start(now + 0.03);
+      whirr.stop(now + 0.32);
+
+      // Office printer "Print Complete" beep-boop
+      [1046.5, 1318.51].forEach((freq, i) => {
+        const t = now + 0.16 + i * 0.09;
+        const beep = ctx.createOscillator();
+        const bGain = ctx.createGain();
+        beep.type = 'sine';
+        beep.frequency.setValueAtTime(freq, t);
+        bGain.gain.setValueAtTime(0.15, t);
+        bGain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+        beep.connect(bGain);
+        bGain.connect(ctx.destination);
+        beep.start(t);
+        beep.stop(t + 0.12);
+      });
+      return;
+    }
 
     // 1. Sub-bass visceral room rumble (30Hz - 90Hz)
     const subOsc = ctx.createOscillator();
@@ -902,6 +1054,140 @@ class SoundEngine {
       saxSub.stop(now + 0.43);
       vibOsc.stop(now + 0.43);
       tootOsc.stop(now + 0.34);
+      return;
+    }
+
+    if (playerSkinId === 'guy_manson') {
+      // Guy Manson: Retro sci-fi ray gun laser SFX farts! (pew-pew-ZZAP!)
+      const zaps = [
+        { delay: 0, startF: 2350, endF: 220, dur: 0.16, amp: 0.34 },
+        { delay: 0.11, startF: 1850, endF: 165, dur: 0.14, amp: 0.26 },
+        { delay: 0.22, startF: 2680, endF: 140, dur: 0.19, amp: 0.3 }
+      ];
+      zaps.forEach(({ delay, startF, endF, dur, amp }) => {
+        const t = now + delay;
+        const laser = ctx.createOscillator();
+        const wobble = ctx.createOscillator();
+        const wobbleGain = ctx.createGain();
+        const bp = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        laser.type = 'sawtooth';
+        laser.frequency.setValueAtTime(startF, t);
+        laser.frequency.exponentialRampToValueAtTime(endF, t + dur);
+
+        // Classic retro ray-gun vibrato FM shimmer
+        wobble.type = 'sine';
+        wobble.frequency.setValueAtTime(42, t);
+        wobbleGain.gain.setValueAtTime(160, t);
+        wobble.connect(wobbleGain);
+        wobbleGain.connect(laser.frequency);
+
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(startF * 0.72, t);
+        bp.frequency.exponentialRampToValueAtTime(endF * 1.4, t + dur);
+        bp.Q.setValueAtTime(2.2, t);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(amp * scale, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.004, t + dur);
+
+        laser.connect(bp);
+        bp.connect(gain);
+        gain.connect(this.fartBus ?? ctx.destination);
+
+        laser.start(t);
+        wobble.start(t);
+        laser.stop(t + dur + 0.02);
+        wobble.stop(t + dur + 0.02);
+      });
+
+      // Sub-alien plasma punch underneath the pew-pew
+      const plasma = ctx.createOscillator();
+      const pGain = ctx.createGain();
+      plasma.type = 'triangle';
+      plasma.frequency.setValueAtTime(190, now);
+      plasma.frequency.exponentialRampToValueAtTime(52, now + 0.34);
+      pGain.gain.setValueAtTime(0.2 * scale, now);
+      pGain.gain.exponentialRampToValueAtTime(0.005, now + 0.36);
+      plasma.connect(pGain);
+      pGain.connect(this.fartBus ?? ctx.destination);
+      plasma.start(now);
+      plasma.stop(now + 0.38);
+      return;
+    }
+
+    if (playerSkinId === 'br0d1e') {
+      // Br0d1e: Flatbed optical scanner carriage sweep SFX!
+      // 1. Optical lock-in click
+      const click = ctx.createOscillator();
+      const clickGain = ctx.createGain();
+      click.type = 'square';
+      click.frequency.setValueAtTime(1400, now);
+      click.frequency.exponentialRampToValueAtTime(420, now + 0.022);
+      clickGain.gain.setValueAtTime(0.16 * scale, now);
+      clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.026);
+      click.connect(clickGain);
+      clickGain.connect(this.fartBus ?? ctx.destination);
+      click.start(now);
+      click.stop(now + 0.03);
+
+      // 2. Rising glass-bed scanner servo hum & rapid return sweep
+      const scan = ctx.createOscillator();
+      const scanSub = ctx.createOscillator();
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const bp = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      scan.type = 'sawtooth';
+      scan.frequency.setValueAtTime(215, now + 0.025);
+      scan.frequency.linearRampToValueAtTime(640, now + 0.23);
+      scan.frequency.exponentialRampToValueAtTime(260, now + 0.36);
+
+      scanSub.type = 'sine';
+      scanSub.frequency.setValueAtTime(430, now + 0.025);
+      scanSub.frequency.linearRampToValueAtTime(1280, now + 0.23);
+      scanSub.frequency.exponentialRampToValueAtTime(520, now + 0.36);
+
+      mod.type = 'square';
+      mod.frequency.setValueAtTime(24, now + 0.025);
+      modGain.gain.setValueAtTime(16, now + 0.025);
+      mod.connect(modGain);
+      modGain.connect(scan.frequency);
+
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1050, now + 0.025);
+      bp.Q.setValueAtTime(3.2, now + 0.025);
+
+      gain.gain.setValueAtTime(0.001, now + 0.02);
+      gain.gain.linearRampToValueAtTime(0.24 * scale, now + 0.05);
+      gain.gain.setValueAtTime(0.2 * scale, now + 0.28);
+      gain.gain.exponentialRampToValueAtTime(0.004, now + 0.39);
+
+      scan.connect(bp);
+      scanSub.connect(bp);
+      bp.connect(gain);
+      gain.connect(this.fartBus ?? ctx.destination);
+
+      scan.start(now + 0.025);
+      scanSub.start(now + 0.025);
+      mod.start(now + 0.025);
+      scan.stop(now + 0.41);
+      scanSub.stop(now + 0.41);
+      mod.stop(now + 0.41);
+
+      // 3. Laser-sensor scan-complete beep
+      const beep = ctx.createOscillator();
+      const bGain = ctx.createGain();
+      beep.type = 'sine';
+      beep.frequency.setValueAtTime(1568, now + 0.34);
+      bGain.gain.setValueAtTime(0.11 * scale, now + 0.34);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      beep.connect(bGain);
+      bGain.connect(this.fartBus ?? ctx.destination);
+      beep.start(now + 0.34);
+      beep.stop(now + 0.43);
       return;
     }
 

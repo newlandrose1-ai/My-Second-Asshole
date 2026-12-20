@@ -4,8 +4,7 @@ import {
   AlertTriangle,
   Target,
   ArrowLeft,
-  ArrowRight,
-  Swords
+  ArrowRight
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -44,6 +43,7 @@ import { StrainControlPanel } from './components/StrainControlPanel';
 import { ScoreRevealCardModal } from './components/ScoreRevealCardModal';
 import { JudgesScorecardModal } from './components/JudgesScorecardModal';
 import { DietSelector } from './components/DietSelector';
+import { CharacterSelectList } from './components/CharacterSelectList';
 import { TournamentLadder, LastBoutBanner } from './components/TournamentLadder';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { HallOfFameModal } from './components/HallOfFameModal';
@@ -55,11 +55,9 @@ import {
   TrophyPlungerIcon,
   MealComponentIcon,
   PlayerSkinAvatar,
-  RivalAvatar,
-  CharacterPortraitCircle
+  RivalAvatar
 } from './components/GameIcons';
 import { MallRestroomBackdrop } from './components/MallRestroomBackdrop';
-import { RotatableSpecimenStage } from './components/RotatableSpecimenStage';
 
 const generatePrecisionTarget = () => Number((16 + Math.random() * 20).toFixed(1));
 
@@ -115,15 +113,18 @@ export default function App() {
   const handleOpenMealProfile = useCallback(
     (stepOrEvent?: unknown) => {
       sounds.playPlonkTransition(0.68);
-      const nextStep: 'side' | 'skin' = stepOrEvent === 'skin' ? 'skin' : 'side';
-      setMealInitialStep(nextStep);
+      if (stepOrEvent === 'skin') {
+        setGameState('CHARACTER_SELECT');
+        return;
+      }
+      setMealInitialStep('side');
       if (gameState !== 'SELECT_DIET') {
         const targetReturn: GameState =
           gameState === 'PLAYING'
             ? 'PLAYING'
             : gameState === 'TOURNAMENT_LADDER'
             ? 'TOURNAMENT_LADDER'
-            : 'TITLE_MENU';
+            : 'CHARACTER_SELECT';
         setMealReturnState(targetReturn);
       }
       setGameState('SELECT_DIET');
@@ -548,8 +549,8 @@ export default function App() {
     if (gameState !== 'PLAYING' || isSnapped || isSnipping) return;
     setIsPushing(true);
     lastStrainPulseAtRef.current = Date.now();
-    sounds.playStrain(0.6);
-  }, [gameState, isSnapped, isSnipping]);
+    sounds.playStrain(0.6, 1.0, playerSkinId);
+  }, [gameState, isSnapped, isSnipping, playerSkinId]);
 
   const handlePushEnd = useCallback(() => {
     setIsPushing(false);
@@ -841,7 +842,7 @@ export default function App() {
     sounds.playSnapBreak();
 
     setTimeout(() => {
-      sounds.playPlop(0.5);
+      sounds.playPlop(0.5, playerSkinId);
       const snappedLen = Number((lengthCm * 0.35).toFixed(1));
       const penaltyScore = Math.max(0, Math.round(lengthCm * 4));
       const penalizedQualityScore = Math.max(10, Math.round(qualityScore * 0.35));
@@ -886,7 +887,7 @@ export default function App() {
         setAwaitingFlush(true);
       }, 800);
     }, 400);
-  }, [gameMode, precisionTargetCm, lengthCm, weightGrams, qualityScore, emotionsHistory, selectedDiet, smackCount]);
+  }, [gameMode, precisionTargetCm, lengthCm, weightGrams, qualityScore, emotionsHistory, selectedDiet, smackCount, playerSkinId]);
 
   // Save record to local storage
   const saveRecord = (rec: SnipRecord) => {
@@ -1062,12 +1063,12 @@ export default function App() {
         const nowMs = Date.now();
         if (nowMs - lastStrainPulseAtRef.current >= 210) {
           lastStrainPulseAtRef.current = nowMs;
-          sounds.playStrain(Math.min(1, 0.25 + (tension / 100) * 0.75), 0.58);
+          sounds.playStrain(Math.min(1, 0.25 + (tension / 100) * 0.75), 0.58, playerSkinId);
         }
 
         // Squeak periodically
         if (Math.random() < 0.15) {
-          sounds.playSqueak(1 + Math.random() * 0.4);
+          sounds.playSqueak(1 + Math.random() * 0.4, playerSkinId);
         }
       } else {
         // When not pushing, sphincter tension gradually relaxes scaled by meal + character cooldownMult!
@@ -1188,7 +1189,8 @@ export default function App() {
     effectiveStats,
     waterDepth,
     tension,
-    triggerPrematureSnap
+    triggerPrematureSnap,
+    playerSkinId
   ]);
 
   // Browser Back & Mobile Back Gesture Support
@@ -1248,7 +1250,7 @@ export default function App() {
     setPendingJudgeBout(null);
     setIsPushing(false);
     setIsFarting(false);
-    setGameState('TITLE_MENU');
+    setGameState('CHARACTER_SELECT');
   };
 
   const bestScoreRecord = bestRecords.length > 0 ? Math.max(...bestRecords.map((r) => r.totalPoints)) : 0;
@@ -1331,15 +1333,16 @@ export default function App() {
     }
   }
 
-  const activeBottomTab: BottomNavTab | null = showInspectModal
-    ? 'inspect'
-    : showHallOfFame
-    ? 'profile'
-    : gameState === 'TOURNAMENT_LADDER'
-    ? 'circuit'
-    : gameState === 'SELECT_DIET'
-    ? 'loadout'
-    : null;
+  const activeBottomTab: BottomNavTab | null =
+    gameState === 'LANDING'
+      ? 'stall'
+      : gameState === 'CHARACTER_SELECT' || gameState === 'TITLE_MENU'
+      ? 'roster'
+      : gameState === 'SELECT_DIET'
+      ? 'menu'
+      : gameState === 'TOURNAMENT_LADDER'
+      ? 'map'
+      : null;
 
   const showAppNav = gameState !== 'PLAYING' && gameState !== 'LANDING';
 
@@ -1349,26 +1352,25 @@ export default function App() {
         showAppNav ? 'pb-16 lg:pb-0 lg:pl-56' : ''
       }`}
     >
-      {/* LAUNCH SPLASH PAGE ('download 50.png') */}
+      {/* STEP 01: INTRO STALL SPLASH PAGE */}
       {gameState === 'LANDING' && (
         <LaunchSplashScreen
-          onEnter={() => setGameState('TITLE_MENU')}
+          onEnter={() => setGameState('CHARACTER_SELECT')}
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}
         />
       )}
 
-      <MallRestroomBackdrop dimmed={gameState !== 'TITLE_MENU' && gameState !== 'LANDING'} />
+      <MallRestroomBackdrop dimmed={gameState !== 'CHARACTER_SELECT' && gameState !== 'TITLE_MENU' && gameState !== 'LANDING'} />
 
-      {/* Top Navigation Bar */}
+      {/* Top Bar */}
       {gameState !== 'LANDING' && (
         <TopNavBar
           gameState={gameState}
-          activeSkinId={playerSkinId}
-          isPushing={gameState === 'PLAYING' && isPushing}
-          isFarting={gameState === 'PLAYING' && isFarting}
-          onGoHome={handleMainMenu}
-          onOpenMealProfile={handleOpenMealProfile}
+          onGoHome={() => {
+            sounds.playPlonkTransition(0.68);
+            setGameState('LANDING');
+          }}
           onOpenHelp={() => setShowHelp(true)}
           onOpenRecords={() => setShowHallOfFame(true)}
           soundEnabled={soundEnabled}
@@ -1378,191 +1380,28 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="relative z-10 flex-1 max-w-6xl lg:max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col justify-center">
-        {/* MAIN MENU (Focused Hero Specimen -> Compact Fighter+Meal Strip -> Bright Primary Start Bout -> Side-by-Side Secondary) */}
-        {gameState === 'TITLE_MENU' && (
-          <div className="max-w-xl lg:max-w-3xl mx-auto w-full space-y-3.5 sm:space-y-4 py-0.5 sm:py-1 animate-panel-pop">
-            <h1 className="sr-only">My Second Asshole</h1>
-
-            {/* 2. Hero Zone (The Star): Centered 3D Specimen Card with Stats & Tappable Ingredients */}
-            <RotatableSpecimenStage
+        {/* STEP 02: FIGHTING-GAME CHARACTER ROSTER (All 12 Challengers Straight Away) */}
+        {(gameState === 'CHARACTER_SELECT' || gameState === 'TITLE_MENU') && (
+          <div className="w-full py-1 sm:py-2 animate-panel-pop">
+            <CharacterSelectList
+              playerSkinId={playerSkinId}
+              onSelectPlayerSkin={handleSelectPlayerSkin}
               mealProfile={selectedDiet}
-              variant="embedded"
-              active={gameState === 'TITLE_MENU' && !showInspectModal}
-              latestRecord={lastSnipRecord || bestRecords[0] || null}
-              onSelectStarter={(sideId) => {
-                sounds.playMealSelect('side', sideId);
-                triggerHaptic([14]);
-                const next = { ...mealSelection, sideId };
-                setMealSelection(next);
-                saveMealSelection(next);
-              }}
-              onOpenFullscreen={() => {
+              confirmLabel="Lock In & Open Fast Food Menu"
+              onBack={() => {
                 sounds.playPlonkTransition(0.68);
-                setShowInspectModal(true);
+                setGameState('LANDING');
               }}
-              className="w-full h-[330px] sm:h-[385px]"
+              onConfirm={() => {
+                setMealInitialStep('side');
+                setMealReturnState('CHARACTER_SELECT');
+                setGameState('SELECT_DIET');
+              }}
             />
-
-            {/* 3. Fighter + Meal Strip (One Compact Row) + Thin 3-Step Progress Bar Underneath */}
-            <div className="space-y-1.5">
-              <div className="venue-cream-card w-full rounded-2xl border border-[#8c7665] px-3 py-2.5 shadow-[0_4px_14px_rgba(59,44,34,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <CharacterPortraitCircle skinId={activePlayerSkin.id} className="w-10 h-10 shrink-0" />
-
-                  <div className="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-2 gap-0.5 md:gap-3 md:items-center">
-                    <div className="text-xs sm:text-[13px] font-display font-bold text-[#2b211c] truncate">
-                      {activePlayerSkin.name} · {activePlayerSkin.demographic}
-                    </div>
-                    <div
-                      title={`${selectedDiet.rpgArchetype} · ${selectedDiet.side.shortName} + ${selectedDiet.main.shortName} + ${selectedDiet.drink.shortName}`}
-                      className="text-[11px] sm:text-xs font-mono font-semibold text-[#5c4a40] truncate flex items-center gap-1"
-                    >
-                      <span className="truncate">
-                        {selectedDiet.side.shortName} · {selectedDiet.main.shortName} · {selectedDiet.drink.shortName}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenMealProfile('skin')}
-                    className="min-h-[34px] px-2.5 rounded-lg bg-[#faf3e6] hover:bg-[#efe4d0] border border-[#bfa98e] text-[11px] sm:text-xs font-display font-bold text-[#2b211c] inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
-                  >
-                    <span>Swap</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleOpenMealProfile('side')}
-                    className="min-h-[34px] px-2.5 rounded-lg bg-[#deefe9] hover:bg-[#cde5dc] border border-[#6f9989] text-[11px] sm:text-xs font-display font-bold text-[#1f3b2c] inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
-                  >
-                    <span>Prep Meal</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Thin 3-Step Progress Bar (Prep -> Route -> Bout) */}
-              <div className="px-1.5 flex items-center gap-2.5 text-[10.5px] font-mono text-[#5c4a40]">
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenMealProfile('side')}
-                    className="font-bold text-[#4a3a31] hover:text-[#2b211c] hover:underline cursor-pointer"
-                  >
-                    Prep
-                  </button>
-                  <span aria-hidden="true" className="opacity-50">
-                    →
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleStartMatch('TOURNAMENT')}
-                    className="font-bold text-[#355e4f] hover:underline cursor-pointer"
-                  >
-                    Route
-                  </button>
-                  <span aria-hidden="true" className="opacity-50">
-                    →
-                  </span>
-                  <span className="font-bold text-[#2b211c] tabular-nums">
-                    Bout ({Math.min(4, defeatedLadderNodeIds.length + 1)}/4)
-                  </span>
-                </div>
-
-                <div className="flex-1 h-1.5 rounded-full bg-[#ded2bd] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#568473] to-[#e97767] transition-all duration-300"
-                    style={{
-                      width: `${Math.min(
-                        100,
-                        Math.max(25, ((defeatedLadderNodeIds.length + 1) / 4) * 100)
-                      )}%`
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* 4. Primary Action (Biggest Visual Weight): High-Contrast Start Bout */}
-            <button
-              type="button"
-              onClick={() => {
-                setGameMode('TOURNAMENT');
-                handleConfirmDiet(activeLadderNode);
-              }}
-              className="plaque-btn-coral w-full min-h-[72px] px-4 sm:px-5 py-3 rounded-2xl text-left transition-all cursor-pointer flex items-center justify-between gap-3 active:scale-[0.99] shadow-[0_12px_28px_rgba(217,97,82,0.34),0_4px_0_#452923]"
-            >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div
-                  className="w-11 h-11 rounded-xl border-2 border-[#452923] flex items-center justify-center shrink-0 shadow-xs"
-                  style={{ backgroundColor: activeLadderNode.tintHex }}
-                >
-                  <RivalAvatar competitorId={activeOpponent.id} className="w-8 h-8" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xl sm:text-2xl font-display font-bold text-[#231714] leading-tight">
-                    Start Bout
-                  </div>
-                  <div className="text-xs sm:text-[13px] font-mono font-bold text-[#3a201a] truncate">
-                    vs {activeOpponent.name} (~{activeOpponent.targetLength} cm)
-                  </div>
-                  <div className="text-[11px] font-mono font-semibold text-[#4a2820] truncate">
-                    Rival Build: {activeOpponent.poopBuildName}
-                  </div>
-                </div>
-              </div>
-
-              <span className="w-10 h-10 rounded-xl bg-[#fffaf0]/90 border-2 border-[#452923] flex items-center justify-center shrink-0 text-[#231714]">
-                <ArrowRight className="w-5 h-5" />
-              </span>
-            </button>
-
-            {/* 5. Secondary Actions (Side-by-Side, Distinct Non-Duplicate Paths) */}
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setGameMode('TOURNAMENT');
-                  handleConfirmDiet(activeLadderNode);
-                }}
-                className="min-h-[50px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98] bg-[#e4f0eb]/92 hover:bg-[#d7e8e0] border border-[#7b9a8e] shadow-xs"
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-display font-bold text-[#2b211c] truncate flex items-center gap-1.5">
-                    <Swords className="w-3.5 h-3.5 shrink-0 text-[#355e4f]" />
-                    <span>Quick Bout</span>
-                  </div>
-                  <div className="text-[11px] font-mono text-[#455e54] truncate">
-                    {activeLadderNode.shortStopLabel}
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#355e4f] shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleStartMatch('PRECISION_SNIP')}
-                className="min-h-[50px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98] bg-[#eee9f4]/92 hover:bg-[#e3dced] border border-[#9686ab] shadow-xs"
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-display font-bold text-[#2b211c] truncate flex items-center gap-1.5">
-                    <Target className="w-3.5 h-3.5 shrink-0 text-[#5a4b6c]" />
-                    <span>Precision Trial</span>
-                  </div>
-                  <div className="text-[11px] font-mono text-[#524661] truncate">
-                    Hit ±3.5 cm line
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#5a4b6c] shrink-0" />
-              </button>
-            </div>
           </div>
         )}
 
-        {/* BRANCHING FOOD COURT MAP */}
+        {/* STEP 04: WORLD MAP & LEVELS */}
         {gameState === 'TOURNAMENT_LADDER' && (
           <TournamentLadder
             mealProfile={selectedDiet}
@@ -1579,18 +1418,28 @@ export default function App() {
               setSelectedLadderNodeId(node.id);
               handleConfirmDiet(node);
             }}
-            onCustomizeFighter={handleOpenMealProfile}
+            onCustomizeFighter={() => {
+              sounds.playPlonkTransition(0.68);
+              setMealInitialStep('side');
+              setMealReturnState('TOURNAMENT_LADDER');
+              setGameState('SELECT_DIET');
+            }}
             onResetLadder={() => {
               sounds.playClick();
               setDefeatedLadderNodeIds([]);
               setSelectedLadderNodeId(TOURNAMENT_LADDER_NODES[0].id);
               setLastBoutBanner(null);
             }}
-            onBack={handleMainMenu}
+            onBack={() => {
+              sounds.playPlonkTransition(0.68);
+              setMealInitialStep('side');
+              setMealReturnState('CHARACTER_SELECT');
+              setGameState('SELECT_DIET');
+            }}
           />
         )}
 
-        {/* MENU: PLAYER SKIN + MAKE A MEAL PROFILE BUILDER VIEW */}
+        {/* STEP 03: FAST FOOD MENU + LIVE REAL-TIME POO PREVIEW */}
         {gameState === 'SELECT_DIET' && (
           <DietSelector
             gameMode={gameMode}
@@ -1609,30 +1458,30 @@ export default function App() {
             backLabel={
               mealReturnState === 'PLAYING'
                 ? 'Back to Stall'
-                : mealReturnState === 'TOURNAMENT_LADDER'
-                ? 'Food Court Map'
-                : 'Main Menu'
+                : 'Roster'
             }
+            onChangeFighter={() => {
+              sounds.playClick();
+              setGameState('CHARACTER_SELECT');
+            }}
+            onOpenInspect={() => {
+              sounds.playClick();
+              setShowInspectModal(true);
+            }}
             onConfirm={
               mealReturnState === 'PLAYING'
                 ? () => {
                     sounds.playClick();
                     setGameState('PLAYING');
                   }
-                : () => handleConfirmDiet(activeLadderNode)
-            }
-            onOpenFoodCourtMap={
-              mealReturnState === 'PLAYING'
-                ? undefined
                 : () => {
-                    sounds.playPlonkTransition(0.68);
                     setGameMode('TOURNAMENT');
                     setGameState('TOURNAMENT_LADDER');
                   }
             }
             onBack={() => {
               sounds.playClick();
-              setGameState(mealReturnState);
+              setGameState(mealReturnState === 'PLAYING' ? 'PLAYING' : 'CHARACTER_SELECT');
             }}
             stageTitle={gameMode === 'TOURNAMENT' ? activeLadderNode.toiletStopName : undefined}
             nextOpponent={gameMode === 'TOURNAMENT' ? activeOpponent : undefined}
@@ -2132,35 +1981,37 @@ export default function App() {
         onStartPrecisionTrial={() => handleStartMatch('PRECISION_SNIP')}
       />
 
-      {/* 4-ICON BOTTOM NAVIGATION BAR / DESKTOP SIDEBAR */}
+      {/* 4-STEP FLOW RAIL (Stall · Roster · Menu · Map) */}
       {showAppNav && (
         <BottomNavBar
           activeTab={activeBottomTab}
           dimmed={showInspectModal}
-          activeSkinId={activePlayerSkin.id}
-          activeSkinName={activePlayerSkin.name}
-          activeMealName={selectedDiet.name}
-          onSelectCircuit={() => {
+          onSelectStall={() => {
+            sounds.playPlonkTransition(0.68);
+            setShowInspectModal(false);
+            setShowHallOfFame(false);
+            setGameState('LANDING');
+          }}
+          onSelectRoster={() => {
+            sounds.playPlonkTransition(0.68);
+            setShowInspectModal(false);
+            setShowHallOfFame(false);
+            setGameState('CHARACTER_SELECT');
+          }}
+          onSelectMenu={() => {
+            sounds.playPlonkTransition(0.68);
+            setShowInspectModal(false);
+            setShowHallOfFame(false);
+            setMealInitialStep('side');
+            setMealReturnState('CHARACTER_SELECT');
+            setGameState('SELECT_DIET');
+          }}
+          onSelectMap={() => {
             sounds.playPlonkTransition(0.68);
             setShowInspectModal(false);
             setShowHallOfFame(false);
             setGameMode('TOURNAMENT');
             setGameState('TOURNAMENT_LADDER');
-          }}
-          onSelectLoadout={() => {
-            setShowInspectModal(false);
-            setShowHallOfFame(false);
-            handleOpenMealProfile();
-          }}
-          onSelectInspect={() => {
-            sounds.playPlonkTransition(0.68);
-            setShowHallOfFame(false);
-            setShowInspectModal(true);
-          }}
-          onSelectProfile={() => {
-            sounds.playPlonkTransition(0.68);
-            setShowInspectModal(false);
-            setShowHallOfFame(true);
           }}
         />
       )}

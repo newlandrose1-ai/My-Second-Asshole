@@ -13,6 +13,7 @@ import {
   PlayerSkin,
   PlayerSkinId
 } from '../types/game';
+import { composePooColors, getDrinkToneMeta } from './pooColor';
 
 const clampStat = (val: number, min: number, max: number) =>
   Math.min(max, Math.max(min, Number(val.toFixed(2))));
@@ -262,12 +263,12 @@ export const MEAL_DRINKS: MealComponent[] = [
     name: 'Sparkling Prune Seltzer',
     shortName: 'Prune Fizz',
     category: 'drink',
-    visualDescription: 'Cold diner bottle fizzing with plum soda and citrus peel.',
-    poopTraitLabel: 'Fizz Bubbles · Gas Thrust',
-    poopContribution: 'Sprinkles rising carbonation bubbles across a glossy plum sheen.',
+    visualDescription: 'Cold diner bottle of dark plum seltzer and citrus peel.',
+    poopTraitLabel: 'Plum-Umber Tone · Gas Thrust',
+    poopContribution: 'Tints the log a deep plum-umber burgundy tone with a smooth damp finish.',
     specialTrait: 'Gaseous Polish: +50% Fart relief, +24% cool vent & +22% grade gain.',
-    accentHex: '#0284c7',
-    specimenColors: ['#7c2d12', '#581c87', '#3b0764'],
+    accentHex: '#7e335c',
+    specimenColors: ['#8c4b5f', '#5c2b41', '#2c1320'],
     effects: {
       pushSpeedMult: 1.06,
       cooldownMult: 1.24,
@@ -282,11 +283,11 @@ export const MEAL_DRINKS: MealComponent[] = [
     shortName: 'Espresso Shot',
     category: 'drink',
     visualDescription: 'Cracked porcelain cup of black roast topped with thick amber crema.',
-    poopTraitLabel: 'Crema Swirls · Hyper Vent',
-    poopContribution: 'Paints caramel crema marbling swirls and glossy espresso lacquer.',
+    poopTraitLabel: 'Dark Roast Tone · Hyper Vent',
+    poopContribution: 'Deepens the poo into a dark espresso-roast brown with rich glossy sheen.',
     specialTrait: 'Hyper Venting: +65% cheek cooldown, +40% Fart relief & +18% speed; +10% strain.',
     accentHex: '#92400e',
-    specimenColors: ['#78350f', '#451a03', '#1c1917'],
+    specimenColors: ['#693c1e', '#3d1f0d', '#1a0c05'],
     effects: {
       pushSpeedMult: 1.18,
       tensionRiseMult: 1.1,
@@ -302,11 +303,11 @@ export const MEAL_DRINKS: MealComponent[] = [
     shortName: 'Fire Tonic',
     category: 'drink',
     visualDescription: 'Glass bottle of crimson pepper-lime tonic with suspended chili seeds.',
-    poopTraitLabel: 'Heat Wisps · Spice Surge',
-    poopContribution: 'Adds a crimson sheen and rising spicy steam wisps under strain.',
+    poopTraitLabel: 'Russet-Fire Tone · Spice Surge',
+    poopContribution: 'Shifts the log to a warm russet-crimson hue with faint heat wisps.',
     specialTrait: 'Spice Jackpot: +18% push rate, +25% slap payout & +14% score; +8% drop risk.',
     accentHex: '#ef4444',
-    specimenColors: ['#ef4444', '#b91c1c', '#7f1d1d'],
+    specimenColors: ['#c44b2c', '#8a2617', '#421109'],
     effects: {
       pushSpeedMult: 1.18,
       tensileStrengthMult: 0.94,
@@ -322,11 +323,11 @@ export const MEAL_DRINKS: MealComponent[] = [
     shortName: 'Blue Slushie',
     category: 'drink',
     visualDescription: 'Frosted convenience dome cup overflowing with icy blue raspberry slush.',
-    poopTraitLabel: 'Icy Cyan Glaze · Cryo Lock',
-    poopContribution: 'Wraps the log in cool sky-cyan glaze streaks and crisp frost glints.',
+    poopTraitLabel: 'Mossy-Teal Dye · Cryo Lock',
+    poopContribution: 'Dyes the poo a cool mossy-teal brown tone straight from the blue syrup.',
     specialTrait: 'Cryo Lock: -22% strain rise, +50% cooldown, +18% snap grip & -8% drop risk.',
-    accentHex: '#0284c7',
-    specimenColors: ['#38bdf8', '#0284c7', '#0c4a6e'],
+    accentHex: '#0f766e',
+    specimenColors: ['#4a8580', '#2a5654', '#152d2c'],
     effects: {
       pushSpeedMult: 1.04,
       tensionRiseMult: 0.78,
@@ -574,15 +575,18 @@ export function composeMealProfile(selection: MealSelection): ComposedMealProfil
   const perkSummary = pros.slice(0, 3).join(' · ');
   const tradeOffSummary = tradeOffs.length > 0 ? tradeOffs.join(' · ') : 'Even handling, no harsh penalty';
 
+  const blendedSpecimenColors = composePooColors(main.specimenColors, drink.id);
+  const drinkTone = getDrinkToneMeta(drink.id);
+
   return {
     id: `${main.id}+${drink.id}+${side.id}`,
     name: combinedName,
     icon: '',
     rpgClass: `${main.shortName} + ${side.shortName}`,
     rpgArchetype: archetype,
-    signaturePassive: `${main.shortName} (${main.poopTraitLabel}) + ${drink.shortName} (${drink.poopTraitLabel}) + ${side.shortName} (${side.poopTraitLabel})`,
+    signaturePassive: `${main.shortName} (${main.poopTraitLabel}) + ${drink.shortName} (${drinkTone.label} Tone) + ${side.shortName} (${side.poopTraitLabel})`,
     accentHex: main.accentHex,
-    specimenColors: main.specimenColors,
+    specimenColors: blendedSpecimenColors,
     tagline: perkSummary,
     bestFor,
     perkSummary,
@@ -716,7 +720,7 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     styleTag: 'Braised Herb Cable',
     mealSelection: { mainId: 'rye_braid', drinkId: 'prune_fizz', sideId: 'oat_seeds' },
     poopBuildName: 'Braised Herb Cable',
-    poopTraitBrief: 'Braided olive-bronze fiber rope fizzing with prune gas. Refuses to snap early.',
+    poopTraitBrief: 'Plum-tinted braided olive fiber rope. Refuses to snap early.',
     targetLength: 34,
     pushSpeed: 2.4,
     tensileLimit: 49,
