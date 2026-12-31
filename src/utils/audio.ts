@@ -45,6 +45,16 @@ class SoundEngine {
   private charAmbienceTimer: number | null = null;
   private charPhraseStep: number = 0;
   private bubbaFartNoteStep: number = 0;
+  private charFartStep: number = 0;
+
+  // Preloaded real audio snippets for Big Pete's cough cover-up
+  private readonly bigPeteCoughUrls: readonly string[] = [
+    '/assets/audio/big-pete-cough-1.mp3',
+    '/assets/audio/big-pete-cough-2.mp3',
+    '/assets/audio/big-pete-cough-3.mp3'
+  ];
+  private coughBuffers: AudioBuffer[] = [];
+  private coughLoadStarted: boolean = false;
 
   private readonly strainBandsOut = new Float32Array(16);
   private readonly fartBandsOut = new Float32Array(16);
@@ -108,7 +118,28 @@ class SoundEngine {
     if (this.ctx && this.ctx.state === 'running' && !this.ambienceStarted) {
       this.startAmbience();
     }
+    if (this.ctx && !this.coughLoadStarted) {
+      this.loadBigPeteCoughs(this.ctx);
+    }
     return this.ctx;
+  }
+
+  private loadBigPeteCoughs(ctx: AudioContext) {
+    if (this.coughLoadStarted) return;
+    this.coughLoadStarted = true;
+    this.bigPeteCoughUrls.forEach((url) => {
+      fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((data) => (data ? ctx.decodeAudioData(data) : null))
+        .then((decoded) => {
+          if (decoded) {
+            this.coughBuffers.push(decoded);
+          }
+        })
+        .catch(() => {
+          // Ignore network/decode failure; fallback <audio> will handle playback
+        });
+    });
   }
 
   public setEnabled(next: boolean) {
@@ -1188,6 +1219,802 @@ class SoundEngine {
       bGain.connect(this.fartBus ?? ctx.destination);
       beep.start(now + 0.34);
       beep.stop(now + 0.43);
+      return;
+    }
+
+    const fartOut = this.fartBus ?? ctx.destination;
+
+    const makeNoiseBuffer = (durSec: number) => {
+      const len = Math.max(1, Math.floor(ctx.sampleRate * durSec));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = Math.random() * 2 - 1;
+      }
+      return buf;
+    };
+
+    if (playerSkinId === 'big_pete') {
+      // Big Pete: Real public-domain male cough audio snippets
+      const step = this.charFartStep++;
+      if (this.coughBuffers.length > 0) {
+        const buf = this.coughBuffers[step % this.coughBuffers.length];
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        // Slight natural pitch variation (biased slightly deeper for Big Pete)
+        src.playbackRate.setValueAtTime(0.9 + Math.random() * 0.14, now);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(Math.min(1.15, 0.95 * scale), now);
+        src.connect(gain);
+        gain.connect(fartOut);
+        src.start(now);
+      } else {
+        // Still decoding on first trigger: kick off preload & play snippet directly via HTMLAudio
+        this.loadBigPeteCoughs(ctx);
+        const url = this.bigPeteCoughUrls[step % this.bigPeteCoughUrls.length];
+        const audioEl = new Audio(url);
+        audioEl.volume = Math.min(1, Math.max(0.05, 0.85 * scale));
+        audioEl.playbackRate = 0.92 + Math.random() * 0.12;
+        audioEl.play().catch(() => {});
+      }
+      return;
+    }
+
+    if (playerSkinId === 'ol_nancy') {
+      // Ol' Nancy: Authentic scratchy, dusty, skipping 78 RPM gramophone record player
+      const totalDur = 0.82;
+      const step = this.charFartStep++;
+
+      // Antique gramophone horn EQ chain
+      const hornHP = ctx.createBiquadFilter();
+      hornHP.type = 'highpass';
+      hornHP.frequency.setValueAtTime(620, now);
+      hornHP.Q.setValueAtTime(0.85, now);
+
+      const hornPeak = ctx.createBiquadFilter();
+      hornPeak.type = 'peaking';
+      hornPeak.frequency.setValueAtTime(1350, now);
+      hornPeak.Q.setValueAtTime(3.2, now);
+      hornPeak.gain.setValueAtTime(7.5, now);
+
+      const hornLP = ctx.createBiquadFilter();
+      hornLP.type = 'lowpass';
+      hornLP.frequency.setValueAtTime(2150, now);
+      hornLP.Q.setValueAtTime(1.1, now);
+
+      const hornMaster = ctx.createGain();
+      hornMaster.gain.setValueAtTime(0.95 * scale, now);
+      hornMaster.gain.setValueAtTime(0.9 * scale, now + totalDur - 0.12);
+      hornMaster.gain.exponentialRampToValueAtTime(0.004, now + totalDur);
+
+      hornHP.connect(hornPeak);
+      hornPeak.connect(hornLP);
+      hornLP.connect(hornMaster);
+      hornMaster.connect(fartOut);
+
+      // 1. Needle-drop thump + sharp stylus tick right at t = 0
+      const thumpOsc = ctx.createOscillator();
+      const thumpGain = ctx.createGain();
+      thumpOsc.type = 'triangle';
+      thumpOsc.frequency.setValueAtTime(115, now);
+      thumpOsc.frequency.exponentialRampToValueAtTime(42, now + 0.065);
+      thumpGain.gain.setValueAtTime(0.32 * scale, now);
+      thumpGain.gain.exponentialRampToValueAtTime(0.002, now + 0.075);
+      thumpOsc.connect(thumpGain);
+      thumpGain.connect(fartOut);
+      thumpOsc.start(now);
+      thumpOsc.stop(now + 0.085);
+
+      const tickBuf = makeNoiseBuffer(0.02);
+      const tickData = tickBuf.getChannelData(0);
+      for (let i = 0; i < tickData.length; i++) {
+        tickData[i] *= Math.exp(-i / (ctx.sampleRate * 0.0025));
+      }
+      const tickSrc = ctx.createBufferSource();
+      tickSrc.buffer = tickBuf;
+      const tickBP = ctx.createBiquadFilter();
+      tickBP.type = 'bandpass';
+      tickBP.frequency.setValueAtTime(2200, now);
+      tickBP.Q.setValueAtTime(1.8, now);
+      const tickGain = ctx.createGain();
+      tickGain.gain.setValueAtTime(0.55 * scale, now);
+      tickSrc.connect(tickBP);
+      tickBP.connect(tickGain);
+      tickGain.connect(fartOut);
+      tickSrc.start(now);
+      tickSrc.stop(now + 0.022);
+
+      // 2. Warm dusty vinyl surface noise, cyclic 78 RPM scratch swish & tactile crackle pops
+      const vinylLen = Math.max(1, Math.floor(ctx.sampleRate * totalDur));
+      const vinylBuf = ctx.createBuffer(1, vinylLen, ctx.sampleRate);
+      const vData = vinylBuf.getChannelData(0);
+      let pink = 0;
+      const rpmPeriod = ctx.sampleRate * 0.34;
+      let popEnv = 0;
+      let popSign = 1;
+      for (let i = 0; i < vinylLen; i++) {
+        const white = Math.random() * 2 - 1;
+        // Soft 1-pole filtered surface hiss (warmer than raw static)
+        pink = pink * 0.72 + white * 0.28;
+        // Cyclical dusty groove swish once per record spin
+        const spinPhase = (i % rpmPeriod) / rpmPeriod;
+        const swish = spinPhase > 0.78 && spinPhase < 0.9 ? 1.0 + 2.4 * Math.sin(((spinPhase - 0.78) / 0.12) * Math.PI) : 1.0;
+
+        // Exponentially decaying dust ticks & vinyl pops
+        if (Math.random() < 0.0024) {
+          popEnv = 0.85 + Math.random() * 0.35;
+          popSign = Math.random() > 0.5 ? 1 : -1;
+        } else if (Math.random() < 0.014) {
+          popEnv = Math.max(popEnv, 0.28 + Math.random() * 0.32);
+          popSign = Math.random() > 0.5 ? 1 : -1;
+        }
+        const pop = popSign * popEnv;
+        popEnv *= 0.84;
+
+        vData[i] = Math.max(-1, Math.min(1, pink * 0.22 * swish + pop * 0.92));
+      }
+      const vinylSrc = ctx.createBufferSource();
+      vinylSrc.buffer = vinylBuf;
+      const vinylGain = ctx.createGain();
+      vinylGain.gain.setValueAtTime(0.46, now);
+      vinylSrc.connect(vinylGain);
+      vinylGain.connect(hornHP);
+      vinylSrc.start(now);
+      vinylSrc.stop(now + totalDur);
+
+      // 3. Two quick needle-skid / record-scratch drags across grooves
+      [0.21, 0.51].forEach((skipAt, skipIdx) => {
+        const t = now + skipAt;
+        const skidDur = skipIdx === 0 ? 0.075 : 0.065;
+        const skidBuf = makeNoiseBuffer(skidDur);
+        const skidSrc = ctx.createBufferSource();
+        skidSrc.buffer = skidBuf;
+        const skidBP = ctx.createBiquadFilter();
+        skidBP.type = 'bandpass';
+        skidBP.frequency.setValueAtTime(2900, t);
+        skidBP.frequency.exponentialRampToValueAtTime(680, t + skidDur * 0.55);
+        skidBP.frequency.exponentialRampToValueAtTime(2350, t + skidDur);
+        skidBP.Q.setValueAtTime(5.2, t);
+        const skidGain = ctx.createGain();
+        skidGain.gain.setValueAtTime(0.002, t);
+        skidGain.gain.linearRampToValueAtTime(0.48, t + 0.012);
+        skidGain.gain.exponentialRampToValueAtTime(0.004, t + skidDur);
+        skidSrc.connect(skidBP);
+        skidBP.connect(skidGain);
+        skidGain.connect(hornHP);
+        skidSrc.start(t);
+        skidSrc.stop(t + skidDur + 0.01);
+
+        // Sharp groove-jump chirp during the scratch
+        const chirpOsc = ctx.createOscillator();
+        const chirpGain = ctx.createGain();
+        chirpOsc.type = 'sawtooth';
+        chirpOsc.frequency.setValueAtTime(skipIdx === 0 ? 920 : 1080, t);
+        chirpOsc.frequency.exponentialRampToValueAtTime(340, t + skidDur);
+        chirpGain.gain.setValueAtTime(0.11, t);
+        chirpGain.gain.exponentialRampToValueAtTime(0.002, t + skidDur);
+        chirpOsc.connect(chirpGain);
+        chirpGain.connect(hornHP);
+        chirpOsc.start(t);
+        chirpOsc.stop(t + skidDur + 0.01);
+      });
+
+      // 4. Dusty, warped 1920s ragtime piano fragment with a stuttered skip & slow turntable wow wobble
+      const wowLfo = ctx.createOscillator();
+      const wowDepth = ctx.createGain();
+      wowLfo.type = 'sine';
+      wowLfo.frequency.setValueAtTime(3.6, now);
+      wowDepth.gain.setValueAtTime(16, now); // subtle aged-wax pitch wobble in Hz
+      wowLfo.connect(wowDepth);
+      wowLfo.start(now);
+      wowLfo.stop(now + totalDur + 0.02);
+
+      const phrases = [
+        [
+          { t: 0.03, f: 523.25, d: 0.09 },
+          { t: 0.12, f: 659.25, d: 0.08 },
+          // Skip stutter repeats G5 after needle drag at 0.21s!
+          { t: 0.29, f: 783.99, d: 0.09 },
+          { t: 0.39, f: 783.99, d: 0.08 },
+          { t: 0.57, f: 659.25, d: 0.09 },
+          { t: 0.67, f: 523.25, d: 0.13 }
+        ],
+        [
+          { t: 0.03, f: 587.33, d: 0.09 },
+          { t: 0.12, f: 659.25, d: 0.08 },
+          { t: 0.29, f: 880.0, d: 0.09 },
+          { t: 0.39, f: 880.0, d: 0.08 },
+          { t: 0.57, f: 783.99, d: 0.09 },
+          { t: 0.67, f: 523.25, d: 0.13 }
+        ]
+      ];
+      const notes = phrases[step % phrases.length];
+      notes.forEach((n, idx) => {
+        const t = now + n.t;
+        const pOsc = ctx.createOscillator();
+        const pHonk = ctx.createOscillator();
+        const pGain = ctx.createGain();
+        const honkGain = ctx.createGain();
+
+        pOsc.type = 'triangle';
+        pHonk.type = 'square';
+        pOsc.frequency.setValueAtTime(n.f * 0.992, t);
+        pHonk.frequency.setValueAtTime(n.f * 1.012, t);
+        wowDepth.connect(pOsc.frequency);
+        wowDepth.connect(pHonk.frequency);
+
+        pGain.gain.setValueAtTime(0.001, t);
+        pGain.gain.linearRampToValueAtTime(0.22, t + 0.008);
+        pGain.gain.exponentialRampToValueAtTime(0.004, t + n.d);
+
+        honkGain.gain.setValueAtTime(0.09, t);
+
+        pOsc.connect(pGain);
+        pHonk.connect(honkGain);
+        honkGain.connect(pGain);
+        pGain.connect(hornHP);
+
+        pOsc.start(t);
+        pHonk.start(t);
+        pOsc.stop(t + n.d + 0.02);
+        pHonk.stop(t + n.d + 0.02);
+
+        // Boxy stride bass accent on alternate hits
+        if (idx % 2 === 0) {
+          const bassF = idx === 2 ? 196.0 : 130.81;
+          const bOsc = ctx.createOscillator();
+          const bGain = ctx.createGain();
+          bOsc.type = 'sawtooth';
+          bOsc.frequency.setValueAtTime(bassF, t);
+          bGain.gain.setValueAtTime(0.11, t);
+          bGain.gain.exponentialRampToValueAtTime(0.003, t + 0.09);
+          bOsc.connect(bGain);
+          bGain.connect(hornHP);
+          bOsc.start(t);
+          bOsc.stop(t + 0.1);
+        }
+      });
+      return;
+    }
+
+    if (playerSkinId === 'tina_mae') {
+      // Tina-Mae: Reversing dump truck SFX ("BEEP! — BEEP!") + heavy diesel rumble
+      const beeps = [0.0, 0.27];
+      beeps.forEach((delay) => {
+        const t = now + delay;
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const bp = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+
+        osc1.type = 'square';
+        osc1.frequency.setValueAtTime(1020, t);
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(2040, t);
+
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1180, t);
+        bp.Q.setValueAtTime(1.8, t);
+
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.28 * scale, t + 0.012);
+        g.gain.setValueAtTime(0.26 * scale, t + 0.16);
+        g.gain.exponentialRampToValueAtTime(0.004, t + 0.19);
+
+        const h2 = ctx.createGain();
+        h2.gain.setValueAtTime(0.32, t);
+        osc1.connect(bp);
+        osc2.connect(h2);
+        h2.connect(bp);
+        bp.connect(g);
+        g.connect(fartOut);
+
+        osc1.start(t);
+        osc2.start(t);
+        osc1.stop(t + 0.21);
+        osc2.stop(t + 0.21);
+      });
+
+      // Heavy diesel truck idle chug underneath
+      const diesel = ctx.createOscillator();
+      const dieselLP = ctx.createBiquadFilter();
+      const dieselLFO = ctx.createOscillator();
+      const dieselLFOG = ctx.createGain();
+      const dGain = ctx.createGain();
+      diesel.type = 'sawtooth';
+      diesel.frequency.setValueAtTime(46, now);
+      dieselLFO.frequency.setValueAtTime(14, now);
+      dieselLFOG.gain.setValueAtTime(8, now);
+      dieselLFO.connect(dieselLFOG);
+      dieselLFOG.connect(diesel.frequency);
+      dieselLP.type = 'lowpass';
+      dieselLP.frequency.setValueAtTime(170, now);
+      dGain.gain.setValueAtTime(0.001, now);
+      dGain.gain.linearRampToValueAtTime(0.24 * scale, now + 0.04);
+      dGain.gain.exponentialRampToValueAtTime(0.005, now + 0.52);
+      diesel.connect(dieselLP);
+      dieselLP.connect(dGain);
+      dGain.connect(fartOut);
+      diesel.start(now);
+      dieselLFO.start(now);
+      diesel.stop(now + 0.54);
+      dieselLFO.stop(now + 0.54);
+      return;
+    }
+
+    if (playerSkinId === 'pride_percy') {
+      // Pride Month Percy: Techno music muffled by blown bad speaker system!
+      const totalDur = 0.56;
+      const step = this.charFartStep++;
+      const shaper = ctx.createWaveShaper();
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const x = (i * 2) / 256 - 1;
+        curve[i] = Math.tanh(x * 4.5);
+      }
+      shaper.curve = curve;
+
+      // Cheap muffled blown-speaker cabinet filter
+      const spkLP = ctx.createBiquadFilter();
+      spkLP.type = 'lowpass';
+      spkLP.frequency.setValueAtTime(760, now);
+      spkLP.Q.setValueAtTime(2.6, now);
+      const spkHP = ctx.createBiquadFilter();
+      spkHP.type = 'highpass';
+      spkHP.frequency.setValueAtTime(110, now);
+      shaper.connect(spkLP);
+      spkLP.connect(spkHP);
+      spkHP.connect(fartOut);
+
+      // Pounding muffled 4-beat techno kick
+      [0.0, 0.19, 0.38].forEach((delay) => {
+        const t = now + delay;
+        const kick = ctx.createOscillator();
+        const kG = ctx.createGain();
+        kick.type = 'sine';
+        kick.frequency.setValueAtTime(145, t);
+        kick.frequency.exponentialRampToValueAtTime(48, t + 0.11);
+        kG.gain.setValueAtTime(0.001, t);
+        kG.gain.linearRampToValueAtTime(0.62 * scale, t + 0.008);
+        kG.gain.exponentialRampToValueAtTime(0.01, t + 0.16);
+        kick.connect(kG);
+        kG.connect(shaper);
+        kick.start(t);
+        kick.stop(t + 0.17);
+      });
+
+      // Off-beat distorted acid techno bass/synth stabs
+      const stabs = step % 2 === 0 ? [110, 146.8, 130.8] : [130.8, 164.8, 110];
+      [0.095, 0.285, 0.45].forEach((delay, idx) => {
+        const t = now + delay;
+        const synth = ctx.createOscillator();
+        const sG = ctx.createGain();
+        synth.type = 'sawtooth';
+        synth.frequency.setValueAtTime(stabs[idx] * 2, t);
+        synth.frequency.exponentialRampToValueAtTime(stabs[idx] * 1.4, t + 0.09);
+        sG.gain.setValueAtTime(0.28 * scale, t);
+        sG.gain.exponentialRampToValueAtTime(0.008, t + 0.11);
+        synth.connect(sG);
+        sG.connect(shaper);
+        synth.start(t);
+        synth.stop(t + 0.12);
+      });
+
+      // Blown speaker cone buzz rattle
+      const buzz = ctx.createBufferSource();
+      buzz.buffer = makeNoiseBuffer(totalDur);
+      const bBP = ctx.createBiquadFilter();
+      bBP.type = 'bandpass';
+      bBP.frequency.setValueAtTime(340, now);
+      bBP.Q.setValueAtTime(2.0, now);
+      const bG = ctx.createGain();
+      bG.gain.setValueAtTime(0.11 * scale, now);
+      bG.gain.exponentialRampToValueAtTime(0.004, now + totalDur);
+      buzz.connect(bBP);
+      bBP.connect(bG);
+      bG.connect(fartOut);
+      buzz.start(now);
+      buzz.stop(now + totalDur);
+      return;
+    }
+
+    if (playerSkinId === 'norman_nomad') {
+      // Norman the Nomad: Raspy crows cawing SFX ("CAW! CAW!")
+      const caws = [
+        { delay: 0.0, startF: 680, peakF: 790, endF: 430, dur: 0.22, amp: 0.34 },
+        { delay: 0.25, startF: 620, peakF: 730, endF: 390, dur: 0.26, amp: 0.38 }
+      ];
+      caws.forEach(({ delay, startF, peakF, endF, dur, amp }) => {
+        const t = now + delay;
+        const carrier = ctx.createOscillator();
+        const mod = ctx.createOscillator();
+        const modG = ctx.createGain();
+        const ampMod = ctx.createGain();
+        const f1 = ctx.createBiquadFilter();
+        const f2 = ctx.createBiquadFilter();
+        const outG = ctx.createGain();
+
+        carrier.type = 'sawtooth';
+        carrier.frequency.setValueAtTime(startF, t);
+        carrier.frequency.linearRampToValueAtTime(peakF, t + dur * 0.25);
+        carrier.frequency.exponentialRampToValueAtTime(endF, t + dur);
+
+        // Hoarse gritty crow vocal rasp via fast AM modulation
+        mod.type = 'sawtooth';
+        mod.frequency.setValueAtTime(72, t);
+        ampMod.gain.setValueAtTime(0.55, t);
+        modG.gain.setValueAtTime(0.42, t);
+        mod.connect(modG);
+        modG.connect(ampMod.gain);
+
+        f1.type = 'bandpass';
+        f1.frequency.setValueAtTime(980, t);
+        f1.Q.setValueAtTime(3.2, t);
+        f2.type = 'bandpass';
+        f2.frequency.setValueAtTime(1740, t);
+        f2.Q.setValueAtTime(3.8, t);
+
+        outG.gain.setValueAtTime(0.001, t);
+        outG.gain.linearRampToValueAtTime(amp * scale, t + 0.025);
+        outG.gain.setValueAtTime(amp * 0.85 * scale, t + dur * 0.65);
+        outG.gain.exponentialRampToValueAtTime(0.005, t + dur);
+
+        carrier.connect(ampMod);
+        ampMod.connect(f1);
+        ampMod.connect(f2);
+        f1.connect(outG);
+        f2.connect(outG);
+        outG.connect(fartOut);
+
+        // Harsh breathy beak attack
+        const air = ctx.createBufferSource();
+        air.buffer = makeNoiseBuffer(dur * 0.8);
+        const aBP = ctx.createBiquadFilter();
+        aBP.type = 'bandpass';
+        aBP.frequency.setValueAtTime(1450, t);
+        aBP.Q.setValueAtTime(2.5, t);
+        const aG = ctx.createGain();
+        aG.gain.setValueAtTime(0.14 * scale, t);
+        aG.gain.exponentialRampToValueAtTime(0.004, t + dur * 0.8);
+        air.connect(aBP);
+        aBP.connect(aG);
+        aG.connect(fartOut);
+
+        carrier.start(t);
+        mod.start(t);
+        air.start(t);
+        carrier.stop(t + dur + 0.02);
+        mod.stop(t + dur + 0.02);
+        air.stop(t + dur + 0.02);
+      });
+      return;
+    }
+
+    if (playerSkinId === 'jen_and_jan') {
+      // Jen & Jan: Annoying whining girl pop music leaking from a tinny Walkman!
+      const totalDur = 0.6;
+      const step = this.charFartStep++;
+      const walkHP = ctx.createBiquadFilter();
+      walkHP.type = 'highpass';
+      walkHP.frequency.setValueAtTime(760, now);
+      const walkLP = ctx.createBiquadFilter();
+      walkLP.type = 'lowpass';
+      walkLP.frequency.setValueAtTime(3200, now);
+      walkHP.connect(walkLP);
+      walkLP.connect(fartOut);
+
+      // Subtle cassette tape hiss
+      const hiss = ctx.createBufferSource();
+      hiss.buffer = makeNoiseBuffer(totalDur);
+      const hG = ctx.createGain();
+      hG.gain.setValueAtTime(0.06 * scale, now);
+      hG.gain.exponentialRampToValueAtTime(0.003, now + totalDur);
+      hiss.connect(hG);
+      hG.connect(walkHP);
+      hiss.start(now);
+      hiss.stop(now + totalDur);
+
+      // Shrilling, nasally whining pop-girl vocal glides ("OH-WHOA-UH-OH!")
+      const melody = step % 2 === 0
+        ? [
+            { t: 0.0, f0: 640, f1: 784, d: 0.16 },
+            { t: 0.16, f0: 784, f1: 698, d: 0.13 },
+            { t: 0.29, f0: 659, f1: 880, d: 0.16 },
+            { t: 0.45, f0: 880, f1: 740, d: 0.14 }
+          ]
+        : [
+            { t: 0.0, f0: 784, f1: 932, d: 0.15 },
+            { t: 0.15, f0: 880, f1: 740, d: 0.15 },
+            { t: 0.3, f0: 659, f1: 784, d: 0.13 },
+            { t: 0.43, f0: 830, f1: 659, d: 0.16 }
+          ];
+      melody.forEach((m) => {
+        const t = now + m.t;
+        const vox = ctx.createOscillator();
+        const vib = ctx.createOscillator();
+        const vibG = ctx.createGain();
+        const nasal = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+
+        vox.type = 'sawtooth';
+        vox.frequency.setValueAtTime(m.f0, t);
+        vox.frequency.exponentialRampToValueAtTime(m.f1, t + m.d);
+
+        // Exaggerated pop-singer warble vibrato
+        vib.type = 'sine';
+        vib.frequency.setValueAtTime(9.5, t);
+        vibG.gain.setValueAtTime(16, t);
+        vib.connect(vibG);
+        vibG.connect(vox.frequency);
+
+        nasal.type = 'bandpass';
+        nasal.frequency.setValueAtTime(1920, t);
+        nasal.Q.setValueAtTime(4.5, t);
+
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.32 * scale, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.006, t + m.d);
+
+        vox.connect(nasal);
+        nasal.connect(g);
+        g.connect(walkHP);
+
+        vox.start(t);
+        vib.start(t);
+        vox.stop(t + m.d + 0.02);
+        vib.stop(t + m.d + 0.02);
+      });
+
+      // Tiny tinny Walkman pop clap snaps
+      [0.14, 0.42].forEach((delay) => {
+        const t = now + delay;
+        const clap = ctx.createBufferSource();
+        clap.buffer = makeNoiseBuffer(0.045);
+        const cG = ctx.createGain();
+        cG.gain.setValueAtTime(0.18 * scale, t);
+        cG.gain.exponentialRampToValueAtTime(0.004, t + 0.045);
+        clap.connect(cG);
+        cG.connect(walkHP);
+        clap.start(t);
+        clap.stop(t + 0.05);
+      });
+      return;
+    }
+
+    if (playerSkinId === 'fat_jackson') {
+      // Fat Jackson: Cheese whip in a can! (valve click + pressurized spray + wet sputtering nozzle)
+      const dur = 0.46;
+      // 1. Aerosol valve snap click
+      const click = ctx.createOscillator();
+      const clickG = ctx.createGain();
+      click.type = 'square';
+      click.frequency.setValueAtTime(1850, now);
+      click.frequency.exponentialRampToValueAtTime(480, now + 0.018);
+      clickG.gain.setValueAtTime(0.18 * scale, now);
+      clickG.gain.exponentialRampToValueAtTime(0.002, now + 0.022);
+      click.connect(clickG);
+      clickG.connect(fartOut);
+      click.start(now);
+      click.stop(now + 0.025);
+
+      // 2. Pressurized foamy cheese-can spray hiss
+      const spray = ctx.createBufferSource();
+      spray.buffer = makeNoiseBuffer(dur);
+      const sBP = ctx.createBiquadFilter();
+      sBP.type = 'bandpass';
+      sBP.frequency.setValueAtTime(3600, now);
+      sBP.frequency.linearRampToValueAtTime(2400, now + dur);
+      sBP.Q.setValueAtTime(1.1, now);
+
+      const sputterLFO = ctx.createOscillator();
+      const sputterDepth = ctx.createGain();
+      const sGain = ctx.createGain();
+      sputterLFO.type = 'square';
+      sputterLFO.frequency.setValueAtTime(28, now);
+      sputterLFO.frequency.exponentialRampToValueAtTime(11, now + dur);
+      sputterDepth.gain.setValueAtTime(0.18 * scale, now);
+      sGain.gain.setValueAtTime(0.24 * scale, now);
+      sGain.gain.setValueAtTime(0.28 * scale, now + 0.24);
+      sGain.gain.exponentialRampToValueAtTime(0.005, now + dur);
+
+      sputterLFO.connect(sputterDepth);
+      sputterDepth.connect(sGain.gain);
+
+      spray.connect(sBP);
+      sBP.connect(sGain);
+      sGain.connect(fartOut);
+
+      // 3. Creamy thick cheese-whip nozzle squelch undertone
+      const squelch = ctx.createOscillator();
+      const sqBP = ctx.createBiquadFilter();
+      const sqG = ctx.createGain();
+      squelch.type = 'sawtooth';
+      squelch.frequency.setValueAtTime(195, now + 0.015);
+      squelch.frequency.linearRampToValueAtTime(125, now + 0.14);
+      squelch.frequency.linearRampToValueAtTime(240, now + 0.26);
+      squelch.frequency.exponentialRampToValueAtTime(78, now + dur);
+
+      sqBP.type = 'bandpass';
+      sqBP.frequency.setValueAtTime(580, now + 0.015);
+      sqBP.frequency.exponentialRampToValueAtTime(340, now + dur);
+      sqBP.Q.setValueAtTime(3.2, now + 0.015);
+
+      sqG.gain.setValueAtTime(0.001, now);
+      sqG.gain.linearRampToValueAtTime(0.24 * scale, now + 0.03);
+      sqG.gain.exponentialRampToValueAtTime(0.005, now + dur);
+
+      squelch.connect(sqBP);
+      sqBP.connect(sqG);
+      sqG.connect(fartOut);
+
+      spray.start(now + 0.01);
+      sputterLFO.start(now + 0.01);
+      squelch.start(now + 0.015);
+      spray.stop(now + dur + 0.02);
+      sputterLFO.stop(now + dur + 0.02);
+      squelch.stop(now + dur + 0.02);
+      return;
+    }
+
+    if (playerSkinId === 'jace') {
+      // Jace: Goofy 90s "Tommy-sounding" skater boom-bap rap clip (kick + snare + scratch + bass + ad-lib)!
+      const step = this.charFartStep++;
+      // 1. Punchy boom-bap kick
+      [0.0, 0.28].forEach((delay) => {
+        const t = now + delay;
+        const k = ctx.createOscillator();
+        const kG = ctx.createGain();
+        k.type = 'sine';
+        k.frequency.setValueAtTime(135, t);
+        k.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+        kG.gain.setValueAtTime(0.48 * scale, t);
+        kG.gain.exponentialRampToValueAtTime(0.006, t + 0.14);
+        k.connect(kG);
+        kG.connect(fartOut);
+        k.start(t);
+        k.stop(t + 0.15);
+      });
+
+      // 2. Crisp old-school snare clap
+      [0.14, 0.42].forEach((delay) => {
+        const t = now + delay;
+        const sn = ctx.createBufferSource();
+        sn.buffer = makeNoiseBuffer(0.09);
+        const sBP = ctx.createBiquadFilter();
+        sBP.type = 'bandpass';
+        sBP.frequency.setValueAtTime(1650, t);
+        sBP.Q.setValueAtTime(0.9, t);
+        const sG = ctx.createGain();
+        sG.gain.setValueAtTime(0.28 * scale, t);
+        sG.gain.exponentialRampToValueAtTime(0.005, t + 0.09);
+        sn.connect(sBP);
+        sBP.connect(sG);
+        sG.connect(fartOut);
+        sn.start(t);
+        sn.stop(t + 0.1);
+      });
+
+      // 3. Funky skater boom-bap bass pluck
+      const bassLine = step % 2 === 0 ? [82.4, 98.0, 73.4] : [98.0, 82.4, 110.0];
+      [0.0, 0.2, 0.34].forEach((delay, idx) => {
+        const t = now + delay;
+        const b = ctx.createOscillator();
+        const bLP = ctx.createBiquadFilter();
+        const bG = ctx.createGain();
+        b.type = 'sawtooth';
+        b.frequency.setValueAtTime(bassLine[idx], t);
+        bLP.type = 'lowpass';
+        bLP.frequency.setValueAtTime(420, t);
+        bG.gain.setValueAtTime(0.24 * scale, t);
+        bG.gain.exponentialRampToValueAtTime(0.006, t + 0.14);
+        b.connect(bLP);
+        bLP.connect(bG);
+        bG.connect(fartOut);
+        b.start(t);
+        b.stop(t + 0.15);
+      });
+
+      // 4. Quick DJ vinyl scratch chirp ("wicki-wicki!")
+      const scT = now + 0.06;
+      const scr = ctx.createOscillator();
+      const scBP = ctx.createBiquadFilter();
+      const scG = ctx.createGain();
+      scr.type = 'sawtooth';
+      scr.frequency.setValueAtTime(340, scT);
+      scr.frequency.exponentialRampToValueAtTime(980, scT + 0.045);
+      scr.frequency.exponentialRampToValueAtTime(260, scT + 0.09);
+      scBP.type = 'bandpass';
+      scBP.frequency.setValueAtTime(1250, scT);
+      scBP.Q.setValueAtTime(2.6, scT);
+      scG.gain.setValueAtTime(0.2 * scale, scT);
+      scG.gain.exponentialRampToValueAtTime(0.004, scT + 0.1);
+      scr.connect(scBP);
+      scBP.connect(scG);
+      scG.connect(fartOut);
+      scr.start(scT);
+      scr.stop(scT + 0.11);
+
+      // 5. Rhythmic vocal-formant "YO! CHECK!" ad-lib chop
+      const adT = now + 0.25;
+      const ad = ctx.createOscillator();
+      const adF = ctx.createBiquadFilter();
+      const adG = ctx.createGain();
+      ad.type = 'sawtooth';
+      ad.frequency.setValueAtTime(195, adT);
+      ad.frequency.exponentialRampToValueAtTime(150, adT + 0.11);
+      adF.type = 'bandpass';
+      adF.frequency.setValueAtTime(780, adT);
+      adF.frequency.linearRampToValueAtTime(1120, adT + 0.06);
+      adF.Q.setValueAtTime(3.0, adT);
+      adG.gain.setValueAtTime(0.26 * scale, adT);
+      adG.gain.exponentialRampToValueAtTime(0.005, adT + 0.12);
+      ad.connect(adF);
+      adF.connect(adG);
+      adG.connect(fartOut);
+      ad.start(adT);
+      ad.stop(adT + 0.13);
+      return;
+    }
+
+    if (playerSkinId === 'nigel') {
+      // Nigel: Classic chrome bicycle bell ("BRING-BRING!") + tiny aero breeze whoosh!
+      const dings = [0.0, 0.16];
+      dings.forEach((delay, idx) => {
+        const t = now + delay;
+        // Crisp thumb-lever spring click
+        const clk = ctx.createOscillator();
+        const clkG = ctx.createGain();
+        clk.type = 'square';
+        clk.frequency.setValueAtTime(1250, t);
+        clk.frequency.exponentialRampToValueAtTime(420, t + 0.012);
+        clkG.gain.setValueAtTime(0.1 * scale, t);
+        clkG.gain.exponentialRampToValueAtTime(0.001, t + 0.015);
+        clk.connect(clkG);
+        clkG.connect(fartOut);
+        clk.start(t);
+        clk.stop(t + 0.018);
+
+        // Inharmonic chrome bell partials with slight shimmer beating
+        const base = idx === 0 ? 2120 : 2140;
+        const partials = [
+          { f: base, amp: 0.24, decay: 0.48 },
+          { f: base * 1.006, amp: 0.14, decay: 0.42 },
+          { f: base * 2.04, amp: 0.12, decay: 0.34 },
+          { f: base * 2.78, amp: 0.07, decay: 0.22 }
+        ];
+        partials.forEach((p) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(p.f, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(p.amp * scale, t + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.001, t + p.decay);
+          osc.connect(g);
+          g.connect(fartOut);
+          osc.start(t);
+          osc.stop(t + p.decay + 0.02);
+        });
+      });
+
+      // Subtle aero breeze whoosh from his speeding latex fins
+      const breeze = ctx.createBufferSource();
+      breeze.buffer = makeNoiseBuffer(0.32);
+      const brBP = ctx.createBiquadFilter();
+      brBP.type = 'bandpass';
+      brBP.frequency.setValueAtTime(520, now);
+      brBP.frequency.exponentialRampToValueAtTime(1650, now + 0.14);
+      brBP.frequency.exponentialRampToValueAtTime(480, now + 0.32);
+      brBP.Q.setValueAtTime(1.5, now);
+      const brG = ctx.createGain();
+      brG.gain.setValueAtTime(0.001, now);
+      brG.gain.linearRampToValueAtTime(0.09 * scale, now + 0.08);
+      brG.gain.exponentialRampToValueAtTime(0.003, now + 0.32);
+      breeze.connect(brBP);
+      brBP.connect(brG);
+      brG.connect(fartOut);
+      breeze.start(now);
+      breeze.stop(now + 0.34);
       return;
     }
 
