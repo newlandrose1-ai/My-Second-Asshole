@@ -3,7 +3,7 @@
 Last updated 1 January 2027, end of Phase 4. Branch: `claude/phase-4-live-check`.
 
 ## Read this first: there are two rebuilds
-While Phases 1 to 3 were being built here, another Claude session rebuilt the same game on `claude/restore-live-features`, merged it to `main` and deployed it. It went live on 1 January 2027 (first deploy 03:24 UTC, current one 03:29 UTC). Building `main` gives the same main script live is serving, byte for byte.
+While Phases 1 to 3 were being built here, another Claude session rebuilt the same game on `claude/restore-live-features`, merged it to `main` and deployed it. It went live on 1 January 2027 (first deploy 03:24 UTC). Building `main` gives the same main script live is serving, byte for byte, checked at `120f386` and again at `9e151b9`. That session was still pushing during this check, so look at `main` before starting anything. The table compares `120f386`.
 
 **Do not merge this branch into `main`.** They are two versions of the same work, and merging would tangle them or undo what is live. Recommendation, waiting on Hamish: keep `main` as the game, move the fixes listed below onto it, and keep these phase branches only as a reference.
 
@@ -12,20 +12,18 @@ While Phases 1 to 3 were being built here, another Claude session rebuilt the sa
 |---|---|---|
 | Phone screens with time and dice fixed: door, Who, Eat, Records, Rules, Where, NGX off and on (canvases hidden) | Identical to the original | Eat is 25px shorter with NGX off, small differences with NGX on |
 | Judging, 20,000 random bouts | Same | Same |
-| Fighter and meal stats | Same fart range as the original (0.68 to 2.3) | **Wrong: 0.85 to 2.2.** Carried over from the old repo and missed in Phase 1 |
+| Limits on fighter and meal stats | Same as the original | **Three are wrong**, carried over from the old repo and missed in Phase 1: fart 0.85 to 2.2 (should be 0.68 to 2.3), cooldown from 0.8 (should be 0.55), quality from 0.82 (should be 0.68) |
 | Portrait: signed out, pass, pass lost mid-bout, site down | Works | Works, plus slow site, buying and signing out |
 | Full base climb to the title | Works | Works |
 | Saves the win if you close the tab on the scorecard | No, same as the original | Yes |
-| Golden Bowl banner | Covers the stats | Top left of the bowl |
-| Escape on Records or Help, opened from Eat | Also goes back a screen | Only closes the pop-up |
+| Golden Bowl banner | Covers the stats. Fixed in `9e151b9` | Top left of the bowl |
+| Escape on Records or Help, opened from Eat | Also goes back a screen. Fixed in `9e151b9` | Only closes the pop-up |
 
 ### Fixes worth moving to `main`
 1. Save the win as soon as the judges rule. On live, closing the tab on the scorecard loses it.
-2. Golden Bowl banner off the stats.
-3. Escape only closes the pop-up.
-4. Count a win as waiting before sending it to Portrait.
-5. The smaller ones under "Different from live on purpose".
-6. The `dev:ngx` test build, so NGX can be played without a pass.
+2. Count a win as waiting before sending it to Portrait.
+3. The smaller ones under "Different from live on purpose".
+4. The `dev:ngx` test build, so NGX can be played without a pass.
 
 ---
 Everything below describes this branch at the end of Phase 3, before the check.
@@ -49,7 +47,7 @@ The live game's source was lost. Only the compiled build survived. It is being r
 - A climb played in order with a reload partway, plus the final stop and title.
 - Losing, changing loadout, browser back, leaving mid-countdown, mute surviving a reload.
 - Old saves, broken saves, and saves from the live game with NGX stops in them.
-- All 64 base meal combos give the same numbers as the old repo. That was the wrong thing to compare with: live's fart range is different, see the top.
+- All 64 base meal combos give the same numbers as the old repo. That was the wrong thing to compare with: live's limits on three stats are different, see the top.
 - Desktop screens match live, minus the Portrait buttons.
 
 NGX:
