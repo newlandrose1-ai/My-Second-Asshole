@@ -3,7 +3,7 @@
 Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas. **The tone never winks at the player.**
 
 ## Before any deploy
-As of 1 January 2027, the live build at mysecondasshole.thefineline.io has NGX, Portrait entitlement and records code that is not in this repo. Get that source in here before deploying from it.
+As of 1 January 2027, the live build at mysecondasshole.thefineline.io has NGX, Portrait entitlement and records code that is not in this repo. **Its source is missing from GitHub**; only the compiled build is saved, on the `live-build-2027-01-01` branch. Get the source in here before building on or deploying from this repo, or the live game goes backwards. Pushing to main does not deploy; live is the Cloudflare Worker `msa-cloudflare-17`.
 
 ## Commands
 ```
