@@ -168,7 +168,7 @@ export interface EffectiveGameplayStats {
 const clampStat = (val: number, min: number, max: number) =>
   Math.min(max, Math.max(min, Number(val.toFixed(3))));
 
-export const ASS_PROFILES: Record<PlayerSkinId, AssProfile> = {
+const BASE_ASS_PROFILES: Record<Exclude<PlayerSkinId, 'midwife'>, AssProfile> = {
   big_pete: {
     id: 'big_pete',
     anatomy: {
@@ -794,6 +794,20 @@ export const ASS_PROFILES: Record<PlayerSkinId, AssProfile> = {
       slapBonusMult: 1.15,
       shartChanceMult: 0.95,
       scoreMult: 1.03
+    }
+  }
+};
+
+export const ASS_PROFILES: Record<PlayerSkinId, AssProfile> = {
+  ...BASE_ASS_PROFILES,
+  // Nurse Brenda is a skin, not an advantage: every number is Big Pete's
+  midwife: {
+    ...BASE_ASS_PROFILES.big_pete,
+    id: 'midwife',
+    gameplay: {
+      ...BASE_ASS_PROFILES.big_pete.gameplay,
+      playstyleTitle: 'Pushing Specialist (Skin Only)',
+      playstyleSummary: 'No stat changes · glove snap on match start'
     }
   }
 };

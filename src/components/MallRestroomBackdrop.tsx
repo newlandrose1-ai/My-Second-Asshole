@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 
 interface MallRestroomBackdropProps {
   dimmed?: boolean;
+  /** Warm gold light for NGX gold stops. */
+  golden?: boolean;
 }
 
 const BAYER_2X2 = [
@@ -618,7 +620,7 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
   }
 }
 
-export const MallRestroomBackdrop = React.memo<MallRestroomBackdropProps>(({ dimmed = false }) => {
+export const MallRestroomBackdrop = React.memo<MallRestroomBackdropProps>(({ dimmed = false, golden = false }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -676,6 +678,17 @@ export const MallRestroomBackdrop = React.memo<MallRestroomBackdropProps>(({ dim
     <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
       <canvas ref={canvasRef} className="w-full h-full block" />
       {/* Soft pastel vignette keeping center crisp while softening outer corners with grimy warmth */}
+      {golden && (
+        <div
+          className="absolute inset-0 z-10"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 42%, rgba(252,244,206,0.62) 0%, rgba(246,229,157,0.52) 38%, rgba(217,164,56,0.42) 72%, rgba(146,96,10,0.52) 100%)',
+            boxShadow:
+              'inset 0 0 0 3px rgba(201,151,63,0.85), inset 0 0 90px 28px rgba(217,164,56,0.55), inset 0 0 220px 70px rgba(146,96,10,0.45)'
+          }}
+        />
+      )}
       <div
         className="absolute inset-0 transition-opacity duration-300"
         style={{

@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, HelpCircle, Volume2, VolumeX } from 'lucide-react';
 import { sounds, triggerHaptic } from '../utils/audio';
+import { NGX_PASS_URL } from '../utils/ngx';
 
 interface LaunchSplashScreenProps {
   onEnter: () => void;
   soundEnabled?: boolean;
   onToggleSound?: () => void;
+  ngxOwned?: boolean;
+  ngxOn?: boolean;
+  onToggleNgx?: () => void;
   onOpenHelp?: () => void;
   /** True once the player has pushed at least once: shows their fighter instead of the fan. */
   returning?: boolean;
@@ -82,11 +86,15 @@ const DOOR_CSS = `
   }
 }
 `;
+const DOOR_PILL_BUTTON = `gold-seal min-h-[44px] px-3 sm:px-4 rounded-full font-display font-black text-xs sm:text-sm text-[#6e1f14] inline-flex items-center justify-center gap-1 cursor-pointer hover:brightness-105 active:scale-95 transition-[transform,opacity,background-color,border-color,filter] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#c9973f]/70`;
 const DOOR_ROUND_BUTTON = `gold-seal w-11 h-11 shrink-0 rounded-full text-[#6e1f14] flex items-center justify-center cursor-pointer hover:brightness-105 active:scale-95 transition-[transform,opacity,background-color,border-color,filter] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#c9973f]/70`;
 export const LaunchSplashScreen: React.FC<LaunchSplashScreenProps> = ({
   onEnter,
   soundEnabled = true,
   onToggleSound,
+  ngxOwned = false,
+  ngxOn = false,
+  onToggleNgx,
   onOpenHelp,
   returning = false,
   continueLabel,
@@ -163,7 +171,30 @@ export const LaunchSplashScreen: React.FC<LaunchSplashScreenProps> = ({
         className={`card-frame relative flex h-full min-h-0 flex-col overflow-hidden px-4 pt-5 pb-5 sm:px-6 sm:pt-6 ${phase === `opening` ? `door-poster-opening` : ``}`}
       >
         <div className="relative z-20 flex items-start justify-between gap-2">
-          <div />
+          <div className="flex flex-wrap items-center gap-2">
+            {!ngxOwned && (
+              <a
+                href={NGX_PASS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="◆ NGX $5 Pass — golden stops · alien judges · secret fighter"
+                title="◆ NGX $5 Pass — golden stops · alien judges · secret fighter"
+                className={DOOR_PILL_BUTTON}
+              >
+                ◆ NGX $5
+              </a>
+            )}
+            {ngxOwned && onToggleNgx && (
+              <button
+                type="button"
+                onClick={onToggleNgx}
+                aria-pressed={ngxOn}
+                className={`${DOOR_PILL_BUTTON} ngx-toggle ${ngxOn ? '' : 'opacity-75 saturate-50'}`}
+              >
+                ◆ NGX {ngxOn ? 'ON' : 'OFF'}
+              </button>
+            )}
+          </div>
           <div className="flex items-center gap-2">
             {onOpenHelp && (
               <button type="button" onClick={onOpenHelp} aria-label="How to play" title="How to play" className={DOOR_ROUND_BUTTON}>

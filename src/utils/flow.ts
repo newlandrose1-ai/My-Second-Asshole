@@ -1,4 +1,5 @@
 import { GameState } from '../types/game';
+import { TOURNAMENT_LADDER_NODES } from './gameData';
 
 // The conveyor: Door -> Who -> Eat -> Where -> Shit.
 
@@ -56,6 +57,18 @@ export const safeHistoryTarget = (state: unknown): GameState => {
     default:
       return 'LANDING';
   }
+};
+
+/** The stops you can fight at next. Golden ones only exist while NGX is live. */
+export const openStops = (defeatedNodeIds: string[], ngxActive: boolean): string[] => {
+  const lastId = defeatedNodeIds[defeatedNodeIds.length - 1];
+  const ids = lastId
+    ? TOURNAMENT_LADDER_NODES.find((n) => n.id === lastId)?.nextIds ?? []
+    : TOURNAMENT_LADDER_NODES.filter((n) => n.tier === 0).map((n) => n.id);
+  return ids.filter((id) => {
+    const node = TOURNAMENT_LADDER_NODES.find((n) => n.id === id);
+    return node && (ngxActive || !node.ngxOnly);
+  });
 };
 
 /** What the climb looks like after the judges are done, whichever button was pressed. */

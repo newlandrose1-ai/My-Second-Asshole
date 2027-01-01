@@ -3,7 +3,7 @@ import { GameMode, PlayerSkinId, PoopExpression, PoopQualityTier } from '../type
 import { sounds } from '../utils/audio';
 import { getAssProfile, evaluateAssPhysicsFrame } from '../utils/assEngine';
 import { getDrinkToneMeta } from '../utils/pooColor';
-import { runWhileVisible } from '../utils/visibleLoop';
+import { prefersReducedMotion, runWhileVisible } from '../utils/visibleLoop';
 
 const DEFAULT_SPECIMEN_COLORS: [string, string, string] = ['#9a5b25', '#7c4316', '#431e07'];
 
@@ -24,6 +24,8 @@ interface PoopLogCanvasProps {
   qualityScore?: number; // 0 - 100
   qualityTier?: PoopQualityTier;
   isGoldenAscended?: boolean;
+  /** NGX gold stops: the whole toilet goes gold. */
+  goldenToilet?: boolean;
   isPushing: boolean;
   isFarting?: boolean;
   isSnipping: boolean;
@@ -550,7 +552,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       }
 
       // 1. Draw Comic-Inked 3D Porcelain Toilet Bowl & Swirling Water
-      drawPorcelainBowl(ctx, width, height, waterY, ripplesRef.current, flushAnimRef, dtScale);
+      drawPorcelainBowl(ctx, width, height, waterY, ripplesRef.current, flushAnimRef, dtScale, Boolean(p.goldenToilet));
 
       // 1a-rim. Draw any shart poop splatters that landed on the lower porcelain bowl rim
       drawSeatPoopSplatters(ctx, centerX, height - 62, seatPoopSplattersRef.current, 'bowlRim');
@@ -676,7 +678,8 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
         p.lengthCm,
         severedAtRef.current,
         p.mealDrinkId ?? 'prune_fizz',
-        seatPoopSplattersRef.current
+        seatPoopSplattersRef.current,
+        Boolean(p.goldenToilet)
       );
 
       // 7b. Draw Airborne Shart Spray Droplets shooting outward onto the toilet seat
@@ -1420,6 +1423,53 @@ function drawBackgroundAudioVisualizer(
 }
 
 // Upgraded Comic-Inked 3D Porcelain Toilet Bowl, Pedestal Base, Siphon Drain & Water
+/** The travelling glint, warm glow and eight slow sparkles on an NGX gold bowl. */
+function drawGoldenBowlShine(ctx: CanvasRenderingContext2D, centerX: number, bowlCY: number) {
+  const still = prefersReducedMotion();
+  const now = Date.now();
+  const sweep = still ? 0 : ((now % 2600) / 2600) * 2 - 0.5;
+  const glint = ctx.createLinearGradient(
+    centerX - 170 + sweep * 340,
+    bowlCY - 80,
+    centerX - 90 + sweep * 340,
+    bowlCY + 80
+  );
+  glint.addColorStop(0, 'rgba(255,255,255,0)');
+  glint.addColorStop(0.5, still ? 'rgba(255,255,240,0)' : 'rgba(255,255,240,0.55)');
+  glint.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glint;
+  ctx.beginPath();
+  ctx.ellipse(centerX, bowlCY, 166, 82, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 214, 90, 0.10)';
+  ctx.beginPath();
+  ctx.ellipse(centerX, bowlCY - 30, 210, 130, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (still) return;
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * Math.PI * 2 + now * 0.0006;
+    const x = centerX + Math.cos(angle) * (120 + (i % 4) * 16);
+    const y = bowlCY + Math.sin(angle) * 58 - 18;
+    const twinkle = 0.5 + 0.5 * Math.sin(now * 0.008 + i * 1.7);
+    const r = 2 + twinkle * 3;
+    const waist = r * 0.35;
+    ctx.fillStyle = `rgba(255, 240, 180, ${0.35 + twinkle * 0.6})`;
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + waist, y - waist);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x + waist, y + waist);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - waist, y + waist);
+    ctx.lineTo(x - r, y);
+    ctx.lineTo(x - waist, y - waist);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
 function drawPorcelainBowl(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -1427,7 +1477,8 @@ function drawPorcelainBowl(
   waterY: number,
   ripples: Ripple[],
   flushAnimRef: React.MutableRefObject<number>,
-  dtScale: number = 1
+  dtScale: number = 1,
+  golden: boolean = false
 ) {
   const centerX = width / 2;
   const bowlCY = height - 62;
@@ -1440,11 +1491,11 @@ function drawPorcelainBowl(
 
   // Outer Ceramic Pedestal Base & Bowl Taper (warm tungsten top light -> cool slate shadow)
   const pedestalGrad = ctx.createLinearGradient(centerX - 150, bowlCY, centerX + 150, bowlCY);
-  pedestalGrad.addColorStop(0, '#78716c');
-  pedestalGrad.addColorStop(0.2, '#e7e5e4');
-  pedestalGrad.addColorStop(0.5, '#fefce8');
-  pedestalGrad.addColorStop(0.8, '#d6d3d1');
-  pedestalGrad.addColorStop(1, '#78716c');
+  pedestalGrad.addColorStop(0, golden ? '#92600a' : '#78716c');
+  pedestalGrad.addColorStop(0.2, golden ? '#f6c453' : '#e7e5e4');
+  pedestalGrad.addColorStop(0.5, golden ? '#fff3c4' : '#fefce8');
+  pedestalGrad.addColorStop(0.8, golden ? '#e8a91c' : '#d6d3d1');
+  pedestalGrad.addColorStop(1, golden ? '#92600a' : '#78716c');
   ctx.fillStyle = pedestalGrad;
   ctx.strokeStyle = '#1c1917';
   ctx.lineWidth = 2.8;
@@ -1459,10 +1510,10 @@ function drawPorcelainBowl(
 
   // Outer Porcelain Bowl Rim Lip
   const outerRimGrad = ctx.createLinearGradient(centerX - 168, bowlCY - 82, centerX + 168, bowlCY + 82);
-  outerRimGrad.addColorStop(0, '#d6d3d1');
-  outerRimGrad.addColorStop(0.32, '#fffbeb');
-  outerRimGrad.addColorStop(0.7, '#f5f5f4');
-  outerRimGrad.addColorStop(1, '#a8a29e');
+  outerRimGrad.addColorStop(0, golden ? '#e8a91c' : '#d6d3d1');
+  outerRimGrad.addColorStop(0.32, golden ? '#fff7d6' : '#fffbeb');
+  outerRimGrad.addColorStop(0.7, golden ? '#f6c453' : '#f5f5f4');
+  outerRimGrad.addColorStop(1, golden ? '#92600a' : '#a8a29e');
   ctx.fillStyle = outerRimGrad;
   ctx.strokeStyle = '#1c1917';
   ctx.lineWidth = 3;
@@ -1473,10 +1524,10 @@ function drawPorcelainBowl(
 
   // Porcelain Glossy Curved Interior Basin
   const bowlGrad = ctx.createRadialGradient(centerX, bowlCY - 14, 24, centerX, bowlCY, 162);
-  bowlGrad.addColorStop(0, '#ffffff');
-  bowlGrad.addColorStop(0.55, '#f5f5f4');
-  bowlGrad.addColorStop(0.82, '#e7e5e4');
-  bowlGrad.addColorStop(1, '#a8a29e');
+  bowlGrad.addColorStop(0, golden ? '#fffbe8' : '#ffffff');
+  bowlGrad.addColorStop(0.55, golden ? '#f9dc7a' : '#f5f5f4');
+  bowlGrad.addColorStop(0.82, golden ? '#e8a91c' : '#e7e5e4');
+  bowlGrad.addColorStop(1, golden ? '#92600a' : '#a8a29e');
 
   ctx.fillStyle = bowlGrad;
   ctx.strokeStyle = '#57534e';
@@ -1492,6 +1543,8 @@ function drawPorcelainBowl(
   ctx.beginPath();
   ctx.ellipse(centerX, bowlCY + 1, 158, 78, 0, Math.PI * 0.1, Math.PI * 0.9);
   ctx.stroke();
+
+  if (golden) drawGoldenBowlShine(ctx, centerX, bowlCY);
 
   // Water Surface Pool
   const isFlushingNow = flushAnimRef.current > 0;
@@ -2394,7 +2447,8 @@ function drawAsscheeksAndPorcelainSeat(
   lengthCm: number = 0,
   severedAt: number = 0,
   mealDrinkId: string = 'prune_fizz',
-  seatSplatters: SeatPoopSplatter[] = []
+  seatSplatters: SeatPoopSplatter[] = [],
+  golden: boolean = false
 ) {
   ctx.save();
   const now = Date.now();
@@ -2428,11 +2482,11 @@ function drawAsscheeksAndPorcelainSeat(
 
   // 1. Porcelain Toilet Tank with Beveled Lid & Chrome Seat Hinges (comic-inked for crisp depth)
   const tankGrad = ctx.createLinearGradient(centerX - 122, startY - 86, centerX + 122, startY - 40);
-  tankGrad.addColorStop(0, '#a8a29e');
-  tankGrad.addColorStop(0.18, '#fffbeb');
-  tankGrad.addColorStop(0.5, '#f5f5f4');
-  tankGrad.addColorStop(0.82, '#fffbeb');
-  tankGrad.addColorStop(1, '#a8a29e');
+  tankGrad.addColorStop(0, golden ? '#92600a' : '#a8a29e');
+  tankGrad.addColorStop(0.18, golden ? '#fff3c4' : '#fffbeb');
+  tankGrad.addColorStop(0.5, golden ? '#f6c453' : '#f5f5f4');
+  tankGrad.addColorStop(0.82, golden ? '#fff7d6' : '#fffbeb');
+  tankGrad.addColorStop(1, golden ? '#92600a' : '#a8a29e');
   ctx.fillStyle = tankGrad;
   ctx.strokeStyle = '#1c1917';
   ctx.lineWidth = 2.6;
@@ -2442,7 +2496,7 @@ function drawAsscheeksAndPorcelainSeat(
   ctx.stroke();
 
   // Tank lid overhang lip
-  ctx.fillStyle = '#fffbeb';
+  ctx.fillStyle = golden ? '#f9dc7a' : '#fffbeb';
   ctx.strokeStyle = '#292524';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
@@ -2467,11 +2521,11 @@ function drawAsscheeksAndPorcelainSeat(
 
   // Contoured Toilet Seat Ring (3D beveled porcelain)
   const seatGrad = ctx.createLinearGradient(centerX - 122, startY - 46, centerX + 122, startY + 12);
-  seatGrad.addColorStop(0, '#d6d3d1');
-  seatGrad.addColorStop(0.16, '#fffbeb');
-  seatGrad.addColorStop(0.5, '#fafaf9');
-  seatGrad.addColorStop(0.84, '#fffbeb');
-  seatGrad.addColorStop(1, '#a8a29e');
+  seatGrad.addColorStop(0, golden ? '#e8a91c' : '#d6d3d1');
+  seatGrad.addColorStop(0.16, golden ? '#fff7d6' : '#fffbeb');
+  seatGrad.addColorStop(0.5, golden ? '#f6c453' : '#fafaf9');
+  seatGrad.addColorStop(0.84, golden ? '#fff3c4' : '#fffbeb');
+  seatGrad.addColorStop(1, golden ? '#92600a' : '#a8a29e');
 
   ctx.fillStyle = seatGrad;
   ctx.strokeStyle = '#1c1917';
@@ -5802,6 +5856,62 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.beginPath();
     ctx.arc(buttCX, buttCY + 8 + waveOffset, 28 + waveOffset, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
+  }
+
+  // Nurse Brenda: scrubs at half mast, one latex glove round the cheek
+  if (playerSkinId === 'midwife') {
+    const gloveX = buttCX + 58 + motion.cheekSpreadShift * 0.45 + rightSlapBounce * 0.35;
+    const gloveY = buttCY - 6 + rightSlapBounce * 0.55 + fartFlutter * 2;
+    ctx.save();
+    ctx.fillStyle = '#2563eb';
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(buttCX - 118, buttCY - 118);
+    ctx.quadraticCurveTo(buttCX, buttCY - 78, buttCX + 118, buttCY - 118);
+    ctx.lineTo(buttCX + 104, buttCY - 66);
+    ctx.quadraticCurveTo(buttCX, buttCY - 96, buttCX - 104, buttCY - 66);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(30,58,138,0.55)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(buttCX - 102, buttCY - 62);
+    ctx.quadraticCurveTo(buttCX, buttCY - 92, buttCX + 102, buttCY - 62);
+    ctx.stroke();
+    ctx.strokeStyle = '#bfdbfe';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(buttCX - 104, buttCY - 68);
+    ctx.quadraticCurveTo(buttCX, buttCY - 98, buttCX + 104, buttCY - 68);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(191,219,254,0.7)';
+    ctx.lineWidth = 2;
+    for (const crease of [-56, 44]) {
+      ctx.beginPath();
+      ctx.moveTo(buttCX + crease, buttCY - 92);
+      ctx.quadraticCurveTo(buttCX + crease + 6, buttCY - 80, buttCX + crease + 2, buttCY - 68);
+      ctx.stroke();
+    }
+    const drawGlove = (colour: string, extraWidth: number) => {
+      ctx.strokeStyle = colour;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 7 + extraWidth;
+      ctx.beginPath();
+      ctx.ellipse(gloveX, gloveY, 50, 40, 0.35, Math.PI * 0.15, Math.PI * 1.25);
+      ctx.stroke();
+      ctx.lineWidth = 5 + extraWidth;
+      for (let finger = 0; finger < 4; finger++) {
+        ctx.beginPath();
+        ctx.moveTo(gloveX + 34 + finger * 6, gloveY + 26);
+        ctx.quadraticCurveTo(gloveX + 37 + finger * 6, gloveY + 42, gloveX + 32 + finger * 6, gloveY + 52 - finger * 3);
+        ctx.stroke();
+      }
+    };
+    drawGlove('#075985', 3);
+    drawGlove('#e0f2fe', 0);
+    ctx.restore();
   }
 
   ctx.restore();

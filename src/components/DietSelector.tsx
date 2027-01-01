@@ -48,6 +48,7 @@ interface DietSelectorProps {
   >;
   focusedCourse?: MealCategory;
   onFocusedCourseChange?: (course: MealCategory) => void;
+  ngxActive?: boolean;
 }
 
 interface ScreenThemeConfig {
@@ -141,22 +142,36 @@ function getShortMenuEffect(item: MealComponent): string {
   return [best?.short, worst?.short].filter(Boolean).join(' · ') || 'Balanced';
 }
 
+/** A build dish leans the order its own way a bit harder. */
+const BUILD_LEAN = 0.25;
+
 /** Which way the whole order leans. */
 function computeMealLean(profile: ComposedMealProfile): Array<[string, number]> {
   let power = 0;
   let vent = 0;
   let grip = 0;
-  for (const { effects: e } of [profile.main, profile.drink, profile.side]) {
+  for (const { effects: e, buildArchetype } of [profile.main, profile.drink, profile.side]) {
     power += (e.pushSpeedMult ?? 1) - 1 + ((e.bonusWeightMult ?? 1) - 1);
     vent +=
       (e.fartVentMult ?? 1) - 1 + (1 - (e.tensionRiseMult ?? 1)) + ((e.cooldownMult ?? 1) - 1) * 0.5;
     grip += (e.tensileStrengthMult ?? 1) - 1 - (e.slapRiskMod ?? 0) / 100;
+    if (buildArchetype === 'powerhouse') power += BUILD_LEAN;
+    if (buildArchetype === 'vent') vent += BUILD_LEAN;
+    if (buildArchetype === 'grip') grip += BUILD_LEAN;
   }
   return [
     ['POWER', power],
     ['VENT', vent],
     ['GRIP', grip]
   ];
+}
+
+/** What the whole order adds up to, in two words. */
+function getBuildName(profile: ComposedMealProfile): string {
+  const [[top, first], [, second]] = computeMealLean(profile).sort((a, b) => b[1] - a[1]);
+  if (first < 0.55) return 'BALANCED';
+  if (first - second < 0.12) return 'HYBRID';
+  return top === 'POWER' ? 'POWERHOUSE' : top === 'VENT' ? 'VENT MASTER' : 'GRIP LOCK';
 }
 
 interface BuildBarMetric {
@@ -223,8 +238,13 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   nextOpponent,
   effectiveStats,
   focusedCourse: savedCourse,
-  onFocusedCourseChange
+  onFocusedCourseChange,
+  ngxActive = false
 }) => {
+  const onMenu = (items: MealComponent[]) => items.filter((item) => ngxActive || !item.ngx);
+  const sides = onMenu(MEAL_SIDES);
+  const mains = onMenu(MEAL_MAINS);
+  const drinks = onMenu(MEAL_DRINKS);
   const [localCourse, setLocalCourse] = useState<MealCategory>(savedCourse ?? 'side');
   const focusedCourse = savedCourse ?? localCourse;
   const setFocusedCourse = (course: MealCategory) => {
@@ -300,10 +320,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     items: MealComponent[];
     selectedId: string;
   }> = [
-    { key: 'side', items: MEAL_SIDES, selectedId: mealSelection.sideId },
-    { key: 'main', items: MEAL_MAINS, selectedId: mealSelection.mainId },
-    { key: 'drink', items: MEAL_DRINKS, selectedId: mealSelection.drinkId }
+    { key: 'side', items: sides, selectedId: mealSelection.sideId },
+    { key: 'main', items: mains, selectedId: mealSelection.mainId },
+    { key: 'drink', items: drinks, selectedId: mealSelection.drinkId }
   ];
+
+  const onABuild = [mealProfile.main, mealProfile.drink, mealProfile.side].some((item) => item.buildArchetype);
 
   const handleSelectItem = (item: MealComponent) => {
     clearEatTimers();
@@ -325,13 +347,14 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   const handleRandomizeCombo = () => {
     if (feastState) return;
     const pickDifferent = (items: MealComponent[], currentId: string): MealComponent => {
-      const pool = items.filter((item) => item.id !== currentId);
+      // Builds are all or nothing, so the dice only roll them if you're already on one
+      const pool = items.filter((item) => item.id !== currentId && (onABuild || !item.buildArchetype));
       const list = pool.length > 0 ? pool : items;
       return list[Math.floor(Math.random() * list.length)];
     };
-    const nextSide = pickDifferent(MEAL_SIDES, mealSelection.sideId);
-    const nextMain = pickDifferent(MEAL_MAINS, mealSelection.mainId);
-    const nextDrink = pickDifferent(MEAL_DRINKS, mealSelection.drinkId);
+    const nextSide = pickDifferent(sides, mealSelection.sideId);
+    const nextMain = pickDifferent(mains, mealSelection.mainId);
+    const nextDrink = pickDifferent(drinks, mealSelection.drinkId);
 
     clearEatTimers();
     setFeastState(null);
@@ -391,9 +414,9 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     clearEatTimers();
 
     const crunchy =
-      new Set(['corn_cup', 'chili_crisps', 'oat_seeds']).has(mealProfile.side.id) ||
+      new Set(['corn_cup', 'chili_crisps', 'oat_seeds', 'chilli_crisp', 'grip_gummies']).has(mealProfile.side.id) ||
       mealProfile.main.id === 'rye_braid';
-    const fizzy = new Set(['prune_fizz', 'chili_cooler', 'blue_slushie']).has(
+    const fizzy = new Set(['prune_fizz', 'chili_cooler', 'blue_slushie', 'prune_soda']).has(
       mealProfile.drink.id
     );
 
@@ -487,9 +510,9 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   };
 
   const comboCode = (() => {
-    const sIdx = Math.max(0, MEAL_SIDES.findIndex((i) => i.id === mealSelection.sideId)) + 1;
-    const mIdx = Math.max(0, MEAL_MAINS.findIndex((i) => i.id === mealSelection.mainId)) + 1;
-    const dIdx = Math.max(0, MEAL_DRINKS.findIndex((i) => i.id === mealSelection.drinkId)) + 1;
+    const sIdx = Math.max(0, sides.findIndex((i) => i.id === mealSelection.sideId)) + 1;
+    const mIdx = Math.max(0, mains.findIndex((i) => i.id === mealSelection.mainId)) + 1;
+    const dIdx = Math.max(0, drinks.findIndex((i) => i.id === mealSelection.drinkId)) + 1;
     return `#A${sIdx}-B${mIdx}-C${dIdx}`;
   })();
 
@@ -679,6 +702,29 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                 <div className="text-[10px] leading-snug text-[#5c4a40] line-clamp-2">
                   {selectedItem.specialTrait}
                 </div>
+                {selectedItem.ngx && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {selectedItem.buildArchetype ? (
+                      <span className="build-chip px-1.5 py-0.5 rounded text-[9px] font-mono font-black">
+                        ◆ BUILD {selectedItem.buildArchetype.toUpperCase()}
+                      </span>
+                    ) : (
+                      <span className="ngx-food-chip px-1.5 py-0.5 rounded bg-[#c0392b] text-[#fffaf0] text-[9px] font-mono font-black">
+                        ◆ NGX
+                      </span>
+                    )}
+                    {listMenuEffects(selectedItem).map((effect) => (
+                      <span
+                        key={effect.short}
+                        className={`px-1.5 py-0.5 rounded border bg-[#fffaf0] text-[9px] font-mono font-bold tabular-nums ${
+                          effect.good ? 'border-[#256f49] text-[#1d5c3a]' : 'border-[#c0392b] text-[#a93226]'
+                        }`}
+                      >
+                        {effect.short}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <button
@@ -702,9 +748,19 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
               const isSelected = idx === activeIndex;
               const isDrink = item.category === 'drink';
               const tone = isDrink ? getDrinkToneMeta(item.id) : null;
+              const startsBuilds = Boolean(item.buildArchetype) && !cat.items[idx - 1]?.buildArchetype;
               return (
+                <React.Fragment key={item.id}>
+                {startsBuilds && (
+                  <div className="flex items-center gap-2 px-1 pt-1" aria-hidden="true">
+                    <span className="h-[2px] flex-1 bg-[#c9973f]" />
+                    <span className="text-[9px] font-mono font-black tracking-widest text-[#6e1f14]">
+                      ◆ BUILD — RISK / REWARD
+                    </span>
+                    <span className="h-[2px] flex-1 bg-[#c9973f]" />
+                  </div>
+                )}
                 <button
-                  key={item.id}
                   type="button"
                   disabled={Boolean(feastState)}
                   aria-pressed={isSelected}
@@ -712,7 +768,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                     e.stopPropagation();
                     jumpToMenuIndex(courseKey, idx);
                   }}
-                  className={`menu-row w-full min-h-[44px] px-2.5 py-1.5 rounded-[10px] border-2 text-left flex items-center justify-between gap-2 transition-[transform,background-color,border-color] duration-150 [content-visibility:auto] [contain-intrinsic-size:auto_44px] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] disabled:opacity-60 ${
+                  className={`menu-row w-full min-h-[44px] px-2.5 py-1.5 rounded-[10px] border-2 text-left flex items-center justify-between gap-2 transition-[transform,background-color,border-color] duration-150 [content-visibility:auto] [contain-intrinsic-size:auto_44px] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] disabled:opacity-60 ${item.buildArchetype ? 'build-food-row ' : ''}${
                     isSelected
                       ? 'bg-[#fffaf0] border-[#c9973f] text-[#2b211c] -translate-y-px shadow-[inset_6px_0_0_#c0392b,inset_0_0_0_1px_#c0392b,0_4px_0_rgba(74,46,32,0.22)]'
                       : 'bg-[#fffaf0]/70 hover:bg-[#fffaf0] border-[#d8c39a] text-[#2b211c] shadow-[0_2px_0_rgba(74,46,32,0.14)]'
@@ -739,6 +795,16 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                         <span className="text-xs font-display font-bold leading-tight truncate text-[#2b211c]">
                           {item.shortName}
                         </span>
+                        {item.buildArchetype && (
+                          <span className="build-chip px-1 py-px rounded text-[8px] font-mono font-black shrink-0">
+                            ◆ BUILD
+                          </span>
+                        )}
+                        {item.ngx && !item.buildArchetype && (
+                          <span className="ngx-food-chip px-1 py-px rounded bg-[#c0392b] text-[#fffaf0] text-[8px] font-mono font-black shrink-0">
+                            ◆ NGX
+                          </span>
+                        )}
                       </div>
                       <div className="text-[10px] font-mono text-[#5c4a40] truncate leading-tight mt-0.5">
                         {getShortMenuEffect(item)}
@@ -754,6 +820,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                     {getPrimaryMenuReadout(item)}
                   </span>
                 </button>
+                </React.Fragment>
               );
             })}
           </div>
@@ -883,6 +950,11 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
               <h3 className="text-base name-treatment leading-tight truncate">
                 {mealProfile.rpgArchetype}
               </h3>
+              {ngxActive && (
+                <div className="build-chip inline-flex max-w-full truncate mt-1 rounded-md px-2 py-0.5 text-[10px] font-mono font-black tracking-wider">
+                  BUILD: {getBuildName(mealProfile)}
+                </div>
+              )}
               <div className="mt-1.5 space-y-1 w-52 max-w-full">
                 {mealLean.map(([label, lean]) => (
                   <div

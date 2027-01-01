@@ -38,6 +38,7 @@ class SoundEngine {
   private ambienceTimer: number | null = null;
   private lastFlushAmbienceAt: number = 0;
   private lastEventKind: string = '';
+  private lastGloveSnapAt: number = 0;
 
   // Character-specific ambient world loop & musical fart state
   private ambienceCharacter: PlayerSkinId | null = null;
@@ -2138,6 +2139,50 @@ class SoundEngine {
       drop.start(t);
       drop.stop(t + 0.06);
     });
+  }
+
+  /** Latex glove: a quick stretch, then the snap. */
+  playGloveSnap() {
+    const nowMs = Date.now();
+    if (nowMs - this.lastGloveSnapAt < 1000) return;
+    this.lastGloveSnapAt = nowMs;
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const stretch = ctx.createOscillator();
+    const stretchFilter = ctx.createBiquadFilter();
+    const stretchGain = ctx.createGain();
+    stretch.type = 'sawtooth';
+    stretch.frequency.setValueAtTime(900, now + 0.03);
+    stretch.frequency.exponentialRampToValueAtTime(2400, now + 0.19);
+    stretchFilter.type = 'bandpass';
+    stretchFilter.frequency.setValueAtTime(1800, now);
+    stretchFilter.Q.value = 6;
+    stretchGain.gain.setValueAtTime(0.0001, now + 0.03);
+    stretchGain.gain.exponentialRampToValueAtTime(0.06, now + 0.16);
+    stretchGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+    stretch.connect(stretchFilter);
+    stretchFilter.connect(stretchGain);
+    stretchGain.connect(ctx.destination);
+    stretch.start(now + 0.03);
+    stretch.stop(now + 0.23);
+
+    const length = Math.floor(ctx.sampleRate * 0.05);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 2;
+    const snap = ctx.createBufferSource();
+    snap.buffer = buffer;
+    const snapFilter = ctx.createBiquadFilter();
+    snapFilter.type = 'highpass';
+    snapFilter.frequency.value = 1200;
+    const snapGain = ctx.createGain();
+    snapGain.gain.value = 0.5;
+    snap.connect(snapFilter);
+    snapFilter.connect(snapGain);
+    snapGain.connect(ctx.destination);
+    snap.start(now);
   }
 
   // Visceral skin-slap transient driven by Adaptable Ass Engine acoustic profile + outcome cue

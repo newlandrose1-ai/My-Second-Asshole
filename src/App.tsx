@@ -37,7 +37,16 @@ import {
 } from './utils/gameData';
 import { sounds, triggerHaptic } from './utils/audio';
 import { getAssProfile, composeEffectiveGameplayStats } from './utils/assEngine';
-import { evaluateChampionBoutWithJudges } from './utils/judgesScoring';
+import { evaluateChampionBoutWithJudges, rollGuestJudges } from './utils/judgesScoring';
+import {
+  forgetStashedPicks,
+  hasNgxPicks,
+  loadNgxOn,
+  loadNgxOwned,
+  restoreNgxPicks,
+  saveNgxOn,
+  stashNgxPicks
+} from './utils/ngx';
 import {
   clearRecords,
   loadAchievements,
@@ -62,6 +71,7 @@ import {
   BoutExit,
   DietReturn,
   eatBackTarget,
+  openStops,
   safeHistoryTarget,
   settleBout,
   STEP_LABELS,
@@ -114,6 +124,9 @@ const HowToPlayModal = lazyScreen(loadHowToPlayModal, (m) => m.HowToPlayModal);
 const HallOfFameModal = lazyScreen(loadHallOfFameModal, (m) => m.HallOfFameModal);
 const SpecimenInspectModal = lazyScreen(loadSpecimenInspectModal, (m) => m.SpecimenInspectModal);
 
+/** Gold bowls pay 10% more. */
+const GOLDEN_BOWL_MULT = 1.1;
+
 const generatePrecisionTarget = () => Number((16 + Math.random() * 20).toFixed(1));
 
 const getPrecisionAccuracyBonus = (errCm: number): number => {
@@ -141,17 +154,27 @@ export default function App() {
   const [showHallOfFame, setShowHallOfFame] = useState<boolean>(false);
   const [showInspectModal, setShowInspectModal] = useState<boolean>(false);
 
+  // NGX only counts when the player owns it AND has it switched on
+  const [ngxOwned] = useState<boolean>(loadNgxOwned);
+  const [ngxOn, setNgxOn] = useState<boolean>(loadNgxOn);
+  const ngxActive = ngxOwned && ngxOn;
+
   // Player Profile IS their Character Skin + 3-part Meal (Main + Drink + Side)
-  const [playerSkinId, setPlayerSkinId] = useState<PlayerSkinId>(() => loadSavedPlayerSkin());
+  const [savedLoadout] = useState(() => {
+    const saved = { skinId: loadSavedPlayerSkin(), meal: loadSavedMealSelection() };
+    return (ngxActive ? null : stashNgxPicks(saved)) ?? saved;
+  });
+  const [playerSkinId, setPlayerSkinId] = useState<PlayerSkinId>(savedLoadout.skinId);
   const activePlayerSkin = useMemo(() => getPlayerSkin(playerSkinId), [playerSkinId]);
 
   const handleSelectPlayerSkin = useCallback((nextSkinId: PlayerSkinId) => {
+    forgetStashedPicks();
     sounds.playClick();
     setPlayerSkinId(nextSkinId);
     savePlayerSkin(nextSkinId);
   }, []);
 
-  const [mealSelection, setMealSelection] = useState<MealSelection>(() => loadSavedMealSelection());
+  const [mealSelection, setMealSelection] = useState<MealSelection>(savedLoadout.meal);
   const selectedDiet: ComposedMealProfile = useMemo(
     () => composeMealProfile(mealSelection),
     [mealSelection]
@@ -179,6 +202,7 @@ export default function App() {
   }, []);
 
   const handleUpdateMealSelection = useCallback((next: MealSelection) => {
+    forgetStashedPicks();
     sounds.playClick();
     setMealSelection(next);
     saveMealSelection(next);
@@ -301,10 +325,7 @@ export default function App() {
   const [bestRecords, setBestRecords] = useState<SnipRecord[]>(loadRecords);
   const [tournamentsWon, setTournamentsWon] = useState<number>(loadTrophies);
 
-  const availableLadderNodeIds =
-    defeatedLadderNodeIds.length === 0
-      ? TOURNAMENT_LADDER_NODES.filter((n) => n.tier === 0).map((n) => n.id)
-      : TOURNAMENT_LADDER_NODES.find((n) => n.id === defeatedLadderNodeIds[defeatedLadderNodeIds.length - 1])?.nextIds ?? [];
+  const availableLadderNodeIds = openStops(defeatedLadderNodeIds, ngxActive);
 
   const activeLadderNode =
     TOURNAMENT_LADDER_NODES.find((n) => n.id === selectedLadderNodeId && availableLadderNodeIds.includes(n.id)) ||
@@ -316,7 +337,13 @@ export default function App() {
 
   // Everything beaten and nowhere left to go: the next step is a new climb
   const climbComplete = availableLadderNodeIds.length === 0 && defeatedLadderNodeIds.length > 0;
-  const mapNotice = climbComplete ? 'Climb complete — start a new climb from Who.' : null;
+  const pickedNode = TOURNAMENT_LADDER_NODES.find((n) => n.id === selectedLadderNodeId);
+  const [flashNotice, setFlashNotice] = useState<string | null>(null);
+  const mapNotice = climbComplete
+    ? 'Climb complete — start a new climb from Who.'
+    : pickedNode?.ngxOnly && !ngxActive
+    ? `◆ NGX is off — ${pickedNode.shortStopLabel} is locked, so you are routed to ${activeLadderNode.shortStopLabel}. Turn NGX on at the Door for the golden stop.`
+    : null;
   const startsFresh = newClimb || climbComplete;
 
   // Fetch the next screen's code while the player is reading this one
@@ -370,10 +397,15 @@ export default function App() {
 
   // The stop a bout started on stays put until that bout is over
   const boutNodeRef = useRef<LadderNode | null>(null);
+  const boutNgxRef = useRef<boolean>(false);
   const inBout =
     gameState === 'PLAYING' ||
     (dietReturn === 'match' && (gameState === 'SELECT_DIET' || gameState === 'CHARACTER_SELECT'));
   const boutNode = inBout && boutNodeRef.current ? boutNodeRef.current : activeLadderNode;
+
+  const boutNgx = inBout && boutNodeRef.current ? boutNgxRef.current : ngxActive;
+  const goldenStop = gameMode === 'TOURNAMENT' && Boolean(boutNode.goldenToilet);
+  const goldenMult = goldenStop ? GOLDEN_BOWL_MULT : 1;
 
   const activeOpponent = ALL_COMPETITORS[boutNode.competitorId];
 
@@ -387,6 +419,48 @@ export default function App() {
     saveSoundEnabled(soundEnabled);
   }, [soundEnabled]);
   const handleToggleSound = useCallback(() => setSoundEnabled((prev) => !prev), []);
+
+  // Nurse Brenda and the NGX meals leave with the switch and come back with it
+  const loadoutRef = useRef({ skinId: playerSkinId, meal: mealSelection });
+  loadoutRef.current = { skinId: playerSkinId, meal: mealSelection };
+  const syncLoadoutToNgx = useCallback((active: boolean) => {
+    const next = active ? restoreNgxPicks() : stashNgxPicks(loadoutRef.current);
+    if (!next) return;
+    setPlayerSkinId(next.skinId);
+    setMealSelection(next.meal);
+  }, []);
+  useEffect(() => {
+    if (!inBout) syncLoadoutToNgx(ngxActive);
+  }, [ngxActive, inBout, syncLoadoutToNgx]);
+
+  // Standing on a golden stop when NGX goes off: step back to the nearest open one
+  useEffect(() => {
+    if (ngxActive || inBout) return;
+    const isGolden = (id: string | null) => TOURNAMENT_LADDER_NODES.some((n) => n.id === id && n.ngxOnly);
+    if (!isGolden(selectedLadderNodeId)) return;
+    setScoutedNodeId(activeLadderNodeRef.current.id);
+    setSelectedLadderNodeId(activeLadderNodeRef.current.id);
+    setFlashNotice('NGX OFF — golden stops locked');
+  }, [ngxActive, inBout, selectedLadderNodeId]);
+  useEffect(() => {
+    if (!flashNotice) return;
+    const timerId = window.setTimeout(() => setFlashNotice(null), 4000);
+    return () => window.clearTimeout(timerId);
+  }, [flashNotice]);
+
+  const handleToggleNgx = useCallback(() => {
+    if (inBout) return;
+    if (
+      ngxOn &&
+      hasNgxPicks(loadoutRef.current) &&
+      !window.confirm('NGX off — Nurse Brenda and NGX meal go back to defaults?')
+    ) {
+      return;
+    }
+    saveNgxOn(!ngxOn);
+    setNgxOn(!ngxOn);
+    sounds.playClick();
+  }, [inBout, ngxOn]);
 
   // Unlock background ambience seamlessly on the first user interaction
   useEffect(() => {
@@ -419,6 +493,14 @@ export default function App() {
     const timerId = window.setTimeout(() => setCountdown((n) => Math.max(0, n - 1)), 650);
     return () => window.clearTimeout(timerId);
   }, [countdown]);
+
+  // Brenda snaps her glove on the word go
+  const lastCountdownRef = useRef<number>(0);
+  useEffect(() => {
+    const wasLastBeat = lastCountdownRef.current === 1 && countdown === 0;
+    lastCountdownRef.current = countdown;
+    if (wasLastBeat && gameState === 'PLAYING' && playerSkinId === 'midwife') sounds.playGloveSnap();
+  }, [countdown, gameState, playerSkinId]);
 
   // Initialize 1v1 challenger opponent for the chosen ladder node
   const setupLadderOpponent = useCallback((node: LadderNode) => {
@@ -487,11 +569,14 @@ export default function App() {
   const handleConfirmDiet = useCallback((overrideNode?: LadderNode | unknown) => {
     cancelBoutTimers();
     sounds.playClick();
-    const targetNode: LadderNode =
+    const requestedNode: LadderNode =
       overrideNode && typeof overrideNode === 'object' && 'competitorId' in overrideNode
         ? (overrideNode as LadderNode)
         : activeLadderNode;
+    const targetNode = requestedNode.ngxOnly && !ngxActive ? activeLadderNode : requestedNode;
 
+    syncLoadoutToNgx(ngxActive);
+    boutNgxRef.current = ngxActive;
     boutNodeRef.current = targetNode;
     if (targetNode.id !== selectedLadderNodeId) {
       setSelectedLadderNodeId(targetNode.id);
@@ -540,7 +625,15 @@ export default function App() {
     setNewClimb(false);
     setCountdown(3);
     setGameState('PLAYING');
-  }, [activeLadderNode, selectedLadderNodeId, gameMode, setupLadderOpponent, cancelBoutTimers]);
+  }, [
+    activeLadderNode,
+    selectedLadderNodeId,
+    gameMode,
+    setupLadderOpponent,
+    ngxActive,
+    syncLoadoutToNgx,
+    cancelBoutTimers
+  ]);
 
   const handleCycleInspectZoom = useCallback(() => {
     sounds.playClick();
@@ -590,7 +683,8 @@ export default function App() {
         resolvedRec,
         opp,
         node.waterDepthCm,
-        node.tier
+        node.tier,
+        { guestCount: boutNgxRef.current ? rollGuestJudges() : 0, goldenBowl: Boolean(node.goldenToilet) }
       );
       setPendingJudgeBout({
         evaluation,
@@ -648,7 +742,8 @@ export default function App() {
         goldenAscended: record?.goldenAscended,
         opponentName: evaluation.opponentName,
         opponentLengthCm: evaluation.opponentLengthCm,
-        judgeScore: evaluation.totalScore
+        judgeScore: evaluation.totalScore,
+        judgeMax: evaluation.maxTotal
       });
     }
 
@@ -790,7 +885,7 @@ export default function App() {
               )
             : Math.max(
                 10,
-                Math.round((lengthCm * 14 + weightGrams * 0.5) * 0.8 * effectiveStats.scoreMult)
+                Math.round((lengthCm * 14 + weightGrams * 0.5) * 0.8 * effectiveStats.scoreMult * goldenMult)
               );
 
           const goldenAscended = totalPoints >= goldenScoreThreshold;
@@ -867,6 +962,7 @@ export default function App() {
       activeAssProfile,
       effectiveStats,
       goldenScoreThreshold,
+      goldenMult,
       saveAchievements,
       afterBeat
     ]
@@ -897,7 +993,7 @@ export default function App() {
       const currentTierMeta = QUALITY_TIERS[qualityTier];
       const qualityMultiplier = currentTierMeta.multiplier;
       const qualityBonus = Math.round(rawBase * (qualityMultiplier - 1));
-      const totalPoints = Math.round(rawBase * qualityMultiplier * effectiveStats.scoreMult);
+      const totalPoints = Math.round(rawBase * qualityMultiplier * effectiveStats.scoreMult * goldenMult);
       const goldenAscended = totalPoints >= goldenScoreThreshold;
 
       const newlyUnlocked: string[] = [];
@@ -984,7 +1080,7 @@ export default function App() {
     afterBeat(() => {
       sounds.playPlop(0.5, playerSkinId);
       const snappedLen = Number((lengthCm * 0.35).toFixed(1));
-      const penaltyScore = Math.max(0, Math.round(lengthCm * 4));
+      const penaltyScore = Math.max(0, Math.round(lengthCm * 4 * goldenMult));
       const penalizedQualityScore = Math.max(10, Math.round(qualityScore * 0.35));
       const isPrecision = gameMode === 'PRECISION_SNIP';
       const record: SnipRecord = {
@@ -1027,7 +1123,7 @@ export default function App() {
         setAwaitingFlush(true);
       }, 800);
     }, 400);
-  }, [gameMode, precisionTargetCm, lengthCm, weightGrams, qualityScore, emotionsHistory, selectedDiet, smackCount, playerSkinId, afterBeat]);
+  }, [gameMode, precisionTargetCm, lengthCm, weightGrams, qualityScore, emotionsHistory, selectedDiet, smackCount, playerSkinId, afterBeat, goldenMult]);
 
   // Save record to local storage
   const saveRecord = (rec: SnipRecord) => {
@@ -1478,7 +1574,7 @@ export default function App() {
   const inspectedScore = inspectedRecord
     ? inspectedRecord.totalPoints
     : isSnapped
-    ? Math.max(0, Math.round(lengthCm * 4))
+    ? Math.max(0, Math.round(lengthCm * 4 * goldenMult))
     : liveProjectedScore;
 
   // Judge Verdict calculated before flushing so player inspects the specimen & result first
@@ -1502,7 +1598,7 @@ export default function App() {
     } else {
       judgeGrade = '?';
       judgeHeadline = 'Specimen Ready · Present to Judges';
-      judgeSubtext = `vs ${opp?.name || 'Rival'} · 3 Olympic judges score after flush`;
+      judgeSubtext = `vs ${opp?.name || 'Rival'} · ${boutNgx ? '3 judges + alien guests' : '3 Olympic judges'} score after flush`;
     }
   } else {
     const errCm = inspectedRecord?.precisionErrorCm ?? Math.abs(inspectedLengthCm - precisionTargetCm);
@@ -1599,15 +1695,24 @@ export default function App() {
           returning={hasPlayed && !startsFresh}
           currentFighterName={activePlayerSkin.name}
           currentFighterCardSrc={ROSTER_CARD_ART[activePlayerSkin.id]}
-          climbProgress={defeatedLadderNodeIds.length / TOURNAMENT_LADDER_NODES.length}
+          climbProgress={
+            defeatedLadderNodeIds.length / TOURNAMENT_LADDER_NODES.filter((n) => ngxActive || !n.ngxOnly).length
+          }
+          ngxOwned={ngxOwned}
+          ngxOn={ngxOn}
+          onToggleNgx={handleToggleNgx}
         />
       )}
 
-      <MallRestroomBackdrop dimmed={!isLanding && gameState !== 'CHARACTER_SELECT'} />
+      <MallRestroomBackdrop dimmed={!isLanding && gameState !== 'CHARACTER_SELECT'} golden={gameState === 'PLAYING' && goldenStop} />
 
       {/* Top Bar */}
       {!isLanding && gameState !== 'PLAYING' && gameState !== 'TOURNAMENT_WIN' && (
         <TopNavBar
+          ngxOwned={ngxOwned}
+          ngxOn={ngxOn}
+          onToggleNgx={handleToggleNgx}
+          ngxLocked={inBout}
           gameState={gameState}
           onGoHome={goHome}
           onOpenHelp={() => setShowHelp(true)}
@@ -1634,6 +1739,8 @@ export default function App() {
             )}
             <LazyScreen fallback={<ScreenLoading />}>
               <CharacterSelectList
+                ngxOwned={ngxOwned}
+                ngxActive={ngxActive}
                 playerSkinId={playerSkinId}
                 onSelectPlayerSkin={handleSelectPlayerSkin}
                 mealProfile={selectedDiet}
@@ -1659,6 +1766,8 @@ export default function App() {
         {gameState === 'TOURNAMENT_LADDER' && (
           <LazyScreen fallback={<ScreenLoading />}>
             <TournamentLadder
+              ngxOwned={ngxOwned}
+              ngxActive={ngxActive}
               mealProfile={selectedDiet}
               playerSkinId={playerSkinId}
               defeatedNodeIds={defeatedLadderNodeIds}
@@ -1670,7 +1779,7 @@ export default function App() {
               tournamentsWon={tournamentsWon}
               scoutedNodeId={scoutedNodeId}
               onScoutNode={setScoutedNodeId}
-              notice={mapNotice}
+              notice={flashNotice ?? mapNotice}
               onChangeWho={() => {
                 sounds.playPlonkTransition(0.68);
                 setDietReturn('ladder');
@@ -1705,6 +1814,7 @@ export default function App() {
         {gameState === 'SELECT_DIET' && (
           <LazyScreen fallback={<ScreenLoading />}>
             <DietSelector
+              ngxActive={ngxActive}
               gameMode={gameMode}
               onChangeMode={(mode) => {
                 setGameMode(mode);
@@ -1874,7 +1984,7 @@ export default function App() {
                   <span className="font-black text-[#a84234] inline-flex items-center gap-1">
                     <span>
                       {isSnapped
-                        ? Math.max(0, Math.round(lengthCm * 4)).toLocaleString()
+                        ? Math.max(0, Math.round(lengthCm * 4 * goldenMult)).toLocaleString()
                         : liveProjectedScore.toLocaleString()}{' '}
                       pts
                     </span>
@@ -1914,6 +2024,7 @@ export default function App() {
                       qualityScore={qualityScore}
                       qualityTier={qualityTier}
                       isGoldenAscended={isGoldenAscendedLive}
+                      goldenToilet={goldenStop}
                       dietId={selectedDiet.id}
                       mealMainId={selectedDiet.main.id}
                       mealDrinkId={selectedDiet.drink.id}
@@ -1950,6 +2061,12 @@ export default function App() {
                       >
                         {countdown}
                       </div>
+                    </div>
+                  )}
+
+                  {goldenStop && (
+                    <div className="golden-banner absolute top-2.5 left-2.5 z-20 px-2.5 py-1 rounded-lg border-2 border-[#a88227] text-[10px] font-mono font-black tracking-wide text-[#5c4206] pointer-events-none">
+                      ◆ GOLDEN BOWL +10%
                     </div>
                   )}
 
@@ -2229,6 +2346,7 @@ export default function App() {
         <LazyScreen fallback={<ModalLoading />} resetKey={pendingJudgeBout}>
           <JudgesScorecardModal
             evaluation={pendingJudgeBout?.evaluation ?? null}
+            boutPoints={pendingJudgeBout?.record?.totalPoints ?? 0}
             isFinalBoss={Boolean(
               pendingJudgeBout?.node.isBoss ||
                 (pendingJudgeBout && pendingJudgeBout.node.nextIds.length === 0)

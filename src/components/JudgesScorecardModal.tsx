@@ -16,6 +16,8 @@ interface JudgesScorecardModalProps {
   onChangeLoadout?: () => void;
   fighterName?: string;
   fighterCardSrc?: string;
+  /** What the bout scored. The gold bowl line works its share out from this. */
+  boutPoints?: number;
 }
 
 type JudgeMood = 'waiting' | 'high' | 'mid' | 'low';
@@ -24,14 +26,15 @@ const JudgePortraitSvg: React.FC<{
   judgeId: JudgeId;
   mood: JudgeMood;
   reacting: boolean;
-}> = ({ judgeId, mood, reacting }) => {
+  compact?: boolean;
+}> = ({ judgeId, mood, reacting, compact = false }) => {
   const isImpressed = mood === 'high';
   const isWincing = mood === 'low';
 
   return (
     <svg
       viewBox="0 0 96 86"
-      className={`w-16 h-14 sm:w-20 sm:h-[72px] mx-auto block select-none ${
+      className={`${compact ? 'w-10 h-9' : 'w-16 h-14'} sm:w-20 sm:h-[72px] mx-auto block select-none ${
         reacting ? 'animate-judge-react' : ''
       }`}
       aria-hidden="true"
@@ -216,6 +219,65 @@ const JudgePortraitSvg: React.FC<{
   );
 };
 
+const ALIEN_LOOKS = [
+  { skin: '#8bc462', robe: '#4d7c0f', eyes: [40, 56], antennae: 'M40 18c-3-7-8-9-12-10M56 18c3-7 8-9 12-10', maskTilt: -7 },
+  { skin: '#7dd3a8', robe: '#0f766e', eyes: [38, 48, 58], antennae: 'M48 16V5', maskTilt: 5 },
+  { skin: '#b8a2e8', robe: '#6d28d9', eyes: [48], antennae: 'M38 19c-5-5-11-5-15-3M58 19c5-5 11-5 15-3', maskTilt: -12 }
+];
+
+/** NGX guests: three aliens, each in a human face that doesn't quite fit. */
+const AlienPortraitSvg: React.FC<{
+  variant: number;
+  mood: JudgeMood;
+  reacting: boolean;
+  compact?: boolean;
+}> = ({ variant, mood, reacting, compact = false }) => {
+  const look = ALIEN_LOOKS[variant % ALIEN_LOOKS.length];
+  const oneAntenna = variant % ALIEN_LOOKS.length === 1;
+  return (
+    <svg
+      viewBox="0 0 96 86"
+      className={`alien-portrait-glow ${compact ? 'w-10 h-9' : 'w-16 h-14'} sm:w-20 sm:h-[72px] mx-auto block select-none ${
+        reacting ? 'animate-judge-react' : ''
+      }`}
+      aria-hidden="true"
+    >
+      <circle cx="48" cy="44" r="38" fill="#1c2b1a" stroke="#a3e635" strokeWidth="2" />
+      <path d="M18 82c3-14 14-21 30-21s27 7 30 21H18z" fill={look.robe} stroke="#2b211c" strokeWidth="2.4" />
+      <path d={look.antennae} stroke={look.skin} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      <circle cx={oneAntenna ? 48 : 28} cy={oneAntenna ? 5 : 8} r="3" fill="#a3e635" />
+      {!oneAntenna && <circle cx="68" cy="8" r="3" fill="#a3e635" />}
+      <ellipse cx="48" cy="38" rx="17" ry="19" fill={look.skin} stroke="#2b211c" strokeWidth="2.4" />
+      {/* The human mask */}
+      <g transform={`rotate(${look.maskTilt} 48 40)`}>
+        <rect x="36" y="27" width="24" height="19" rx="5" fill="#f7d5b9" fillOpacity="0.92" stroke="#5c4230" strokeWidth="1.6" />
+        {look.eyes.map((x) => (
+          <circle key={x} cx={x} cy="35" r="2.6" fill="#1c1917" />
+        ))}
+        <path
+          d={mood === 'high' ? 'M41 42c4 3 10 3 14 0' : mood === 'low' ? 'M41 44c4-3 10-3 14 0' : 'M42 43h12'}
+          stroke="#b91c1c"
+          strokeWidth="1.8"
+          fill="none"
+          strokeLinecap="round"
+        />
+      </g>
+      <circle cx="36" cy="52" r="2" fill={look.robe} opacity="0.6" />
+      <circle cx="60" cy="54" r="2.6" fill={look.robe} opacity="0.6" />
+    </svg>
+  );
+};
+
+/** How the bench sits: three across, or folded into two rows on a phone when guests turn up. */
+const benchGrid = (count: number) =>
+  count <= 3
+    ? 'grid-cols-3'
+    : count === 4
+    ? 'grid-cols-2 sm:grid-cols-4'
+    : count === 5
+    ? 'grid-cols-6'
+    : 'grid-cols-3 sm:grid-cols-6';
+
 /** Score medals: gold for a 10, butter for 8 and up, cream for the rest. */
 const medalStyle = (score: number): React.CSSProperties => ({
   background:
@@ -238,7 +300,8 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
   onReturnToMapOnLoss,
   onChangeLoadout,
   fighterName,
-  fighterCardSrc
+  fighterCardSrc,
+  boutPoints = 0
 }) => {
   // Stage progression:
   // 0: Judges reacting briefly
@@ -298,7 +361,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
           triggerHaptic([24]);
         }, at)
       );
-      at += 500;
+      at += judge.isGuest ? 350 : 500;
     });
 
     timers.push(
@@ -319,7 +382,10 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
 
   if (!evaluation) return null;
 
-  const { judges, totalScore, maxTotal, winThreshold, won, isPerfect } = evaluation;
+  const { judges, totalScore, maxTotal, winThreshold, won, isPerfect, goldenBowl } = evaluation;
+  const hasGuests = judges.some((judge) => judge.isGuest);
+  // Any guests at all: everything tightens up so the verdict still fits a phone
+  const compact = judges.length > 3;
   const totalRevealed = revealStage >= judges.length + 1;
   const verdictRevealed = revealStage >= judges.length + 2;
 
@@ -377,14 +443,21 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
         tabIndex={-1}
         onClick={skipReveal}
         title={verdictRevealed ? undefined : 'Tap to skip reveal'}
-        className="card-frame msa-trophy-frame max-w-xl w-full p-6 sm:p-7 space-y-4 my-auto text-[#2b211c] animate-panel-pop outline-none"
+        className={`card-frame msa-trophy-frame max-w-xl w-full ${
+          compact ? 'p-5 space-y-2.5' : 'p-6 space-y-4'
+        } sm:p-7 sm:space-y-4 my-auto text-[#2b211c] animate-panel-pop outline-none`}
       >
         {/* 1. Olympic Official Bench Header */}
-        <div className="text-center space-y-1 border-b-2 border-[#c9973f] pb-2.5">
-          <div className="flex items-center justify-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[#8f3828]">
+        <div className={`text-center space-y-1 border-b-2 border-[#c9973f] ${compact ? 'pb-1.5' : 'pb-2.5'}`}>
+          <div
+            className={`${compact ? 'hidden sm:flex' : 'flex'} items-center justify-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[#8f3828]`}
+          >
             <span aria-hidden="true" className="text-[#c9973f]">◆</span>
             <span>{isFinalBoss ? 'Royal Throne Championship Panel' : 'Sanctioned Judges’ Bench'}</span>
             <span aria-hidden="true" className="text-[#c9973f]">◆</span>
+            {(hasGuests || goldenBowl) && (
+              <span className="gold-seal rounded-full px-2 py-0.5 text-[10px] font-black tracking-wider">◆ NGX</span>
+            )}
           </div>
           {fighterCardSrc && (
             <div className="flex flex-col items-center gap-1 pb-1">
@@ -401,7 +474,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
               {fighterName && <div className="name-treatment text-sm max-w-full truncate">{fighterName}</div>}
             </div>
           )}
-          <h2 className="text-2xl sm:text-3xl name-treatment leading-tight">
+          <h2 className={`${compact ? 'text-lg' : 'text-2xl'} sm:text-3xl name-treatment leading-tight`}>
             {revealStage === 0
               ? 'Judges Reviewing Specimen...'
               : !totalRevealed
@@ -419,10 +492,15 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
             vs {evaluation.opponentName} ({evaluation.opponentLengthCm.toFixed(1)} cm
             {evaluation.opponentStatus === 'snapped' ? ' snapped' : ''})
           </p>
+          {hasGuests && (
+            <p className="inline-flex items-center rounded-full bg-[#16240f] border border-[#84cc16] px-3 py-1 text-[10px] font-mono font-black tracking-wider text-[#d9f99d] shadow-[0_0_14px_rgba(163,230,53,0.35)]">
+              ◆ ALIEN GUEST JUDGES SEATED
+            </p>
+          )}
         </div>
 
         {/* 2. Three Distinct Judges & Sequential Lifting Scorecards */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3 items-stretch">
+        <div className={`grid ${compact ? 'gap-1.5' : 'gap-2'} sm:gap-3 items-stretch ${benchGrid(judges.length)}`}>
           {judges.map((judge, idx) => {
             const cardLifted = revealStage >= idx + 1;
             const mood: JudgeMood = !cardLifted
@@ -436,45 +514,83 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
             return (
               <div
                 key={judge.judgeId}
-                className="rounded-2xl bg-[#fffaf0] border-2 border-[#c9973f] p-2 sm:p-3 flex flex-col justify-between items-center text-center gap-2 shadow-xs min-w-0"
+                className={`rounded-2xl bg-[#fffaf0] border-2 border-[#c9973f] ${
+                  compact ? 'p-1.5 gap-1' : 'p-2 gap-2'
+                } sm:p-3 sm:gap-2 flex flex-col justify-between items-center text-center shadow-xs min-w-0 ${
+                  judges.length === 5 ? `col-span-2 ${idx === 3 ? 'col-start-2' : ''}` : ''
+                } ${judge.isGuest ? 'alien-guest-card' : ''}`}
               >
                 {/* Judge Identity + Live Reaction */}
                 <div className="w-full space-y-1">
-                  <JudgePortraitSvg
-                    judgeId={judge.judgeId}
-                    mood={mood}
-                    reacting={revealStage === 0}
-                  />
-                  <div className="text-xs sm:text-sm font-display font-bold text-[#2b211c] leading-tight truncate">
+                  {judge.isGuest ? (
+                    <AlienPortraitSvg
+                      variant={judge.alienVariant ?? 0}
+                      mood={mood}
+                      reacting={revealStage === 0}
+                      compact={compact}
+                    />
+                  ) : (
+                    <JudgePortraitSvg
+                      judgeId={judge.judgeId}
+                      mood={mood}
+                      reacting={revealStage === 0}
+                      compact={compact}
+                    />
+                  )}
+                  <div
+                    className={`${compact ? 'text-[11px]' : 'text-xs'} sm:text-sm font-display font-bold text-[#2b211c] leading-tight truncate ${
+                      judge.isGuest ? 'alien-glyphs' : ''
+                    }`}
+                  >
                     {judge.name}
                   </div>
-                  <div className="text-[10px] font-mono font-bold text-[#6e5849] uppercase tracking-tight truncate">
+                  <div
+                    className={`text-[10px] font-mono font-bold uppercase tracking-tight truncate ${
+                      compact ? 'hidden sm:block' : ''
+                    } ${judge.isGuest ? 'text-[#3f6212]' : 'text-[#6e5849]'}`}
+                  >
                     {judge.title}
                   </div>
                 </div>
 
                 {/* Stylised Lifted Olympic Scorecard (1-10) */}
-                <div className="w-full flex flex-col items-center justify-center min-h-[96px] sm:min-h-[112px]">
+                <div
+                  className={`w-full flex flex-col items-center justify-center ${
+                    compact ? 'min-h-[60px]' : 'min-h-[96px]'
+                  } sm:min-h-[112px]`}
+                >
                   {cardLifted ? (
                     <div className="animate-judge-card-lift flex flex-col items-center">
                       <div
-                        className={`w-[72px] h-[72px] sm:w-20 sm:h-20 rounded-full border-[2.5px] flex items-center justify-center ${
+                        className={`${compact ? 'w-12 h-12' : 'w-[72px] h-[72px]'} sm:w-20 sm:h-20 rounded-full border-[2.5px] flex items-center justify-center ${
                           judge.score >= 8 ? 'text-[#6e1f14]' : 'text-[#2b211c]'
                         } ${judge.score === 10 ? 'border-[#a97c2f]' : 'border-[#c9973f]'}`}
                         style={medalStyle(judge.score)}
                       >
-                        <span className="text-4xl sm:text-[40px] font-mono font-black leading-none tabular-nums">
-                          {judge.score}
+                        <span
+                          className={`font-mono font-black leading-none tabular-nums ${
+                            judge.isGuest
+                              ? `alien-glyphs ${compact ? 'text-base' : 'text-2xl'} sm:text-2xl`
+                              : `${compact ? 'text-2xl' : 'text-4xl'} sm:text-[40px]`
+                          }`}
+                        >
+                          {judge.isGuest ? judge.glyphScore : judge.score}
                         </span>
                       </div>
                       <div className="text-[10px] font-mono font-bold mt-1.5 tabular-nums whitespace-nowrap text-[#8f3828]">
-                        {judge.score === 10 ? '◆ PERFECT ◆' : '/ 10'}
+                        {judge.score === 10 ? '◆ PERFECT ◆' : judge.isGuest ? `= ${judge.score} / 10` : '/ 10'}
                       </div>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center">
-                      <div className="w-[72px] h-[72px] sm:w-20 sm:h-20 rounded-full border-2 border-dashed border-[#c9973f] bg-[#f7ecd2] flex items-center justify-center px-1">
-                        <span className="text-[11px] font-display font-bold text-center leading-tight text-[#7c6556]">
+                      <div
+                        className={`${
+                          compact ? 'w-12 h-12' : 'w-[72px] h-[72px]'
+                        } sm:w-20 sm:h-20 rounded-full border-2 border-dashed border-[#c9973f] bg-[#f7ecd2] flex items-center justify-center px-1`}
+                      >
+                        <span
+                          className={`${compact ? 'text-[9px]' : 'text-[11px]'} font-display font-bold text-center leading-tight text-[#7c6556]`}
+                        >
                           {revealStage === 0 ? 'Judging...' : 'Ready'}
                         </span>
                       </div>
@@ -487,7 +603,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                 </div>
 
                 {/* Clear Judge Reason Note */}
-                <div className="w-full min-h-[28px] flex flex-col justify-center">
+                <div className={`w-full ${compact ? 'min-h-[22px]' : 'min-h-[28px]'} flex flex-col justify-center`}>
                   {cardLifted ? (
                     <>
                       <div className="text-[10.5px] font-display font-bold text-[#a84234] leading-tight truncate">
@@ -508,9 +624,9 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
           })}
         </div>
 
-        {/* 3. Clearly Separated Cumulative Total Out of 30 & Threshold */}
+        {/* 3. Clearly Separated Cumulative Total & Threshold */}
         <div
-          className={`rounded-2xl border-2 px-4 py-3 transition-colors ${
+          className={`rounded-2xl border-2 ${compact ? 'px-3 py-2' : 'px-4 py-3'} transition-colors ${
             !totalRevealed
               ? 'bg-[#f7ecd2] border-[#c9973f]'
               : isPerfect
@@ -554,6 +670,13 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
               )}
             </div>
           </div>
+
+          {goldenBowl && totalRevealed && (
+            <div className="golden-banner mt-2.5 px-3 py-1.5 text-xs rounded-lg border border-[#a88227] text-center font-mono font-black tracking-wide text-[#5c4206]">
+              ◆ GOLDEN BOWL +10%
+              {boutPoints > 0 && ` · +${(boutPoints - Math.round(boutPoints / 1.1)).toLocaleString()} pts`}
+            </div>
+          )}
 
           {verdictRevealed && (
             <div className="mt-2.5 pt-2.5 border-t border-[#2b211c]/15 flex items-center justify-between gap-2 flex-wrap">

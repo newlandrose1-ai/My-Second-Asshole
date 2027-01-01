@@ -60,6 +60,10 @@ export interface LadderNode {
   waterDepthCm: number;
   nextIds: string[];
   isBoss?: boolean;
+  /** Only open with NGX on. */
+  ngxOnly?: boolean;
+  /** Gold bowl: score +10%, and the judges go a touch easier. */
+  goldenToilet?: boolean;
 }
 
 export type PlayerSkinId =
@@ -74,7 +78,8 @@ export type PlayerSkinId =
   | 'guy_manson'
   | 'br0d1e'
   | 'jace'
-  | 'nigel';
+  | 'nigel'
+  | 'midwife';
 
 export interface PlayerSkin {
   id: PlayerSkinId;
@@ -85,7 +90,12 @@ export interface PlayerSkin {
   skinDifference: string;
   accentHex: string;
   skinTonePreview: [string, string, string];
+  ngx?: boolean;
+  /** Shows as ??? until the player finds them. */
+  secret?: boolean;
 }
+
+export type BuildArchetype = 'powerhouse' | 'vent' | 'grip';
 
 export type MealCategory = 'main' | 'drink' | 'side';
 
@@ -115,6 +125,9 @@ export interface MealComponent {
   accentHex: string;
   specimenColors: [string, string, string];
   effects: Partial<MealStatModifiers>;
+  ngx?: boolean;
+  /** Big upside, big downside. */
+  buildArchetype?: BuildArchetype;
 }
 
 export interface MealSelection {
@@ -224,7 +237,7 @@ export interface SnipRecord {
   precisionPassed?: boolean;
 }
 
-export type JudgeId = 'caliper' | 'form' | 'nerve';
+export type JudgeId = 'caliper' | 'form' | 'nerve' | `guest_${number}`;
 
 export interface JudgeScoreEntry {
   judgeId: JudgeId;
@@ -234,12 +247,17 @@ export interface JudgeScoreEntry {
   score: number; // whole integer 1..10
   reactionLine: string;
   breakdownNote: string;
+  /** NGX alien guests: which of the three, and their score in their own numbers */
+  isGuest?: boolean;
+  alienVariant?: number;
+  glyphScore?: string;
 }
 
 export interface JudgesEvaluationResult {
-  judges: [JudgeScoreEntry, JudgeScoreEntry, JudgeScoreEntry];
-  totalScore: number; // integer 3..30
-  maxTotal: 30;
+  judges: JudgeScoreEntry[]; // the bench of 3, then any NGX guests
+  totalScore: number;
+  maxTotal: number; // 10 per judge: 30 in the base game
+  goldenBowl: boolean;
   winThreshold: number;
   won: boolean;
   isPerfect: boolean;

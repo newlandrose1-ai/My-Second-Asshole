@@ -16,6 +16,8 @@ import {
 import { ComposedMealProfile, LadderNode, PlayerSkinId } from '../types/game';
 import { ALL_COMPETITORS, TOURNAMENT_LADDER_NODES, composeMealProfile, getPlayerSkin } from '../utils/gameData';
 import { sounds } from '../utils/audio';
+import { openStops } from '../utils/flow';
+import { NGX_PASS_URL } from '../utils/ngx';
 import {
   CrownGoldIcon,
   MealComponentIcon,
@@ -34,6 +36,7 @@ export interface LastBoutBanner {
   opponentName: string;
   opponentLengthCm: number;
   judgeScore?: number;
+  judgeMax?: number;
 }
 
 interface TournamentLadderProps {
@@ -56,10 +59,13 @@ interface TournamentLadderProps {
   notice?: string | null;
   onResetLadder: () => void;
   onBack: () => void;
+  ngxOwned?: boolean;
+  ngxActive?: boolean;
 }
 
-/** One stop per tier, four tiers to the crown */
+/** One stop per tier, four tiers to the crown. NGX adds two golden detours. */
 const CLIMB_LENGTH = 4;
+const NGX_CLIMB_LENGTH = 6;
 
 interface PathSegment {
   id: string;
@@ -67,6 +73,9 @@ interface PathSegment {
   to: { x: number; y: number };
   d: string;
   state: 'walked' | 'activeBranch' | 'openBranch' | 'locked';
+  golden?: boolean;
+  /** First look at the second golden stop: the route draws itself in. */
+  justUnlocked?: boolean;
 }
 
 function buildCurvedPath(from: { x: number; y: number }, to: { x: number; y: number }): string {
@@ -96,8 +105,10 @@ function buildCurvedPath(from: { x: number; y: number }, to: { x: number; y: num
 const SWAP_BUTTON =
   'plaque-btn min-h-[44px] px-2.5 rounded-xl flex items-center justify-between gap-1.5 text-xs font-bold text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] min-w-0';
 
-const stopBadge = (isDefeated: boolean, isAvailable: boolean) =>
-  isDefeated
+const stopBadge = (isDefeated: boolean, isAvailable: boolean, isGolden = false) =>
+  isGolden
+    ? 'bg-gradient-to-b from-[#fffbe8] to-[#f2d672] border-[#a88227]'
+    : isDefeated
     ? 'bg-[#f6e59d] border-[#c9973f]'
     : isAvailable
     ? 'bg-[#fffaf0] border-[#c9973f]'
@@ -121,16 +132,11 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
   onScoutNode,
   notice = null,
   onResetLadder,
-  onBack
+  onBack,
+  ngxOwned = false,
+  ngxActive = false
 }) => {
-  const availableNodeIds = useMemo(() => {
-    if (defeatedNodeIds.length === 0) {
-      return TOURNAMENT_LADDER_NODES.filter((n) => n.tier === 0).map((n) => n.id);
-    }
-    const lastDefeatedId = defeatedNodeIds[defeatedNodeIds.length - 1];
-    const lastNode = TOURNAMENT_LADDER_NODES.find((n) => n.id === lastDefeatedId);
-    return lastNode ? lastNode.nextIds : [];
-  }, [defeatedNodeIds]);
+  const availableNodeIds = useMemo(() => openStops(defeatedNodeIds, ngxActive), [defeatedNodeIds, ngxActive]);
 
   const availableNodes = useMemo(
     () => TOURNAMENT_LADDER_NODES.filter((n) => availableNodeIds.includes(n.id)),
@@ -177,10 +183,14 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
   }, [scoutedNode.id]);
 
   const currentRound = Math.min(4, activeNode.tier + 1);
-  const clearedCount = defeatedNodeIds.length;
+  const isNgxLocked = (node: LadderNode) => Boolean(node.ngxOnly) && !ngxActive;
+  const clearedCount = defeatedNodeIds.filter((id) => {
+    const node = TOURNAMENT_LADDER_NODES.find((n) => n.id === id);
+    return node && !isNgxLocked(node);
+  }).length;
   const openCount = availableNodeIds.length;
   const nextStop = availableNodes.find((node) => node.id === activeNode.id) || availableNodes[0];
-  const routeProgress = Math.min(100, (clearedCount / CLIMB_LENGTH) * 100);
+  const routeProgress = Math.min(100, (clearedCount / (ngxActive ? NGX_CLIMB_LENGTH : CLIMB_LENGTH)) * 100);
 
   // Build SVG structured mall corridor routes from Bottom-Left Entry -> Fast Food Strip (Right) -> Midtown -> Final Stands (Left) -> Crown Rotunda
   const pathSegments = useMemo<PathSegment[]>(() => {
@@ -234,7 +244,13 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             ? 'activeBranch'
             : isBranchFromCurrent
             ? 'openBranch'
-            : 'locked'
+            : 'locked',
+          golden: Boolean(parent.goldenToilet || child.goldenToilet),
+          justUnlocked:
+            parent.id === 'ngx_gilded_servo' &&
+            child.id === 'ngx_gold_suite' &&
+            defeatedNodeIds.includes(parent.id) &&
+            !defeatedNodeIds.includes(child.id)
         });
       }
     }
@@ -264,7 +280,21 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
     }
   };
 
-  const enterButton = isScoutedAvailable ? (
+  const enterButton = isNgxLocked(scoutedNode) ? (
+    <button
+      type="button"
+      onClick={() => {
+        sounds.playClick();
+        if (!ngxOwned) window.open(NGX_PASS_URL, '_blank', 'noopener');
+      }}
+      className="golden-banner w-full min-h-[54px] px-5 rounded-2xl font-display font-bold tracking-wide text-[#4a3405] text-base border-2 border-[#a88227] hover:brightness-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f2d672] active:scale-[0.98] transition-[transform,filter] cursor-pointer flex items-center justify-center gap-2"
+    >
+      <Lock className="w-5 h-5" />
+      <span className="min-w-0 text-center leading-tight">
+        {ngxOwned ? '◆ NGX is OFF — turn it on at the Door' : '◆ NGX — Unlock with the $5 Pass on Portrait'}
+      </span>
+    </button>
+  ) : isScoutedAvailable ? (
     <button
       type="button"
       onClick={() => onFightChallenger(scoutedNode)}
@@ -372,7 +402,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             >
               {lastBoutBanner.won ? 'Beat' : 'Fell to'} {lastBoutBanner.opponentName} (
               {lastBoutBanner.judgeScore !== undefined
-                ? `${lastBoutBanner.judgeScore}/30`
+                ? `${lastBoutBanner.judgeScore}/${lastBoutBanner.judgeMax ?? 30}`
                 : `${lastBoutBanner.opponentLengthCm.toFixed(1)} cm`}
               )
             </span>
@@ -694,6 +724,50 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               className="absolute inset-0 w-full h-full pointer-events-none z-10"
             >
               {pathSegments.map((seg) => {
+                if (seg.golden) {
+                  const isOpen = seg.state !== 'locked';
+                  const midY = seg.from.y + (seg.to.y - seg.from.y) * 0.52;
+                  return (
+                    <g key={seg.id}>
+                      <path
+                        d={seg.d}
+                        fill="none"
+                        stroke="#f6e59d"
+                        strokeOpacity={isOpen ? 0.85 : 0.55}
+                        strokeWidth={4.6}
+                        strokeLinecap="round"
+                      />
+                      <path d={seg.d} fill="none" stroke="#fff7d6" strokeWidth={3.2} strokeLinecap="round" />
+                      <path
+                        d={seg.d}
+                        fill="none"
+                        stroke={seg.state === 'walked' ? '#c0392b' : '#c9920e'}
+                        strokeOpacity={isOpen ? 1 : 0.8}
+                        strokeWidth={isOpen ? 1.6 : 1.15}
+                        strokeDasharray={isOpen ? undefined : '1.8 1.6'}
+                        strokeLinecap="round"
+                        className={seg.justUnlocked ? 'golden-route-unlock' : undefined}
+                      />
+                      {[0.22, 0.5, 0.78].map((along) => (
+                        <text
+                          key={along}
+                          x={seg.from.x + (seg.to.x - seg.from.x) * along}
+                          y={midY + 1.1}
+                          textAnchor="middle"
+                          fontSize="3.1"
+                          fontWeight="800"
+                          fill="#a88227"
+                          stroke="#fffaf0"
+                          strokeWidth="0.45"
+                          paintOrder="stroke"
+                        >
+                          ◆
+                        </text>
+                      ))}
+                    </g>
+                  );
+                }
+
                 if (seg.state === 'walked') {
                   return (
                     <g key={seg.id}>
@@ -853,7 +927,17 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   }}
                   aria-label={`${node.toiletStopName} vs ${opp.name} (${opp.poopBuildName})${isScouted ? ', selected' : ''}`}
                   className={`map-stop absolute -translate-x-1/2 z-20 w-[68px] sm:w-[98px] md:w-[110px] rounded-2xl border-2 px-1 py-1.5 sm:px-2 sm:py-2 text-center transition-[transform,filter,opacity,border-color] duration-150 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] hover:brightness-[1.04] hover:shadow-[0_10px_22px_rgba(59,44,34,0.28)] active:scale-95 ${
-                    isDefeated
+                    node.goldenToilet
+                      ? `golden-stop bg-gradient-to-b from-[#fff3c4] via-[#f6e59d] to-[#eec95c] border-[#a88227] ${
+                          isDefeated
+                            ? 'ring-3 ring-[#c0392b]/60'
+                            : isActiveBranch
+                            ? 'ring-4 ring-[#d95848]/60'
+                            : isScouted
+                            ? 'ring-3 ring-[#a88227]/60'
+                            : 'ring-2 ring-[#f6e59d]/70'
+                        }`
+                      : isDefeated
                       ? isScouted
                         ? 'bg-[#f6e59d] border-[#c9973f] ring-3 ring-[#c0392b]/50 shadow-[inset_0_0_0_2px_#fffaf0,0_4px_0_rgba(74,46,32,0.22)]'
                         : 'bg-[#f6e59d]/80 border-[#c9973f] shadow-[0_4px_0_rgba(74,46,32,0.22)]'
@@ -873,7 +957,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   {/* Top Icon Pair: Toilet Stop + Challenger Avatar */}
                   <div className="relative flex items-center justify-center mb-1">
                     <div
-                      className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 flex items-center justify-center shrink-0 shadow-[0_2px_0_rgba(74,46,32,0.25)] ${stopBadge(isDefeated, isAvailable)}`}
+                      className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 flex items-center justify-center shrink-0 shadow-[0_2px_0_rgba(74,46,32,0.25)] ${stopBadge(isDefeated, isAvailable, node.goldenToilet)}`}
                     >
                       <StallIcon nodeId={node.id} className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
@@ -888,6 +972,17 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                         className="absolute -top-1.5 -left-1 w-5 h-5 rounded-full bg-[#c0392b] border-2 border-[#f6e59d] text-[#fffaf0] flex items-center justify-center shadow-[0_2px_0_rgba(74,46,32,0.35)] z-10"
                       >
                         <Check className="w-3 h-3 stroke-[3.5]" />
+                      </span>
+                    )}
+                    {node.goldenToilet && !isDefeated && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-1.5 -left-1 w-5 h-5 rotate-45 bg-[#f6e59d] border-2 border-[#a88227] shadow-[0_0_8px_rgba(217,164,56,0.75)] z-10"
+                      />
+                    )}
+                    {node.ngxOnly && (
+                      <span className="ngx-badge absolute top-0 right-0 px-1.5 py-0.5 rounded-md bg-[#c0392b] text-[#fffaf0] text-[8.5px] font-mono font-black inline-flex items-center gap-0.5 z-10">
+                        {isNgxLocked(node) && <Lock className="w-2.5 h-2.5" />}◆ NGX
                       </span>
                     )}
                     {node.isBoss && (
@@ -946,6 +1041,14 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                 <span className="w-4 border-t-2 border-dashed border-[#c9973f]/70 inline-block" />
                 <span>Open Choice</span>
               </span>
+              <span className="inline-flex items-center gap-1.5 font-bold text-[#6b4e08]">
+                <span className="w-3.5 h-3.5 rounded bg-gradient-to-b from-[#fff3c4] to-[#f2d672] border border-[#a88227] inline-block shadow-[0_0_6px_rgba(217,164,56,0.6)]" />
+                <span>◆ Golden NGX stops</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-bold text-[#6e1f14]">
+                <span className="w-3 h-3 rotate-45 bg-[#fffaf0] border-2 border-[#c9973f] inline-block shadow-[0_0_6px_rgba(201,151,63,0.55)]" />
+                <span>◆ Alien guest judges (NGX)</span>
+              </span>
             </div>
             <span className="text-[#7c6556] font-bold uppercase tracking-wider">
               Level 2 · Restroom Directory
@@ -963,7 +1066,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             <div className="flex items-start justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className={`w-11 h-11 rounded-full border-2 flex items-center justify-center shrink-0 shadow-[0_2px_0_rgba(74,46,32,0.25)] ${stopBadge(isScoutedDefeated, isScoutedAvailable)}`}
+                  className={`w-11 h-11 rounded-full border-2 flex items-center justify-center shrink-0 shadow-[0_2px_0_rgba(74,46,32,0.25)] ${stopBadge(isScoutedDefeated, isScoutedAvailable, scoutedNode.goldenToilet)}`}
                 >
                   <StallIcon nodeId={scoutedNode.id} className="w-7 h-7" />
                 </div>
@@ -1000,13 +1103,20 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             </div>
 
             {/* Challenger Profile Strip */}
-            <div className="rounded-2xl bg-[#fffaf0]/92 border-2 border-[#cbb79b] p-2.5 flex items-center gap-2.5">
+            <div
+              className={`rounded-2xl border-2 p-2.5 flex items-center gap-2.5 ${
+                scoutedNode.goldenToilet
+                  ? 'bg-gradient-to-r from-[#fff3c4] via-[#fffaf0] to-[#f6e59d] border-[#a88227] shadow-[inset_0_2px_0_rgba(255,255,255,0.9),0_4px_14px_rgba(217,164,56,0.35)]'
+                  : 'bg-[#fffaf0]/92 border-[#cbb79b]'
+              }`}
+            >
               <div className="card-frame-sm p-1 shrink-0">
                 <RivalAvatar competitorId={scoutedOpponent.id} className="w-11 h-11 block" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm name-treatment truncate">
+                    {scoutedNode.goldenToilet ? '◆ ' : ''}
                     {scoutedOpponent.name}
                   </span>
                   <span className="text-[10.5px] font-mono font-bold text-[#6b5514] bg-[#fcf4ce] border border-[#c7ab4e] px-2 py-0.5 rounded-lg shrink-0 max-w-[45%] truncate">
@@ -1092,7 +1202,19 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               </div>
             </div>
 
-            {isScoutedLocked && prerequisiteLabels.length > 0 && (
+            {scoutedNode.goldenToilet && (
+              <div className="golden-banner rounded-xl border-2 border-[#a88227] px-3 py-2.5 text-[11px] font-mono font-black text-[#5c4206] flex items-center gap-2">
+                <span className="w-9 h-9 rounded-lg bg-gradient-to-b from-[#fffbe8] to-[#f2d672] border border-[#a88227] flex items-center justify-center shrink-0">
+                  <StallIcon nodeId={scoutedNode.id} className="w-6 h-6" />
+                </span>
+                <span className="min-w-0">
+                  GOLDEN TOILET · deeper bowl {scoutedNode.waterDepthCm}cm · +10% GOLDEN BOWL score
+                </span>
+                <Sparkles className="w-4 h-4 shrink-0 ml-auto" />
+              </div>
+            )}
+
+            {isScoutedLocked && !isNgxLocked(scoutedNode) && prerequisiteLabels.length > 0 && (
               <div className="rounded-xl bg-[#f3ead8] border border-[#b39d82] px-3 py-2 text-[11px] font-mono text-[#5c4a40] flex items-center gap-2">
                 <Lock className="w-3.5 h-3.5 shrink-0 text-[#8a6d56]" />
                 <span className="min-w-0">

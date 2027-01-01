@@ -24,7 +24,11 @@ const DRINK_IDS = new Set([
   'cheddar_malt',
   'blue_slushie',
   'boba_milk_tea',
-  'garlic_ramen'
+  'garlic_ramen',
+  'double_down_shake',
+  'roadhouse_coffee',
+  'espresso_iv',
+  'prune_soda'
 ]);
 
 function getItemCrumbColors(itemId: string): string[] {
@@ -53,6 +57,26 @@ function getItemCrumbColors(itemId: string): string[] {
     case 'popcorn_bucket':
     case 'corn_cup':
     case 'sesame_fries':
+    case 'concrete_meatloaf':
+    case 'psyllium_pudding':
+      return ['#d6d3d1', '#a8a29e', '#78716c', '#f6e59d'];
+    case 'bean_volcano':
+    case 'chilli_crisp':
+    case 'servo_pie':
+      return ['#fb923c', '#c2410c', '#fde047', '#7c2d12'];
+    case 'espresso_iv':
+    case 'roadhouse_coffee':
+      return ['#d6c6b2', '#574238', '#1c1917', '#fffaf0'];
+    case 'prune_soda':
+      return ['#e9d5ff', '#a855f7', '#7e22ce', '#ffffff'];
+    case 'grip_gummies':
+      return ['#6ee7b7', '#34d399', '#fda4af', '#fde047'];
+    case 'gozleme_wrap':
+      return ['#fef3c7', '#84cc16', '#f5deb3', '#4d7c0f'];
+    case 'double_down_shake':
+      return ['#ffffff', '#e7e5e4', '#a8a29e', '#fda4af'];
+    case 'servo_sushi':
+      return ['#ffffff', '#fda4af', '#1c1917', '#84cc16'];
     default:
       return ['#fef08a', '#f5be41', '#e97767', '#faf3e6'];
   }
@@ -1145,6 +1169,838 @@ function renderMealIsoModel(
       break;
     }
 
+    // =========================================================================
+    // NGX
+    // =========================================================================
+    case 'concrete_meatloaf': {
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: 0.02, z: 0 },
+        { x: 0.4, y: 0.18, z: 0.26 },
+        { top: '#8a7a6d', left: '#57534e', right: '#6b5d52', highlight: 'rgba(255,250,240,0.18)' },
+        lw
+      );
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: 0.23, z: 0 },
+        { x: 0.36, y: 0.035, z: 0.22 },
+        { top: '#a89a8c', left: '#78716c', right: '#948678' },
+        lw * 0.8
+      );
+      for (let t = -1; t <= 1; t++) {
+        drawIsoPrism(
+          ctx,
+          cmds,
+          cx,
+          cy,
+          scale,
+          yaw,
+          { x: t * 0.2, y: 0.3, z: 0 },
+          { x: 0.022, y: 0.022, z: 0.34 },
+          { top: '#44403c', left: '#292524', right: '#3a3532' },
+          lw * 0.55
+        );
+      }
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.3, y: -0.11, z: 0.24 },
+        0.07,
+        '#a8a29e',
+        '#57534e',
+        lw * 0.6,
+        0.8
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: -0.32, y: -0.12, z: 0.2 },
+        0.055,
+        '#d6d3d1',
+        '#78716c',
+        lw * 0.55,
+        0.8
+      );
+      break;
+    }
+    case 'bean_volcano': {
+      drawIsoCylinder(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: baseY, z: 0 },
+        0.44,
+        0.3,
+        0.26,
+        { bodyLight: '#c96a3a', bodyDark: '#8a3d16', top: '#e08a4c' },
+        lw
+      );
+      drawIsoCylinder(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: 0.1, z: 0 },
+        0.3,
+        0.17,
+        0.2,
+        { bodyLight: '#d97c44', bodyDark: '#9c4a1e', top: '#7c2d12' },
+        lw
+      );
+      drawIsoEllipsoidRing(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: 0.31, z: 0 },
+        0.15,
+        '#f97316',
+        '#431407',
+        lw * 0.8
+      );
+      for (let t = 0; t < 7; t++) {
+        let o = (t * Math.PI * 2) / 7;
+        drawIsoSphere(
+          ctx,
+          cmds,
+          cx,
+          cy,
+          scale,
+          yaw,
+          { x: Math.cos(o) * 0.32, y: 0 + (t % 2) * 0.12, z: Math.sin(o) * 0.32 },
+          0.075,
+          '#f0b27a',
+          '#b45a24',
+          lw * 0.6,
+          0.85
+        );
+      }
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.05, y: 0.39, z: 0.03 },
+        0.06,
+        '#fdba74',
+        '#ea580c',
+        lw * 0.55
+      );
+      break;
+    }
+    case 'espresso_iv': {
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: -0.3, y: 0.26, z: -0.1 },
+        { x: 0.03, y: 0.42, z: 0.03 },
+        { top: '#d6d3d1', left: '#a8a29e', right: '#c4c0bb' },
+        lw * 0.7
+      );
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: -0.12, y: 0.68, z: -0.1 },
+        { x: 0.2, y: 0.025, z: 0.03 },
+        { top: '#e7e5e4', left: '#a8a29e', right: '#d6d3d1' },
+        lw * 0.65
+      );
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.08, y: 0.42, z: 0 },
+        { x: 0.17, y: 0.24, z: 0.07 },
+        { top: '#f5f0e8', left: '#cfc4b4', right: '#e8dfd2', highlight: 'rgba(255,255,255,0.5)' },
+        lw
+      );
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.08, y: 0.34, z: 0.01 },
+        { x: 0.14, y: 0.15, z: 0.055 },
+        { top: '#574238', left: '#1c1917', right: '#3a2a20' },
+        lw * 0.7
+      );
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.08, y: 0.04, z: 0.05 },
+        { x: 0.022, y: 0.15, z: 0.022 },
+        { top: '#e8dfd2', left: '#b8ab98', right: '#d6cbb8' },
+        lw * 0.5
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.08, y: 0.14, z: 0.08 },
+        0.04,
+        '#b87638',
+        '#574238',
+        lw * 0.5,
+        1.25
+      );
+      break;
+    }
+    case 'prune_soda': {
+      drawIsoCylinder(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: baseY, z: 0 },
+        0.24,
+        0.22,
+        0.46,
+        { bodyLight: '#a855f7', bodyDark: '#6d21a8', top: '#c084fc' },
+        lw
+      );
+      drawIsoCylinder(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: 0.3, z: 0 },
+        0.1,
+        0.09,
+        0.16,
+        { bodyLight: '#c084fc', bodyDark: '#7e22ce', top: '#f6e59d', rim: INK },
+        lw
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: -0.12, y: 0.52, z: 0.05 },
+        0.055,
+        '#f3e8ff',
+        '#c084fc',
+        lw * 0.45
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.1, y: 0.6, z: -0.03 },
+        0.045,
+        '#ffffff',
+        '#d8b4fe',
+        lw * 0.45
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.02, y: 0.46, z: 0.1 },
+        0.04,
+        '#f3e8ff',
+        '#a855f7',
+        lw * 0.4
+      );
+      break;
+    }
+    case 'psyllium_pudding': {
+      drawIsoCylinder(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: baseY, z: 0 },
+        0.3,
+        0.34,
+        0.2,
+        { bodyLight: '#cbb98f', bodyDark: '#8a7a5c', top: '#d9c9a8' },
+        lw
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: 0.08, z: 0 },
+        0.3,
+        '#e3d3ac',
+        '#a68d5f',
+        lw * 0.85,
+        0.55
+      );
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.14, y: 0.28, z: 0.05 },
+        { x: 0.16, y: 0.025, z: 0.1 },
+        { top: '#e7e5e4', left: '#a8a29e', right: '#d6d3d1' },
+        lw * 0.65
+      );
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.3, y: 0.34, z: 0.05 },
+        { x: 0.035, y: 0.06, z: 0.035 },
+        { top: '#b87638', left: '#7c4a1e', right: '#9c6530' },
+        lw * 0.55
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: -0.16, y: 0.18, z: 0.1 },
+        0.055,
+        '#f5ead0',
+        '#c2a878',
+        lw * 0.45,
+        0.7
+      );
+      break;
+    }
+    case 'grip_gummies': {
+      drawIsoEllipsoidRing(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: -0.16, y: -0.02, z: 0.08 },
+        0.17,
+        '#34d399',
+        '#064e3b',
+        lw * 0.85
+      );
+      drawIsoEllipsoidRing(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.17, y: -0.02, z: -0.05 },
+        0.15,
+        '#fda4af',
+        '#9f1239',
+        lw * 0.85
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: 0.14, z: 0.02 },
+        0.13,
+        '#fde047',
+        '#ca8a04',
+        lw * 0.7,
+        0.9
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: -0.08, y: 0.27, z: 0.02 },
+        0.05,
+        '#fef08a',
+        '#d99b16',
+        lw * 0.5
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.09, y: 0.27, z: 0.02 },
+        0.05,
+        '#fef08a',
+        '#d99b16',
+        lw * 0.5
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.24, y: 0.16, z: 0.12 },
+        0.09,
+        '#6ee7b7',
+        '#059669',
+        lw * 0.65,
+        0.9
+      );
+      break;
+    }
+    case 'servo_pie': {
+      drawIsoCylinder(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: baseY, z: 0 },
+        0.3,
+        0.4,
+        0.22,
+        { bodyLight: '#d99b52', bodyDark: '#9c5f24', top: '#eab676' },
+        lw
+      );
+      for (let t = 0; t < 10; t++) {
+        let o = (t * Math.PI * 2) / 10;
+        drawIsoSphere(
+          ctx,
+          cmds,
+          cx,
+          cy,
+          scale,
+          yaw,
+          { x: Math.cos(o) * 0.37, y: 0.08, z: Math.sin(o) * 0.37 },
+          0.065,
+          '#f0c078',
+          '#b87638',
+          lw * 0.55,
+          0.8
+        );
+      }
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: 0.11, z: 0 },
+        0.3,
+        '#e8b36a',
+        '#a86a2c',
+        lw * 0.85,
+        0.5
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.08, y: 0.24, z: 0.05 },
+        0.07,
+        '#8a4b1d',
+        '#5c2e0e',
+        lw * 0.55,
+        0.7
+      );
+      break;
+    }
+    case 'gozleme_wrap': {
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: -0.03, z: 0 },
+        { x: 0.42, y: 0.09, z: 0.27 },
+        { top: '#f0dcae', left: '#c9a86a', right: '#e2c88f', highlight: 'rgba(255,250,240,0.35)' },
+        lw
+      );
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.02, y: 0.08, z: -0.03 },
+        { x: 0.38, y: 0.045, z: 0.23 },
+        { top: '#f7e8c4', left: '#d4b578', right: '#ecd6a2' },
+        lw * 0.85
+      );
+      for (let t = -2; t <= 2; t++) {
+        drawIsoSphere(
+          ctx,
+          cmds,
+          cx,
+          cy,
+          scale,
+          yaw,
+          { x: t * 0.15, y: 0.02, z: 0.26 },
+          0.055,
+          '#84cc16',
+          '#3f6212',
+          lw * 0.5,
+          0.8
+        );
+      }
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: -0.18, y: 0.13, z: 0.08 },
+        0.05,
+        '#d99b52',
+        '#9c5f24',
+        lw * 0.45,
+        0.6
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.16, y: 0.13, z: -0.1 },
+        0.045,
+        '#d99b52',
+        '#9c5f24',
+        lw * 0.45,
+        0.6
+      );
+      break;
+    }
+    case 'double_down_shake': {
+      drawIsoCylinder(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: baseY, z: 0 },
+        0.2,
+        0.3,
+        0.52,
+        { bodyLight: '#f5f0e8', bodyDark: '#c9beb0', top: '#fffdf7' },
+        lw
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: 0.39, z: 0 },
+        0.24,
+        '#fffdf7',
+        '#ddd2c2',
+        lw * 0.85,
+        0.8
+      );
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.1, y: 0.62, z: 0 },
+        { x: 0.035, y: 0.2, z: 0.035 },
+        { top: '#fda4af', left: '#e11d48', right: '#fb7185' },
+        lw * 0.65
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: -0.22, y: 0.26, z: 0.14 },
+        0.06,
+        '#fffdf7',
+        '#d6cbb8',
+        lw * 0.5,
+        1.3
+      );
+      break;
+    }
+    case 'roadhouse_coffee': {
+      drawIsoCylinder(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: baseY, z: 0 },
+        0.38,
+        0.42,
+        0.05,
+        { bodyLight: '#e7e5e4', bodyDark: '#b8b2ac', top: '#f5f5f4' },
+        lw * 0.9
+      );
+      drawIsoCylinder(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: -0.11, z: 0 },
+        0.26,
+        0.3,
+        0.38,
+        { bodyLight: '#fafaf9', bodyDark: '#cfc9c2', top: '#1c1917' },
+        lw
+      );
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.33, y: 0.08, z: 0 },
+        { x: 0.06, y: 0.11, z: 0.04 },
+        { top: '#fafaf9', left: '#b8b2ac', right: '#e7e5e4' },
+        lw * 0.85
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: -0.06, y: 0.28, z: 0.05 },
+        0.07,
+        '#44403c',
+        '#0c0a09',
+        lw * 0.4,
+        0.45
+      );
+      break;
+    }
+    case 'servo_sushi': {
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: -0.09, z: 0 },
+        { x: 0.42, y: 0.07, z: 0.28 },
+        { top: '#292524', left: '#141110', right: '#211d1b' },
+        lw
+      );
+      [
+        [-0.24, -0.12],
+        [0, -0.13],
+        [0.24, -0.12],
+        [-0.13, 0.13],
+        [0.13, 0.13]
+      ].forEach(([t, o]) => {
+        drawIsoCylinder(
+          ctx,
+          cmds,
+          cx,
+          cy,
+          scale,
+          yaw,
+          { x: t, y: -0.02, z: o },
+          0.1,
+          0.1,
+          0.11,
+          { bodyLight: '#1c3a2a', bodyDark: '#0f2418', top: '#fffdf7' },
+          lw * 0.7
+        );
+        drawIsoSphere(
+          ctx,
+          cmds,
+          cx,
+          cy,
+          scale,
+          yaw,
+          { x: t, y: 0.1, z: o },
+          0.04,
+          '#fda4af',
+          '#e11d48',
+          lw * 0.45,
+          0.6
+        );
+      });
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.34, y: 0.01, z: 0.16 },
+        0.06,
+        '#bef264',
+        '#65a30d',
+        lw * 0.5,
+        0.8
+      );
+      break;
+    }
+    case 'chilli_crisp': {
+      drawIsoCylinder(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: baseY, z: 0 },
+        0.27,
+        0.29,
+        0.4,
+        { bodyLight: '#d93a2b', bodyDark: '#8a1a10', top: '#e8503c' },
+        lw
+      );
+      drawIsoCylinder(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0, y: 0.24, z: 0 },
+        0.3,
+        0.3,
+        0.08,
+        { bodyLight: '#292524', bodyDark: '#141110', top: '#3a3532' },
+        lw * 0.9
+      );
+      for (let t = 0; t < 5; t++) {
+        let o = (t * Math.PI * 2) / 5;
+        drawIsoSphere(
+          ctx,
+          cmds,
+          cx,
+          cy,
+          scale,
+          yaw,
+          { x: Math.cos(o) * 0.18, y: 0.06 + (t % 2) * 0.1, z: Math.sin(o) * 0.18 },
+          0.05,
+          '#fde047',
+          '#d97706',
+          lw * 0.4,
+          0.8
+        );
+      }
+      drawIsoPrism(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: 0.16, y: 0.36, z: 0.1 },
+        { x: 0.3, y: 0.02, z: 0.045 },
+        { top: '#e7e5e4', left: '#a8a29e', right: '#d6d3d1' },
+        lw * 0.55
+      );
+      drawIsoSphere(
+        ctx,
+        cmds,
+        cx,
+        cy,
+        scale,
+        yaw,
+        { x: -0.12, y: 0.37, z: 0.1 },
+        0.07,
+        '#ef4444',
+        '#991b1b',
+        lw * 0.55,
+        0.65
+      );
+      break;
+    }
+
     case 'garlic_ramen':
     default: {
       // Rich broth paper cup
@@ -1176,9 +2032,22 @@ function renderMealIsoModel(
     'garlic_ramen',
     'sesame_fries',
     'crumble_tots',
-    'mac_cup'
+    'mac_cup',
+    'servo_pie',
+    'bean_volcano',
+    'concrete_meatloaf',
+    'gozleme_wrap',
+    'espresso_iv',
+    'roadhouse_coffee'
   ]);
-  const fizzyItems = new Set(['prune_fizz', 'chili_cooler', 'blue_slushie', 'chia_shake']);
+  const fizzyItems = new Set([
+    'prune_fizz',
+    'chili_cooler',
+    'blue_slushie',
+    'chia_shake',
+    'prune_soda',
+    'double_down_shake'
+  ]);
 
   if (hotItems.has(itemId)) {
     drawSteamPuffs(ctx, cx, cy, scale, elapsed, 0.34);
@@ -1189,7 +2058,15 @@ function renderMealIsoModel(
       cy,
       scale,
       elapsed,
-      itemId === 'blue_slushie' ? '#e0f2fe' : itemId === 'chili_cooler' ? '#fecdd3' : '#d9f99d'
+      itemId === 'blue_slushie'
+        ? '#e0f2fe'
+        : itemId === 'chili_cooler'
+        ? '#fecdd3'
+        : itemId === 'prune_soda'
+        ? '#e9d5ff'
+        : itemId === 'double_down_shake'
+        ? '#ffffff'
+        : '#d9f99d'
     );
   }
 }

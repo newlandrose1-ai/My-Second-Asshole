@@ -1099,7 +1099,8 @@
 }
 @media (width<=480px) {
   .nav-chip,
-  .chip-cream-gold {
+  .chip-cream-gold,
+  .ngx-seal {
     padding: 6px 8px;
   }
 }
@@ -1192,3 +1193,180 @@
 }
 @keyframes msaFoilSweep { from { background-position: 110% 0; } to { background-position: -60% 0; } }
 @media (prefers-reduced-motion: reduce) { .msa-foil-total { animation: none; background-position: 50% 0; } }
+
+/* ===== NGX ===== */
+.ngx-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid var(--frame-red);
+  border-radius: 10px;
+  background: var(--accent-butter);
+  color: var(--name-brown);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow:
+    0 2px 0 var(--shadow-warm),
+    0 6px 14px var(--shadow-warm);
+}
+.ngx-seal-off {
+  background: var(--cream-panel-lo);
+  border-color: var(--frame-gold);
+  color: var(--ink-muted);
+  box-shadow: 0 2px 0 var(--shadow-warm);
+}
+@media (width<=480px) {
+  .ngx-seal {
+    padding: 6px 8px;
+  }
+}
+.ngx-badge {
+  letter-spacing: 0.04em;
+  border: 1px solid #a88227;
+  box-shadow: 0 2px 6px #2b211c73;
+}
+
+/* Nurse Brenda */
+.midwife-secret-tile {
+  outline: 2px solid #c0392b73;
+  outline-offset: 1px;
+  animation: 2.6s ease-in-out infinite midwifeSecretPulse;
+  border-color: var(--frame-gold) !important;
+  background: linear-gradient(#fffaf0 0%, #f7ecd2 100%) !important;
+}
+.midwife-p1-card {
+  outline: 2px solid #c0392b73;
+  outline-offset: 2px;
+}
+.midwife-reveal-banner {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(100deg, var(--cream-panel-hi) 0%, var(--accent-butter) 48%, var(--gold-soft) 100%);
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 4px 0 var(--name-brown),
+    0 8px 16px var(--shadow-warm),
+    inset 0 1.5px 0 #fffaf0e6;
+}
+.midwife-reveal-flip {
+  transform-origin: top;
+  animation: 0.32s ease-out midwifeRevealFlip;
+}
+@keyframes midwifeSecretPulse {
+  0%, to { scale: 1; }
+  50% { scale: 1.012; }
+}
+@keyframes midwifeRevealFlip {
+  0% { opacity: 0.35; transform: scale(1.18) rotateY(90deg); }
+  to { opacity: 1; transform: scale(1.18) rotateY(0); }
+}
+
+/* Gold stops and the gold bowl */
+.golden-stop {
+  box-shadow:
+    inset 0 0 0 2px #d9a438bf,
+    0 8px 22px #d9a43880 !important;
+}
+.golden-stop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, #0000 32%, #fff8cd8c 50%, #0000 68%);
+  animation: 3.4s ease-in-out infinite goldenSheen;
+}
+.golden-banner {
+  overflow: hidden;
+  background: linear-gradient(100deg, #fff3c4 0%, #f6e59d 48%, #eec95c 100%);
+  box-shadow:
+    0 3px #a88227,
+    0 10px 22px #d9a43861,
+    inset 0 1.5px #ffffffe6;
+}
+.golden-banner:not(.absolute) {
+  position: relative;
+}
+.golden-banner::after,
+.midwife-reveal-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(90deg, #0000, #ffffffa6, #0000);
+  transform: translateX(-110%);
+  animation: 2.8s ease-in-out infinite sheenSweep;
+}
+.midwife-reveal-banner::after {
+  animation: 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards sheenSweep;
+}
+.golden-route-unlock {
+  animation: 1.6s ease-out goldenRouteUnlock;
+}
+@keyframes sheenSweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(260%); }
+}
+@keyframes goldenSheen {
+  0%, to { opacity: 0.25; }
+  50% { opacity: 0.85; }
+}
+@keyframes goldenRouteUnlock {
+  0% { stroke-dasharray: 3 2; stroke-dashoffset: 20px; }
+  to { stroke-dasharray: 3 2; stroke-dashoffset: 0; }
+}
+
+/* Alien guest judges */
+.alien-guest-card {
+  background:
+    radial-gradient(circle at 18% 22%, #4c7a578c 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 82% 16%, #4c7a5773 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 68% 78%, #4c7a5766 0 1.5px, transparent 2.5px),
+    linear-gradient(180deg, var(--cream-panel-hi) 0%, var(--cream-field) 100%);
+  box-shadow:
+    inset 0 0 0 3px var(--frame-red),
+    inset 0 0 0 4px var(--cream-panel-hi),
+    var(--shadow-card);
+}
+.alien-portrait-glow {
+  filter: drop-shadow(0 0 6px #4c7a5773);
+}
+.alien-glyphs {
+  font-family: 'Noto Sans Symbols 2', 'Noto Sans Symbols', 'Segoe UI Symbol', 'Apple Symbols', sans-serif;
+}
+
+/* NGX food */
+.build-chip {
+  border: 1px solid #a88227;
+  background: linear-gradient(#fff3c4 0%, #f2d672 100%);
+  color: #4a3405;
+  letter-spacing: 0.05em;
+  box-shadow: 0 2px #a88227;
+}
+.build-food-row:not([aria-pressed='true']) {
+  box-shadow:
+    inset 3px 0 #f2d672,
+    inset 0 0 0 1px #f2d67261;
+}
+.ngx-food-chip {
+  border: 1px solid #a88227;
+  letter-spacing: 0.05em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .midwife-secret-tile,
+  .midwife-reveal-flip,
+  .golden-stop::after,
+  .golden-banner::after,
+  .midwife-reveal-banner::after,
+  .golden-route-unlock {
+    animation: none;
+  }
+}

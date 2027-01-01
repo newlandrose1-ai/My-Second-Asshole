@@ -9,6 +9,11 @@ interface TopNavBarProps {
   onOpenRecords: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  ngxOwned?: boolean;
+  ngxOn?: boolean;
+  onToggleNgx?: () => void;
+  /** No switching halfway through a bout. */
+  ngxLocked?: boolean;
 }
 
 const PAGE_LABELS: Partial<Record<GameState, string>> = {
@@ -26,6 +31,10 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   onOpenRecords,
   soundEnabled,
   onToggleSound,
+  ngxOwned = false,
+  ngxOn = false,
+  onToggleNgx,
+  ngxLocked = false,
 }) => {
   const pageLabel = PAGE_LABELS[gameState] || `Pick Your Challenger`;
   return (
@@ -58,6 +67,20 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
           </span>
         </div>
         <div className="flex items-center gap-1 min-[480px]:gap-1.5 shrink-0">
+          {ngxOwned && (
+            <button
+              type="button"
+              onClick={onToggleNgx}
+              disabled={!onToggleNgx || ngxLocked}
+              aria-pressed={ngxOn}
+              title={
+                ngxLocked ? `NGX locks during a bout` : ngxOn ? `Turn NGX off (NGX picks reset to defaults)` : `Turn NGX on`
+              }
+              className={`ngx-badge ngx-seal focus-gold transition-transform ${ngxLocked ? `cursor-not-allowed opacity-60` : `cursor-pointer active:scale-95`} ${ngxOn ? `` : `ngx-seal-off`}`}
+            >
+              ◆ NGX {ngxOn ? `ON` : `OFF`}
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenRecords}

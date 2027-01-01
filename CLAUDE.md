@@ -10,12 +10,14 @@ The live game at mysecondasshole.thefineline.io is **ahead of this repo**. Its s
 npm install
 npm run lint         # typecheck
 npm run build        # into dist/
+npm run dev:ngx      # play as if you own NGX
+npm run build:ngx    # same, into dist-ngx/. Never deploy it
 ```
 There are no automated tests. Play the change in a browser before saying it works.
 
 ## Where things are
 - `src/App.tsx`: screens and flow. `src/components/PoopLogCanvas.tsx`: main canvas.
-- `src/utils/assEngine.ts`: contest logic. `judgesScoring.ts`: scoring. `audio.ts`: all sound. `gameData.ts`: content. `saveData.ts`: saves. `flow.ts`: where Back and Next go.
+- `src/utils/assEngine.ts`: contest logic. `judgesScoring.ts`: scoring. `audio.ts`: all sound. `gameData.ts`: content. `saveData.ts`: saves. `flow.ts`: where Back and Next go. `ngx.ts`: who has NGX, and the on/off switch.
 - `index.html` holds the loading screen; `src/main.tsx` tells it the game has started.
 
 ## Rules

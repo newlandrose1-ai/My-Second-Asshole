@@ -57,7 +57,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
         <div className="cream-row cream-row-alt p-3 text-[11px] flex items-start gap-2">
           <ShieldCheck className="w-4 h-4 text-[var(--semantic-good)] shrink-0 mt-0.5" />
           <span>
-            Clean Snip before touching water locks your length, mass, and quality. In Champion Bouts, 3 Olympic judges score out of 30 after you flush.
+            Clean Snip before touching water locks your length, mass, and quality. In Champion Bouts, 3 Olympic judges score out of 30 after you flush. With NGX on, alien guest judges can raise the maximum.
           </span>
         </div>
 

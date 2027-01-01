@@ -63,7 +63,10 @@ export const JUDGES_SCORING_CONFIG = {
     slappedThenDropped: 0.5
   },
   nerveRivalSnappedBonus: 0.5,
-  nerveGoldenBonus: 0.5
+  nerveGoldenBonus: 0.5,
+  /** NGX gold stops: a bit more nerve, and one point off the pass mark */
+  nerveGoldenBowlBonus: 0.5,
+  goldenBowlThresholdDiscount: 1
 } as const;
 
 const clampJudgeScore = (raw: number): number =>
@@ -191,7 +194,8 @@ function scoreFormJudge(record: SnipRecord): JudgeScoreEntry {
 function scoreNerveJudge(
   record: SnipRecord,
   opponent: Competitor | undefined,
-  waterDepthCm: number
+  waterDepthCm: number,
+  goldenBowl: boolean
 ): JudgeScoreEntry {
   const smacks = record.smackCount ?? 0;
   const emotions = record.emotionsExperiencedCount ?? 1;
@@ -213,6 +217,7 @@ function scoreNerveJudge(
       }
     }
     raw += fillBonus;
+    if (goldenBowl) raw += JUDGES_SCORING_CONFIG.nerveGoldenBowlBonus;
 
     if (emotions >= 4) raw += 1.3;
     else if (emotions >= 3) raw += 0.9;
@@ -266,28 +271,77 @@ function scoreNerveJudge(
   };
 }
 
+// ---- NGX alien guest judges ----
+const GUEST_GLYPHS = ['⌬', '⏃', '⌖', '⍜', '⌭', '⍾', '⎔', '⌘', '⏚', '✦'];
+const GUEST_JUDGE_NAMES = ['⌬⏃⌖-9', '⍜⌭⍾', '⎔⌘⏚'];
+const GUEST_MOODS = [-0.2, 0.1, 0.1];
+
+/** Who turns up: usually one guest, sometimes two, now and then all three. */
+export const rollGuestJudges = (random: () => number = Math.random): number => {
+  if (random() >= 0.35) return 1;
+  return random() < 0.1 / 0.35 ? 3 : 2;
+};
+
+/** Their numbers, in their numbers. */
+const toGlyphs = (score: number): string =>
+  score === 10
+    ? '✦✦✦'
+    : GUEST_GLYPHS[score - 1] + GUEST_GLYPHS[(score * 3) % 9] + GUEST_GLYPHS[(score * 7) % 9];
+
+/** Guests follow the bench's average, nudged by how polished the specimen is. */
+function scoreGuestJudge(record: SnipRecord, bench: JudgeScoreEntry[], seat: number): JudgeScoreEntry {
+  const average = bench.reduce((sum, judge) => sum + judge.score, 0) / bench.length;
+  const polish = ((record.qualityScore ?? 35) - 85) / 75;
+  const score = clampJudgeScore(average + GUEST_MOODS[seat] + polish - (record.snapped ? 2.5 : 0));
+  return {
+    judgeId: `guest_${seat + 1}`,
+    name: GUEST_JUDGE_NAMES[seat],
+    title: '◆ NGX Guest Judge',
+    criterion: 'Guest verdict',
+    score,
+    reactionLine:
+      score === 10 ? '◆ Perfect!' : score >= 8 ? '◆ Impressed' : score >= 5 ? '◆ Verdict' : '◆ Unimpressed',
+    breakdownNote: '◆ Guest judge',
+    isGuest: true,
+    alienVariant: seat,
+    glyphScore: toGlyphs(score)
+  };
+}
+
 export function evaluateChampionBoutWithJudges(
   record: SnipRecord,
   opponent: Competitor | undefined,
   waterDepthCm: number,
-  tier: number = 1
+  tier: number = 1,
+  { guestCount = 0, goldenBowl = false }: { guestCount?: number; goldenBowl?: boolean } = {}
 ): JudgesEvaluationResult {
   const j1 = scoreCaliperJudge(record, opponent);
   const j2 = scoreFormJudge(record);
-  const j3 = scoreNerveJudge(record, opponent, waterDepthCm);
+  const j3 = scoreNerveJudge(record, opponent, waterDepthCm, goldenBowl);
+  const bench = [j1, j2, j3];
+  const judges = [
+    ...bench,
+    ...GUEST_JUDGE_NAMES.slice(0, guestCount).map((_, seat) => scoreGuestJudge(record, bench, seat))
+  ];
 
-  const totalScore = j1.score + j2.score + j3.score;
+  const totalScore = judges.reduce((sum, judge) => sum + judge.score, 0);
+  // Guests raise the maximum, so the pass mark grows with them
+  const maxTotal = judges.length * JUDGES_SCORING_CONFIG.maxPerJudge;
   const thresholds = JUDGES_SCORING_CONFIG.winThresholdByTier;
-  const winThreshold = thresholds[Math.max(0, Math.min(thresholds.length - 1, Math.round(tier)))];
+  const passOutOf30 =
+    thresholds[Math.max(0, Math.min(thresholds.length - 1, Math.round(tier)))] -
+    (goldenBowl ? JUDGES_SCORING_CONFIG.goldenBowlThresholdDiscount : 0);
+  const winThreshold = Math.round((passOutOf30 / JUDGES_SCORING_CONFIG.maxTotal) * maxTotal);
   const won = totalScore >= winThreshold;
 
   return {
-    judges: [j1, j2, j3],
+    judges,
     totalScore,
-    maxTotal: JUDGES_SCORING_CONFIG.maxTotal,
+    maxTotal,
+    goldenBowl,
     winThreshold,
     won,
-    isPerfect: totalScore === JUDGES_SCORING_CONFIG.maxTotal,
+    isPerfect: totalScore === maxTotal,
     opponentName: opponent?.name || 'Rival',
     opponentLengthCm: opponent?.currentLength || 0,
     opponentStatus: opponent?.status || 'snipped',

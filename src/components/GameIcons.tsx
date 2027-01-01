@@ -316,6 +316,142 @@ export const MealComponentIcon: React.FC<{ itemId: string; className?: string }>
           <circle cx="20" cy="14" r="4.4" fill="none" stroke="#78350f" strokeWidth="1.1" />
         </svg>
       );
+    // NGX
+    case 'concrete_meatloaf':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <rect x="4" y="12" width="24" height="13" rx="2" fill="#6b5d52" stroke="#1c1917" strokeWidth="2" />
+          <rect x="4" y="12" width="24" height="4" fill="#a89a8c" stroke="#1c1917" strokeWidth="1.5" />
+          <path d="M10 8v6M16 8v6M22 8v6" stroke="#44403c" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M8 20l4 3M20 20l4 3" stroke="#44403c" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'bean_volcano':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <path d="M4 26l7-13h10l7 13H4z" fill="#c96a3a" stroke="#1c1917" strokeWidth="2" strokeLinejoin="round" />
+          <ellipse cx="16" cy="13" rx="5.5" ry="2.4" fill="#7c2d12" stroke="#1c1917" strokeWidth="1.6" />
+          <circle cx="16" cy="8" r="2.4" fill="#f97316" stroke="#1c1917" strokeWidth="1.4" />
+          <circle cx="11" cy="21" r="1.8" fill="#f0b27a" />
+          <circle cx="20" cy="22.5" r="1.8" fill="#f0b27a" />
+        </svg>
+      );
+    case 'espresso_iv':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <path d="M7 28V4M7 4h9" stroke="#78716c" strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="11" y="6" width="11" height="15" rx="3" fill="#f5f0e8" stroke="#1c1917" strokeWidth="2" />
+          <path d="M11 13h11v5a3 3 0 0 1-3 3h-5a3 3 0 0 1-3-3v-5z" fill="#3a2a20" />
+          <path d="M16.5 21v4c0 2-3 2-3 4" stroke="#b8ab98" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="16.5" cy="24" r="1.4" fill="#b87638" />
+        </svg>
+      );
+    case 'prune_soda':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <path d="M13 5h6v4l3 4v13a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V13l3-4V5z" fill="#7e22ce" stroke="#1c1917" strokeWidth="2" />
+          <rect x="12" y="3" width="8" height="3" rx="1" fill="#f6e59d" stroke="#1c1917" strokeWidth="1.4" />
+          <circle cx="14" cy="17" r="1.5" fill="#e9d5ff" />
+          <circle cx="18.5" cy="21" r="1.3" fill="#e9d5ff" />
+          <circle cx="15" cy="24" r="1.1" fill="#ffffff" />
+        </svg>
+      );
+    case 'psyllium_pudding':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <path d="M6 15h20l-2.5 11h-15L6 15z" fill="#cbb98f" stroke="#1c1917" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M7 15c1.5-4 5-6 9-6s7.5 2 9 6H7z" fill="#e3d3ac" stroke="#1c1917" strokeWidth="1.8" />
+          <path d="M19 9l6-5" stroke="#78716c" strokeWidth="2.6" strokeLinecap="round" />
+          <rect
+            x="23"
+            y="2.5"
+            width="5"
+            height="3.5"
+            rx="1"
+            transform="rotate(35 25 4)"
+            fill="#b87638"
+            stroke="#1c1917"
+            strokeWidth="1.3"
+          />
+        </svg>
+      );
+    case 'grip_gummies':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <circle cx="11" cy="19" r="6.5" fill="none" stroke="#059669" strokeWidth="4" />
+          <circle cx="11" cy="19" r="6.5" fill="none" stroke="#1c1917" strokeWidth="1.2" />
+          <circle cx="22" cy="14" r="5.5" fill="#fde047" stroke="#1c1917" strokeWidth="1.8" />
+          <circle cx="19" cy="9" r="2" fill="#fef08a" stroke="#1c1917" strokeWidth="1.3" />
+          <circle cx="25" cy="9" r="2" fill="#fef08a" stroke="#1c1917" strokeWidth="1.3" />
+          <circle cx="20.5" cy="13.5" r="1" fill="#1c1917" />
+          <circle cx="23.5" cy="13.5" r="1" fill="#1c1917" />
+        </svg>
+      );
+    case 'servo_pie':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <path d="M5 16h22l-3 10H8L5 16z" fill="#b87638" stroke="#1c1917" strokeWidth="2" strokeLinejoin="round" />
+          <ellipse cx="16" cy="15" rx="11" ry="4.5" fill="#e8b36a" stroke="#1c1917" strokeWidth="1.8" />
+          <path
+            d="M11 13.5c1.5-1.5 4-1.5 5.5 0M17 15c1.5-1.2 3.5-1.2 5 0"
+            stroke="#8a4b1d"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <path d="M12 7c-1-2 1-3 0-4M19 7c-1-2 1-3 0-4" stroke="#f59e0b" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'gozleme_wrap':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <rect x="4" y="10" width="24" height="13" rx="4" fill="#f0dcae" stroke="#1c1917" strokeWidth="2" />
+          <path d="M5 17h22" stroke="#84cc16" strokeWidth="3.4" />
+          <circle cx="11" cy="13.5" r="1.6" fill="#d99b52" />
+          <circle cx="20" cy="20" r="1.6" fill="#d99b52" />
+          <circle cx="23" cy="13" r="1.2" fill="#c9a86a" />
+        </svg>
+      );
+    case 'double_down_shake':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <path d="M19 10l3.5-7" stroke="#e11d48" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M9 12h14l-2 16H11L9 12z" fill="#f5f0e8" stroke="#1c1917" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M8.5 12.5c1-4 4-6 7.5-6s6.5 2 7.5 6H8.5z" fill="#fffdf7" stroke="#1c1917" strokeWidth="1.8" />
+          <path d="M12 18v5" stroke="#d6cbb8" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'roadhouse_coffee':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <path d="M11 6c-1-2 1-3 0-4M17 6c-1-2 1-3 0-4" stroke="#78716c" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M7 11h15v9a5 5 0 0 1-5 5h-5a5 5 0 0 1-5-5v-9z" fill="#fafaf9" stroke="#1c1917" strokeWidth="2" />
+          <path d="M22 13h2.5a3 3 0 0 1 0 6H22" stroke="#1c1917" strokeWidth="2.2" />
+          <ellipse cx="14.5" cy="11" rx="7.5" ry="2.2" fill="#1c1917" stroke="#1c1917" strokeWidth="1.4" />
+          <rect x="5" y="26" width="19" height="2.5" rx="1.2" fill="#d6d3d1" stroke="#1c1917" strokeWidth="1.4" />
+        </svg>
+      );
+    case 'servo_sushi':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <rect x="4" y="13" width="24" height="12" rx="2" fill="#292524" stroke="#1c1917" strokeWidth="2" />
+          <circle cx="11" cy="13" r="4.6" fill="#fffdf7" stroke="#1c3a2a" strokeWidth="2.6" />
+          <circle cx="11" cy="13" r="1.7" fill="#f43f5e" />
+          <circle cx="21" cy="13" r="4.6" fill="#fffdf7" stroke="#1c3a2a" strokeWidth="2.6" />
+          <circle cx="21" cy="13" r="1.7" fill="#f43f5e" />
+          <circle cx="26" cy="21" r="2" fill="#84cc16" stroke="#1c1917" strokeWidth="1.2" />
+        </svg>
+      );
+    case 'chilli_crisp':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <rect x="8" y="10" width="16" height="17" rx="3" fill="#d93a2b" stroke="#1c1917" strokeWidth="2" />
+          <rect x="7" y="6" width="18" height="4.5" rx="1.5" fill="#292524" stroke="#1c1917" strokeWidth="1.6" />
+          <circle cx="13" cy="17" r="1.6" fill="#fde047" />
+          <circle cx="19" cy="21" r="1.5" fill="#fde047" />
+          <circle cx="14.5" cy="23.5" r="1.3" fill="#fb923c" />
+          <path d="M24 8l4-4" stroke="#a8a29e" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
@@ -435,6 +571,24 @@ export const StallIcon: React.FC<{ nodeId: string; className?: string }> = ({
           <circle cx="5.5" cy="24.5" r="2" fill="#fef3c7" stroke="#1c1917" strokeWidth="1.2" />
           <circle cx="7.5" cy="26" r="2" fill="#fef3c7" stroke="#1c1917" strokeWidth="1.2" />
           <path d="M15 7l2-3M21 6l1-3" stroke="#f97316" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'ngx_gilded_servo':
+    case 'ngx_gold_suite':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <rect x="7" y="3" width="18" height="8" rx="2" fill="#f2d672" stroke="#92600a" strokeWidth="1.8" />
+          <rect x="13" y="5.5" width="6" height="2" rx="1" fill="#fff3c4" stroke="#92600a" strokeWidth="1" />
+          <ellipse cx="16" cy="15" rx="10" ry="4.5" fill="#fff3c4" stroke="#92600a" strokeWidth="1.8" />
+          <ellipse cx="16" cy="15" rx="6" ry="2.4" fill="#e8a91c" stroke="#92600a" strokeWidth="1.2" />
+          <path d="M11 19h10l-1.5 6h-7L11 19z" fill="#f2d672" stroke="#92600a" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M8 28h16" stroke="#92600a" strokeWidth="2.4" strokeLinecap="round" />
+          <path
+            d="M25 6l.7 1.8L27.5 8.5l-1.8.7L25 11l-.7-1.8L22.5 8.5l1.8-.7L25 6z"
+            fill="#fffbe8"
+            stroke="#92600a"
+            strokeWidth="0.8"
+          />
         </svg>
       );
     default: // t3_boss: Royal Food Court
@@ -759,6 +913,31 @@ export const PlayerSkinAvatar: React.FC<{
           </g>
         </svg>
       );
+    case 'midwife':
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+          <rect x="2" y="2" width="32" height="32" rx="9" fill="#dbeafe" stroke={activeStroke} strokeWidth="2" />
+          <g className={headAnimClass}>
+            <path d="M7 34c1.5-5.5 5.5-8 11-8s9.5 2.5 11 8H7z" fill="#2563eb" stroke="#2b211c" strokeWidth="1.5" />
+            <path d="M14 26l4 4 4-4" stroke="#bfdbfe" strokeWidth="1.6" fill="none" />
+            <circle cx="18" cy="7.5" r="3.4" fill="#44403c" stroke="#2b211c" strokeWidth="1.3" />
+            <circle cx="18" cy="18" r="8" fill="#f5c6a5" stroke="#2b211c" strokeWidth="1.7" />
+            <path
+              d="M10.2 15.5c.6-4.4 3.8-6.8 7.8-6.8s7.2 2.4 7.8 6.8c-2.2-2-4.8-2.6-7.8-2.6s-5.6.6-7.8 2.6z"
+              fill="#44403c"
+              stroke="#2b211c"
+              strokeWidth="1.4"
+            />
+            <circle cx="15" cy="17.6" r="1.1" fill="#2b211c" />
+            <circle cx="21" cy="17.6" r="1.1" fill="#2b211c" />
+            <path d="M15.4 21.4c1.6.9 3.6.9 5.2 0" stroke="#2b211c" strokeWidth="1.35" strokeLinecap="round" />
+            <path d="M24.5 22.5c2.4.6 3.6 2.2 3.4 4.4" stroke="#075985" strokeWidth="3.4" fill="none" strokeLinecap="round" />
+            <path d="M26 26.5l.6 3M27.8 26.2l1.2 2.6" stroke="#075985" strokeWidth="2.6" strokeLinecap="round" />
+            <path d="M24.5 22.5c2.4.6 3.6 2.2 3.4 4.4" stroke="#f0f9ff" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M26 26.5l.6 3M27.8 26.2l1.2 2.6" stroke="#f0f9ff" strokeWidth="1.6" strokeLinecap="round" />
+          </g>
+        </svg>
+      );
     case 'big_pete':
     default:
       return (
@@ -870,6 +1049,13 @@ export const CharacterPortraitCircle: React.FC<{
       glow: '#ecfeff',
       shirt: '#06b6d4',
       shirtShade: '#0e7490'
+    },
+    midwife: {
+      bgTop: '#eff6ff',
+      bgBottom: '#60a5fa',
+      glow: '#ffffff',
+      shirt: '#1d4ed8',
+      shirtShade: '#172554'
     }
   };
 
@@ -1352,6 +1538,27 @@ export const CharacterPortraitCircle: React.FC<{
               <rect x="36" y="13.2" width="4.2" height="6" rx="1.6" fill="#083344" />
               {/* Helmet Chin Straps */}
               <path d="M20 24l4.5 15M44 24l-4.5 15" stroke="#334155" strokeWidth="1.4" strokeLinecap="round" />
+            </g>
+          )}
+          {skinId === 'midwife' && (
+            <g>
+              <rect x="27" y="42" width="10" height="9" rx="4" fill="#eab68f" stroke="#2b211c" strokeWidth="1.6" />
+              <path d="M24 49l8 9 8-9" stroke="#bfdbfe" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <circle cx="32" cy="11" r="6.5" fill="#44403c" stroke="#2b211c" strokeWidth="1.8" />
+              <ellipse cx="32" cy="30" rx="13.5" ry="14" fill="#f5c6a5" stroke="#2b211c" strokeWidth="1.9" />
+              <path
+                d="M18.2 27.5c0-8.2 6.2-13.5 13.8-13.5s13.8 5.3 13.8 13.5c-2.6-3.8-7-5.5-13.8-5.5s-11.2 1.7-13.8 5.5z"
+                fill="#44403c"
+                stroke="#2b211c"
+                strokeWidth="1.8"
+              />
+              <circle cx="26.5" cy="30" r="1.7" fill="#2b211c" />
+              <circle cx="37.5" cy="30" r="1.7" fill="#2b211c" />
+              <path d="M27 37c3 2 7 2 10 0" stroke="#2b211c" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+              <path d="M43 38c4 1 6.5 4 6.2 8" stroke="#075985" strokeWidth="5" fill="none" strokeLinecap="round" />
+              <path d="M46 45.5l1 5M49 45l2 4.4" stroke="#075985" strokeWidth="4" strokeLinecap="round" />
+              <path d="M43 38c4 1 6.5 4 6.2 8" stroke="#f0f9ff" strokeWidth="3.4" fill="none" strokeLinecap="round" />
+              <path d="M46 45.5l1 5M49 45l2 4.4" stroke="#f0f9ff" strokeWidth="2.6" strokeLinecap="round" />
             </g>
           )}
 
