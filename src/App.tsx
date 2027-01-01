@@ -428,6 +428,20 @@ export default function App() {
   const activeOpponent = ALL_COMPETITORS[boutNode.competitorId];
   const waterDepth = gameMode === 'PRECISION_SNIP' ? 52 : boutNode.waterDepthCm;
   const waterRemaining = waterDepth - lengthCm;
+  // One low warning as the log passes 8 cm and then 4 cm from the water, with a buzz
+  const waterWarnRef = useRef(0);
+  useEffect(() => {
+    if (gameState !== 'PLAYING' || isSnapped || isSnipping || lengthCm < 0.5) {
+      if (lengthCm < 0.5) waterWarnRef.current = 0;
+      return;
+    }
+    const band = waterRemaining <= 4 ? 2 : waterRemaining <= 8 ? 1 : 0;
+    if (band > waterWarnRef.current) {
+      sounds.playWaterWarning(band);
+      triggerHaptic(band === 2 ? [40, 40, 40] : [40]);
+    }
+    waterWarnRef.current = band;
+  }, [gameState, isSnapped, isSnipping, lengthCm, waterRemaining]);
   const goldenScoreThreshold = getGoldenScoreThreshold(gameMode, bestRecords);
   // Golden bowl stops (NGX) pay 10% extra points
   const goldenBowlMult = gameMode === 'TOURNAMENT' && boutNode.goldenToilet ? 1.1 : 1;
@@ -539,8 +553,12 @@ export default function App() {
   useEffect(() => {
     const previous = prevCountdownRef.current;
     prevCountdownRef.current = startCountdown;
-    if (previous === 1 && startCountdown === 0 && gameState === 'PLAYING' && playerSkinId === 'midwife') {
-      sounds.playGloveSnap();
+    if (gameState !== 'PLAYING') return;
+    if (startCountdown > 0 && startCountdown !== previous) sounds.playCountdownTick();
+    if (previous === 1 && startCountdown === 0) {
+      // Brenda keeps her glove snap; everyone else gets the starter's whistle
+      if (playerSkinId === 'midwife') sounds.playGloveSnap();
+      else sounds.playStartWhistle();
     }
   }, [startCountdown, gameState, playerSkinId]);
   // Initialize 1v1 challenger opponent for the chosen ladder node
@@ -1135,6 +1153,7 @@ export default function App() {
       setIsPushing(false);
       setIsSnipping(true);
       sounds.playSnip();
+      triggerHaptic([30]);
       setMatchTimeout(() => {
         setCleanCut(true);
         setExpression('triumphant');
@@ -1157,6 +1176,9 @@ export default function App() {
         }
         if (qualityScore >= 75) {
           newlyUnlocked.push('sentient_soul');
+        }
+        if (qualityTier === 'sentient' || qualityTier === 'transcendent') {
+          newlyUnlocked.push('grand_cru_pinch');
         }
         if (goldenAscended) {
           newlyUnlocked.push('golden_idol');
@@ -1239,6 +1261,7 @@ export default function App() {
     setIsSnapped(true);
     setExpression('snapped');
     sounds.playSnapBreak();
+    triggerHaptic([120, 60, 200]);
     setMatchTimeout(() => {
       sounds.playPlop(0.5, playerSkinId);
       const snappedLen = Number((lengthCm * 0.35).toFixed(1));
@@ -1302,7 +1325,18 @@ export default function App() {
   // Save record to local storage
   const saveRecord = (rec: SnipRecord) => {
     setBestRecords((prev) => {
-      const updated = [rec, ...prev].slice(0, 20);
+      // Newest 20 runs, plus any older run that still holds the best score, length or weight,
+      // so personal bests never quietly drop off. Same array, same key.
+      const all = [rec, ...prev];
+      const updated = all.slice(0, 20);
+      for (const pick of [
+        (r: SnipRecord) => r.totalPoints,
+        (r: SnipRecord) => r.lengthCm,
+        (r: SnipRecord) => r.weightGrams
+      ]) {
+        const best = all.reduce((a, b) => (pick(b) > pick(a) ? b : a), all[0]);
+        if (!updated.includes(best)) updated.push(best);
+      }
       try {
         localStorage.setItem('msa_records', JSON.stringify(updated));
       } catch {

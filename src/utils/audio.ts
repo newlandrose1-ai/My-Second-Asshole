@@ -451,6 +451,75 @@ class SoundEngine {
     osc.stop(now + 0.06);
   }
 
+  // Countdown: a dry wood-block tick for 3, 2, 1
+  playCountdownTick() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1250, now);
+    osc.frequency.exponentialRampToValueAtTime(700, now + 0.035);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  }
+
+  // The starter's whistle on zero: one short blast with a pea rattle
+  playStartWhistle() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const rattle = ctx.createOscillator();
+    const rattleDepth = ctx.createGain();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2900, now);
+    rattle.type = 'square';
+    rattle.frequency.setValueAtTime(38, now);
+    rattleDepth.gain.setValueAtTime(140, now);
+    rattle.connect(rattleDepth);
+    rattleDepth.connect(osc.frequency);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.07, now + 0.02);
+    gain.gain.setValueAtTime(0.07, now + 0.32);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    rattle.start(now);
+    osc.stop(now + 0.45);
+    rattle.stop(now + 0.45);
+  }
+
+  // Water getting close: a low two-note pulse, lower and doubled at 4 cm
+  playWaterWarning(level: number = 1) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const start = ctx.currentTime;
+    const notes = level >= 2 ? [196, 147, 196, 147] : [220, 165];
+    notes.forEach((freq, i) => {
+      const t = start + i * 0.11;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.11);
+    });
+  }
+
   // Quality Tier Up Sparkle Chime (Plays on advancing quality level)
   playQualityTierUp(tierLevel: number = 1) {
     const ctx = this.getContext();

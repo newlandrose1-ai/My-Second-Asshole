@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { GameMode, PlayerSkinId, PoopExpression, PoopQualityTier } from '../types/game';
-import { sounds } from '../utils/audio';
+import { sounds, triggerHaptic } from '../utils/audio';
 import { getAssProfile, evaluateAssPhysicsFrame } from '../utils/assEngine';
 import { getDrinkToneMeta } from '../utils/pooColor';
 
@@ -1153,6 +1153,7 @@ function updatePoopPhysics(
     screenShakeRef.current = thunkIntensity;
 
     sounds.playHeavyThunk(Math.max(0.8, weightGrams / 240), playerSkinId);
+    triggerHaptic([Math.round(Math.min(120, 30 + weightGrams / 4))]); // heavier log, longer thud
 
     if (onDropImpact) onDropImpact();
 
