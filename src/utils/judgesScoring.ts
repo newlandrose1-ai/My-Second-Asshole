@@ -11,11 +11,10 @@ import { composeMealProfile } from './gameData';
  * Provisional values — intended for playtest balancing without altering core poop physics.
  */
 export const JUDGES_SCORING_CONFIG = {
-  /** Cumulative score out of 30 required to win a Champion Bout (>= threshold wins) */
-  winThreshold: 18,
+  /** Score out of 30 required to win a Champion Bout, by map tier (>= threshold wins) */
+  winThresholdByTier: [17, 18, 18, 19] as const,
   minPerJudge: 1,
   maxPerJudge: 10,
-  maxTotal: 30 as const,
 
   /** Judge 1 (Major Caliper): Player combat (len*12 + mass) divided by rival benchmark */
   caliperRatioBands: [
@@ -34,15 +33,15 @@ export const JUDGES_SCORING_CONFIG = {
   /** Minimum benchmark floor when rival finished slightly under their nominal target */
   rivalActiveBenchmarkFloorFactor: 0.9,
 
-  /** Judge 2 (Madame Form): Existing 0–100% qualityScore thresholds (10 requires >=92% + cleanCut) */
+  /** Judge 2 (Madame Form): Existing 0–100% qualityScore thresholds (10 requires >=94% + cleanCut) */
   formQualityBands: [
-    { minQuality: 92, score: 10 },
-    { minQuality: 82, score: 9 },
-    { minQuality: 72, score: 8 },
-    { minQuality: 60, score: 7 },
-    { minQuality: 48, score: 6 },
-    { minQuality: 35, score: 5 },
-    { minQuality: 24, score: 4 }
+    { minQuality: 94, score: 10 },
+    { minQuality: 84, score: 9 },
+    { minQuality: 74, score: 8 },
+    { minQuality: 62, score: 7 },
+    { minQuality: 50, score: 6 },
+    { minQuality: 36, score: 5 },
+    { minQuality: 25, score: 4 }
   ] as const,
   droppedEarlyFormPenalty: 2,
 
@@ -56,13 +55,15 @@ export const JUDGES_SCORING_CONFIG = {
   ] as const,
   nerveMinFillFallbackBonus: 0.2,
   nerveSmackBonuses: {
-    threePlusClean: 2.5,
-    twoClean: 1.8,
-    oneClean: 1.0,
+    threePlusClean: 3.0,
+    twoClean: 2.2,
+    oneClean: 1.4,
     slappedThenDropped: 0.5
   },
   nerveRivalSnappedBonus: 0.5,
-  nerveGoldenBonus: 0.5
+  nerveGoldenBonus: 0.5,
+  /** NGX golden toilets */
+  nerveGoldenBowlBonus: 0.5
 } as const;
 
 const clampJudgeScore = (raw: number): number =>
@@ -190,7 +191,8 @@ function scoreFormJudge(record: SnipRecord): JudgeScoreEntry {
 function scoreNerveJudge(
   record: SnipRecord,
   opponent: Competitor | undefined,
-  waterDepthCm: number
+  waterDepthCm: number,
+  goldenBowl: boolean = false
 ): JudgeScoreEntry {
   const smacks = record.smackCount ?? 0;
   const emotions = record.emotionsExperiencedCount ?? 1;
@@ -231,6 +233,9 @@ function scoreNerveJudge(
     if (record.goldenAscended) {
       raw += JUDGES_SCORING_CONFIG.nerveGoldenBonus;
     }
+    if (goldenBowl) {
+      raw += JUDGES_SCORING_CONFIG.nerveGoldenBowlBonus;
+    }
 
     score = clampJudgeScore(raw);
   }
@@ -265,26 +270,74 @@ function scoreNerveJudge(
   };
 }
 
+/** How many NGX guest judges turn up: usually 1, sometimes 2, about one bout in ten all 3. */
+export function rollGuestJudgeCount(random: () => number = Math.random): number {
+  if (random() >= 0.35) return 1;
+  return random() < 0.1 / 0.35 ? 3 : 2;
+}
+
+const ALIEN_GLYPHS = ['⌬', '⏃', '⌖', '⍜', '⌭', '⍾', '⎔', '⌘', '⏚', '✦'];
+const ALIEN_NAMES = ['⌬⏃⌖-9', '⍜⌭⍾', '⎔⌘⏚'];
+
+function toGlyphScore(score: number): string {
+  const n = Math.max(1, Math.min(10, Math.round(score)));
+  if (n === 10) return '✦✦✦';
+  return ALIEN_GLYPHS[n - 1] + ALIEN_GLYPHS[(n * 3) % 9] + ALIEN_GLYPHS[(n * 7) % 9];
+}
+
+// Guests mostly agree with the house judges, nudged by quality.
+function scoreGuestJudge(record: SnipRecord, house: JudgeScoreEntry[], index: number): JudgeScoreEntry {
+  const houseAverage = house.reduce((sum, j) => sum + j.score, 0) / house.length;
+  const personality = [-0.2, 0.1, 0.1][index % 3];
+  const qualityNudge = ((record.qualityScore ?? 35) - 85) / 75;
+  const score = clampJudgeScore(houseAverage + personality + qualityNudge - (record.snapped ? 2.5 : 0));
+  return {
+    judgeId: `guest_${index + 1}`,
+    name: ALIEN_NAMES[index % 3],
+    title: '◆ NGX Guest Judge',
+    criterion: 'Guest verdict',
+    score,
+    reactionLine: score === 10 ? '◆ Perfect!' : score >= 8 ? '◆ Impressed' : score >= 5 ? '◆ Verdict' : '◆ Unimpressed',
+    breakdownNote: '◆ Guest judge',
+    isGuest: true,
+    alienVariant: index,
+    glyphScore: toGlyphScore(score)
+  };
+}
+
 export function evaluateChampionBoutWithJudges(
   record: SnipRecord,
   opponent: Competitor | undefined,
-  waterDepthCm: number
+  waterDepthCm: number,
+  guestJudgeCount: number = 0,
+  goldenBowl: boolean = false,
+  tier: number = 1
 ): JudgesEvaluationResult {
-  const j1 = scoreCaliperJudge(record, opponent);
-  const j2 = scoreFormJudge(record);
-  const j3 = scoreNerveJudge(record, opponent, waterDepthCm);
+  const house = [
+    scoreCaliperJudge(record, opponent),
+    scoreFormJudge(record),
+    scoreNerveJudge(record, opponent, waterDepthCm, goldenBowl)
+  ];
+  const guests = Array.from({ length: Math.max(0, Math.min(3, guestJudgeCount)) }, (_, i) =>
+    scoreGuestJudge(record, house, i)
+  );
+  const judges = [...house, ...guests];
 
-  const totalScore = j1.score + j2.score + j3.score;
-  const winThreshold = JUDGES_SCORING_CONFIG.winThreshold;
-  const won = totalScore >= winThreshold;
+  const totalScore = judges.reduce((sum, j) => sum + j.score, 0);
+  const maxTotal = judges.length * 10;
+  const tierIndex = Math.max(0, Math.min(3, Math.round(tier)));
+  // The bar is set out of 30, then scaled up when guests are judging.
+  const baseThreshold = JUDGES_SCORING_CONFIG.winThresholdByTier[tierIndex] - (goldenBowl ? 1 : 0);
+  const winThreshold = Math.round((baseThreshold / 30) * maxTotal);
 
   return {
-    judges: [j1, j2, j3],
+    judges,
     totalScore,
-    maxTotal: JUDGES_SCORING_CONFIG.maxTotal,
+    maxTotal,
+    goldenBowl,
     winThreshold,
-    won,
-    isPerfect: totalScore === JUDGES_SCORING_CONFIG.maxTotal,
+    won: totalScore >= winThreshold,
+    isPerfect: totalScore === maxTotal,
     opponentName: opponent?.name || 'Rival',
     opponentLengthCm: opponent?.currentLength || 0,
     opponentStatus: opponent?.status || 'snipped',

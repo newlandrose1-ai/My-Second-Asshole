@@ -1,6 +1,6 @@
 import {
+  BuildArchetype,
   Competitor,
-  DietModifier,
   LadderNode,
   StageConfig,
   PoopQualityTier,
@@ -138,6 +138,18 @@ export const PLAYER_SKINS: PlayerSkin[] = [
     skinDifference: 'Flapping Saggy Ass · Bottle Strap · Latex Fins',
     accentHex: '#06b6d4',
     skinTonePreview: ['#fae1cc', '#e5b394', '#06b6d4']
+  },
+  {
+    id: 'midwife',
+    name: 'Nurse Brenda',
+    age: 42,
+    demographic: 'Combat Midwife, 42',
+    ngx: true,
+    secret: true,
+    bio: 'Nurse Brenda, Combat Midwife. Twenty years coaching strangers through the hardest push of their lives. Blue scrubs down, latex gloves snapped around one cheek, ready for sterile purposes. Calm face. She has seen worse. Skin only — no stat changes.',
+    skinDifference: 'Blue Scrubs Down · Latex Gloves Snapped Round One Cheek',
+    accentHex: '#2563eb',
+    skinTonePreview: ['#dbeafe', '#93c5fd', '#1d4ed8']
   }
 ];
 
@@ -153,6 +165,7 @@ export function loadSavedPlayerSkin(): PlayerSkinId {
     if (saved && PLAYER_SKINS.some((s) => s.id === saved)) {
       return saved as PlayerSkinId;
     }
+    if (saved) localStorage.setItem('msa_player_skin', DEFAULT_PLAYER_SKIN_ID);
   } catch {
     // ignore
   }
@@ -254,6 +267,86 @@ export const MEAL_MAINS: MealComponent[] = [
       slapBonusMult: 1.35,
       scoreMult: 1.1
     }
+  },
+  // NGX
+  {
+    id: 'servo_pie',
+    name: 'Servo Pie, 3am',
+    shortName: 'Servo Pie',
+    category: 'main',
+    ngx: true,
+    visualDescription: 'Heat-lamp pie of uncertain vintage, gravy like axle grease.',
+    poopTraitLabel: 'Grease-Sealed · Heavy',
+    poopContribution: 'Dense gravy-bound log with a pastry shrapnel crust.',
+    specialTrait: 'Heat-Lamp Anchor: +34% density mass & +12% girth; -10% speed, +8% strain.',
+    accentHex: '#92400e',
+    specimenColors: ['#b45309', '#78350f', '#451a03'],
+    effects: {
+      bonusWeightMult: 1.34,
+      girthScale: 1.12,
+      pushSpeedMult: 0.9,
+      tensionRiseMult: 1.08,
+    },
+  },
+  {
+    id: 'gozleme_wrap',
+    name: 'Festival Gozleme Wrap',
+    shortName: 'Gozleme',
+    category: 'main',
+    ngx: true,
+    visualDescription: 'Blistered flatbread folded around spinach, feta and festival dust.',
+    poopTraitLabel: 'Blistered Green · Elastic',
+    poopContribution: 'Stretchy green-flecked log that refuses to snap clean.',
+    specialTrait: 'Festival Elastic: +30% snap grip & +14% grade gain; -12% density mass.',
+    accentHex: '#65a30d',
+    specimenColors: ['#84cc16', '#4d7c0f', '#365314'],
+    effects: {
+      tensileStrengthMult: 1.3,
+      qualityGainMult: 1.14,
+      bonusWeightMult: 0.88,
+    },
+  },
+  {
+    id: 'concrete_meatloaf',
+    name: 'Concrete Mixer Meatloaf',
+    shortName: 'Concrete Meatloaf',
+    category: 'main',
+    ngx: true,
+    buildArchetype: 'powerhouse',
+    visualDescription: 'A loaf with the density of a building site and the confidence to match.',
+    poopTraitLabel: 'Reinforced · Heavy',
+    poopContribution: 'Rebar-dense powerhouse log that arrives all at once.',
+    specialTrait: '◆ BUILD POWERHOUSE: +45% push, +35% mass; -33% relief rate, -45% fart vent, +18% slap risk.',
+    accentHex: '#78716c',
+    specimenColors: ['#57534e', '#44403c', '#1c1917'],
+    effects: {
+      pushSpeedMult: 1.45,
+      bonusWeightMult: 1.35,
+      cooldownMult: 0.67,
+      fartVentMult: 0.55,
+      slapRiskMod: 18,
+    },
+  },
+  {
+    id: 'bean_volcano',
+    name: 'Baked Bean Volcano',
+    shortName: 'Bean Volcano',
+    category: 'main',
+    ngx: true,
+    buildArchetype: 'vent',
+    visualDescription: 'A steaming mound of beans with a crater that burps on its own schedule.',
+    poopTraitLabel: 'Volcanic · Gassy',
+    poopContribution: 'Wide, bubbling log venting pressure from every seam.',
+    specialTrait: '◆ BUILD VENT: +80% fart vent, -40% tension rise, +25% girth; -25% push, +10% slap risk.',
+    accentHex: '#ea580c',
+    specimenColors: ['#f97316', '#c2410c', '#7c2d12'],
+    effects: {
+      fartVentMult: 1.8,
+      tensionRiseMult: 0.6,
+      pushSpeedMult: 0.75,
+      girthScale: 1.25,
+      slapRiskMod: 10,
+    },
   }
 ];
 
@@ -337,6 +430,83 @@ export const MEAL_DRINKS: MealComponent[] = [
       slapRiskMod: -8,
       qualityGainMult: 1.12
     }
+  },
+  // NGX
+  {
+    id: 'double_down_shake',
+    name: 'Double-Down Thickshake',
+    shortName: 'Thickshake',
+    category: 'drink',
+    ngx: true,
+    visualDescription: 'A shake so thick the straw stands up and salutes.',
+    poopTraitLabel: 'Pale Cement · Slow Set',
+    poopContribution: 'Pale, slow-setting log with a dairy sheen.',
+    specialTrait: 'Cement Set: +20% snap grip, +18% density & +19% relief rate.',
+    accentHex: '#e7e5e4',
+    specimenColors: ['#e7e5e4', '#a8a29e', '#57534e'],
+    effects: {
+      tensileStrengthMult: 1.2,
+      bonusWeightMult: 1.18,
+      cooldownMult: 1.19,
+    },
+  },
+  {
+    id: 'roadhouse_coffee',
+    name: 'Roadhouse Coffee, Midnight',
+    shortName: 'Roadhouse Coffee',
+    category: 'drink',
+    ngx: true,
+    visualDescription: 'Burnt filter coffee that has seen the whole highway.',
+    poopTraitLabel: 'Tar Black · Hyper',
+    poopContribution: 'Tar-dark log, jittering at the edges.',
+    specialTrait: 'Highway Jitters: +24% speed & +30% Fart relief; +14% strain rise.',
+    accentHex: '#292524',
+    specimenColors: ['#44403c', '#292524', '#0c0a09'],
+    effects: {
+      pushSpeedMult: 1.24,
+      fartVentMult: 1.3,
+      tensionRiseMult: 1.14,
+    },
+  },
+  {
+    id: 'espresso_iv',
+    name: 'Industrial Espresso IV',
+    shortName: 'Espresso IV',
+    category: 'drink',
+    ngx: true,
+    buildArchetype: 'powerhouse',
+    visualDescription: 'A drip bag of espresso, plumbed straight in. No cup. No mercy.',
+    poopTraitLabel: 'Jittering · Brittle',
+    poopContribution: 'Fast, dark, trembling log with hairline cracks.',
+    specialTrait: '◆ BUILD POWERHOUSE: +30% push; +40% tension rise, -30% grip, -20% grade gain.',
+    accentHex: '#292524',
+    specimenColors: ['#44403c', '#1c1917', '#0c0a09'],
+    effects: {
+      pushSpeedMult: 1.3,
+      tensionRiseMult: 1.4,
+      tensileStrengthMult: 0.7,
+      qualityGainMult: 0.8,
+    },
+  },
+  {
+    id: 'prune_soda',
+    name: 'Sparkling Prune Soda',
+    shortName: 'Prune Soda',
+    category: 'drink',
+    ngx: true,
+    buildArchetype: 'vent',
+    visualDescription: 'Fizzy prune soda that fizzes back.',
+    poopTraitLabel: 'Effervescent · Loose',
+    poopContribution: 'Bubbly, fast-venting log with a sparkling finish.',
+    specialTrait: '◆ BUILD VENT: +60% fart vent, +43% relief rate, +10% score; -25% grip.',
+    accentHex: '#7e22ce',
+    specimenColors: ['#a855f7', '#7e22ce', '#3b0764'],
+    effects: {
+      fartVentMult: 1.6,
+      cooldownMult: 1.43,
+      tensileStrengthMult: 0.75,
+      scoreMult: 1.1,
+    },
   }
 ];
 
@@ -412,8 +582,119 @@ export const MEAL_SIDES: MealComponent[] = [
       cooldownMult: 1.18,
       slapRiskMod: -10
     }
+  },
+  // NGX
+  {
+    id: 'servo_sushi',
+    name: 'Gas-Station Sushi',
+    shortName: 'Servo Sushi',
+    category: 'side',
+    ngx: true,
+    visualDescription: 'A brave plastic tray, best-before a rumour.',
+    poopTraitLabel: 'Risky Rice · Wildcard',
+    poopContribution: 'Rice-studded log with a dangerous sparkle.',
+    specialTrait: 'Wildcard Tray: +26% score & +20% slap jackpot; +12% drop risk.',
+    accentHex: '#f43f5e',
+    specimenColors: ['#fda4af', '#e11d48', '#881337'],
+    effects: { scoreMult: 1.26, slapBonusMult: 1.2, slapRiskMod: 12 },
+  },
+  {
+    id: 'chilli_crisp',
+    name: 'Chilli Crisp Everything',
+    shortName: 'Chilli Crisp',
+    category: 'side',
+    ngx: true,
+    visualDescription: 'A spoon of red oil and crunch on absolutely everything.',
+    poopTraitLabel: 'Red Oil · Crunch',
+    poopContribution: 'Glossy red-oil log flecked with crisp chilli shards.',
+    specialTrait: 'Crisp Heat: +18% speed & +16% grade gain; +10% strain rise.',
+    accentHex: '#dc2626',
+    specimenColors: ['#ef4444', '#b91c1c', '#7f1d1d'],
+    effects: {
+      pushSpeedMult: 1.18,
+      qualityGainMult: 1.16,
+      tensionRiseMult: 1.1,
+    },
+  },
+  {
+    id: 'psyllium_pudding',
+    name: 'Psyllium Cement Pudding',
+    shortName: 'Psyllium Cement',
+    category: 'side',
+    ngx: true,
+    buildArchetype: 'grip',
+    visualDescription: 'Fibre pudding that sets like footpath concrete.',
+    poopTraitLabel: 'Cemented · Unbreakable',
+    poopContribution: 'Slow, iron-gripped log that will not drop for anyone.',
+    specialTrait: '◆ BUILD GRIP: +60% grip, -25% slap risk; -20% push, +25% tension rise.',
+    accentHex: '#a16207',
+    specimenColors: ['#ca8a04', '#854d0e', '#422006'],
+    effects: {
+      tensileStrengthMult: 1.6,
+      slapRiskMod: -25,
+      pushSpeedMult: 0.8,
+      tensionRiseMult: 1.25,
+    },
+  },
+  {
+    id: 'grip_gummies',
+    name: 'Grip-Strength Gummies',
+    shortName: 'Grip Gummies',
+    category: 'side',
+    ngx: true,
+    buildArchetype: 'grip',
+    visualDescription: 'Hand-exerciser gummies. Chew. Squeeze. Hold on.',
+    poopTraitLabel: 'Elastic Grip · Jackpot',
+    poopContribution: 'Springy log that turns cheek smacks into points.',
+    specialTrait: '◆ BUILD GRIP: +35% grip, +40% slap bonus; -25% grade gain, -30% fart vent.',
+    accentHex: '#059669',
+    specimenColors: ['#34d399', '#059669', '#064e3b'],
+    effects: {
+      tensileStrengthMult: 1.35,
+      slapBonusMult: 1.4,
+      qualityGainMult: 0.75,
+      fartVentMult: 0.7,
+    },
   }
 ];
+
+type BuildScores = Record<BuildArchetype, number>;
+
+// How far a meal leans towards each build. Parts made for a build get a small bonus.
+export function getBuildScores(meal: MealSelection): BuildScores {
+  const parts = [
+    MEAL_MAINS.find((m) => m.id === meal.mainId),
+    MEAL_DRINKS.find((m) => m.id === meal.drinkId),
+    MEAL_SIDES.find((m) => m.id === meal.sideId)
+  ];
+  const scores: BuildScores = { powerhouse: 0, vent: 0, grip: 0 };
+  for (const part of parts) {
+    if (!part) continue;
+    const e = part.effects;
+    scores.powerhouse += (e.pushSpeedMult ?? 1) - 1 + ((e.bonusWeightMult ?? 1) - 1);
+    scores.vent += (e.fartVentMult ?? 1) - 1 + (1 - (e.tensionRiseMult ?? 1)) + ((e.cooldownMult ?? 1) - 1) * 0.5;
+    scores.grip += (e.tensileStrengthMult ?? 1) - 1 - (e.slapRiskMod ?? 0) / 100;
+    if (part.buildArchetype) scores[part.buildArchetype] += 0.25;
+  }
+  return scores;
+}
+
+export function hasBuildPart(meal: MealSelection): boolean {
+  return [
+    MEAL_MAINS.find((m) => m.id === meal.mainId),
+    MEAL_DRINKS.find((m) => m.id === meal.drinkId),
+    MEAL_SIDES.find((m) => m.id === meal.sideId)
+  ].some((part) => !!part?.buildArchetype);
+}
+
+export function getBuildName(meal: MealSelection): string {
+  const scores = getBuildScores(meal);
+  const ranked = [scores.powerhouse, scores.vent, scores.grip].sort((a, b) => b - a);
+  const top = ranked[0];
+  if (top < 0.55) return 'BALANCED';
+  if (top - ranked[1] < 0.12) return 'HYBRID';
+  return top === scores.powerhouse ? 'POWERHOUSE' : top === scores.vent ? 'VENT MASTER' : 'GRIP LOCK';
+}
 
 export const DEFAULT_MEAL_SELECTION: MealSelection = {
   mainId: 'oat_brioche',
@@ -540,11 +821,11 @@ export function composeMealProfile(selection: MealSelection): ComposedMealProfil
   const pushSpeedMult = clampStat(mult('pushSpeedMult'), 0.78, 1.62);
   const tensileStrengthMult = clampStat(mult('tensileStrengthMult'), 0.75, 1.78);
   const tensionRiseMult = clampStat(mult('tensionRiseMult'), 0.65, 1.52);
-  const cooldownMult = clampStat(mult('cooldownMult'), 0.85, 2.05);
-  const fartVentMult = clampStat(mult('fartVentMult'), 0.9, 1.85);
+  const cooldownMult = clampStat(mult('cooldownMult'), 0.6, 2.05);
+  const fartVentMult = clampStat(mult('fartVentMult'), 0.72, 2);
   const bonusWeightMult = clampStat(mult('bonusWeightMult'), 0.85, 1.82);
   const girthScale = clampStat(mult('girthScale'), 0.9, 1.32);
-  const qualityGainMult = clampStat(mult('qualityGainMult'), 0.9, 1.65);
+  const qualityGainMult = clampStat(mult('qualityGainMult'), 0.72, 1.65);
   const slapRiskMod = Math.max(
     -18,
     Math.min(26, Math.round((main.effects.slapRiskMod ?? 0) + (drink.effects.slapRiskMod ?? 0) + (side.effects.slapRiskMod ?? 0)))
@@ -616,14 +897,6 @@ export function composeMealProfile(selection: MealSelection): ComposedMealProfil
     tradeOffSummary
   };
 }
-
-export const DIET_MODIFIERS: DietModifier[] = [
-  composeMealProfile(migrateLegacyDietToMeal('balanced')),
-  composeMealProfile(migrateLegacyDietToMeal('ghost_pepper')),
-  composeMealProfile(migrateLegacyDietToMeal('mega_fiber')),
-  composeMealProfile(migrateLegacyDietToMeal('triple_espresso')),
-  composeMealProfile(migrateLegacyDietToMeal('cheesy_curry'))
-];
 
 export const ALL_COMPETITORS: Record<string, Competitor> = {
   big_tony: {
@@ -910,7 +1183,7 @@ export const TOURNAMENT_LADDER_NODES: LadderNode[] = [
     district: 'Midtown East',
     tintHex: '#deefe9',
     waterDepthCm: 53,
-    nextIds: ['t2_barista', 't2_diablo']
+    nextIds: ['t2_barista', 't2_diablo', 'ngx_gilded_servo']
   },
   // Round 3 — North Market Final Food Stands (tightening up LEFT as final stands approach)
   {
@@ -967,7 +1240,40 @@ export const TOURNAMENT_LADDER_NODES: LadderNode[] = [
     district: 'Final Stands East',
     tintHex: '#fad8d3',
     waterDepthCm: 56,
-    nextIds: ['t3_boss']
+    nextIds: ['t3_boss', 'ngx_gold_suite']
+  },
+  // NGX golden stops
+  {
+    id: 'ngx_gilded_servo',
+    tier: 2,
+    col: 4,
+    mapPos: { x: 91, y: 48 },
+    competitorId: 'chili_diablo',
+    arenaName: 'The Gilded Servo',
+    toiletStopName: '24K Servo WC',
+    shortStopLabel: '◆ Gilded Servo',
+    district: 'NGX Wing',
+    tintHex: '#f6e59d',
+    waterDepthCm: 58,
+    nextIds: ['t2_diablo', 'ngx_gold_suite'],
+    ngxOnly: true,
+    goldenToilet: true
+  },
+  {
+    id: 'ngx_gold_suite',
+    tier: 3,
+    col: 1,
+    mapPos: { x: 88, y: 13 },
+    competitorId: 'sir_flushelot',
+    arenaName: 'Executive Gold Suite',
+    toiletStopName: 'Boardroom Gold Throne',
+    shortStopLabel: '◆ Gold Suite',
+    district: 'NGX Wing',
+    tintHex: '#f2d672',
+    waterDepthCm: 62,
+    nextIds: ['t3_boss'],
+    ngxOnly: true,
+    goldenToilet: true
   },
   // Round 4 — VIP Crown Rotunda (upper-left climax overlooking Atrium Fountain)
   {

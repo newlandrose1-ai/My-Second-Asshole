@@ -72,6 +72,55 @@ export const DRINK_TONE_META: Record<string, DrinkToneMeta> = {
     highlightTint: 'rgba(202, 238, 234, 0.46)',
     glossAlpha: 0.54,
     mottleColor: 'rgba(34, 96, 94, 0.28)'
+  },
+  // NGX drinks
+  double_down_shake: {
+    id: 'double_down_shake',
+    label: 'Pale Cement',
+    swatchHex: '#a8a29e',
+    tintHighlight: '#e7e5e4',
+    tintMid: '#a8a29e',
+    tintShadow: '#57534e',
+    strength: 0.34,
+    highlightTint: 'rgba(255, 255, 255, 0.5)',
+    glossAlpha: 0.46,
+    mottleColor: 'rgba(120, 113, 108, 0.26)'
+  },
+  roadhouse_coffee: {
+    id: 'roadhouse_coffee',
+    label: 'Tar Black',
+    swatchHex: '#292524',
+    tintHighlight: '#44403c',
+    tintMid: '#292524',
+    tintShadow: '#0c0a09',
+    strength: 0.5,
+    highlightTint: 'rgba(231, 229, 228, 0.42)',
+    glossAlpha: 0.62,
+    mottleColor: 'rgba(12, 10, 9, 0.34)'
+  },
+  espresso_iv: {
+    id: 'espresso_iv',
+    label: 'IV Espresso',
+    swatchHex: '#1c1917',
+    tintHighlight: '#44403c',
+    tintMid: '#1c1917',
+    tintShadow: '#0c0a09',
+    strength: 0.54,
+    highlightTint: 'rgba(245, 224, 196, 0.5)',
+    glossAlpha: 0.7,
+    mottleColor: 'rgba(12, 10, 9, 0.38)'
+  },
+  prune_soda: {
+    id: 'prune_soda',
+    label: 'Effervescent Plum',
+    swatchHex: '#7e22ce',
+    tintHighlight: '#a855f7',
+    tintMid: '#7e22ce',
+    tintShadow: '#3b0764',
+    strength: 0.46,
+    highlightTint: 'rgba(243, 232, 255, 0.5)',
+    glossAlpha: 0.66,
+    mottleColor: 'rgba(88, 28, 135, 0.3)'
   }
 };
 

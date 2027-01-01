@@ -37,6 +37,7 @@ class SoundEngine {
   private ambienceSources: Array<AudioBufferSourceNode | OscillatorNode> = [];
   private ambienceTimer: number | null = null;
   private lastFlushAmbienceAt: number = 0;
+  private lastGloveSnapAt: number = 0;
   private lastEventKind: string = '';
 
   // Character-specific ambient world loop & musical fart state
@@ -242,6 +243,50 @@ class SoundEngine {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.06);
+  }
+
+  // Nurse Brenda's match-start sound: a latex stretch, then the snap.
+  playGloveSnap() {
+    const now = Date.now();
+    if (now - this.lastGloveSnapAt < 1000) return;
+    this.lastGloveSnapAt = now;
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    const stretch = ctx.createOscillator();
+    const stretchGain = ctx.createGain();
+    const stretchFilter = ctx.createBiquadFilter();
+    stretch.type = 'sawtooth';
+    stretch.frequency.setValueAtTime(900, t + 0.03);
+    stretch.frequency.exponentialRampToValueAtTime(2400, t + 0.19);
+    stretchFilter.type = 'bandpass';
+    stretchFilter.frequency.setValueAtTime(1800, t);
+    stretchFilter.Q.value = 6;
+    stretchGain.gain.setValueAtTime(0.0001, t + 0.03);
+    stretchGain.gain.exponentialRampToValueAtTime(0.06, t + 0.16);
+    stretchGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.21);
+    stretch.connect(stretchFilter);
+    stretchFilter.connect(stretchGain);
+    stretchGain.connect(ctx.destination);
+    stretch.start(t + 0.03);
+    stretch.stop(t + 0.23);
+
+    const frames = Math.floor(ctx.sampleRate * 0.05);
+    const buffer = ctx.createBuffer(1, frames, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < frames; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / frames) ** 2;
+    const snap = ctx.createBufferSource();
+    snap.buffer = buffer;
+    const snapGain = ctx.createGain();
+    snapGain.gain.value = 0.5;
+    const snapFilter = ctx.createBiquadFilter();
+    snapFilter.type = 'highpass';
+    snapFilter.frequency.value = 1200;
+    snap.connect(snapFilter);
+    snapFilter.connect(snapGain);
+    snapGain.connect(ctx.destination);
+    snap.start(t);
   }
 
   // Straining push sound (comic low groan/pulse — or Br0d1e's dot-matrix/inkjet printer stepper buzz!)

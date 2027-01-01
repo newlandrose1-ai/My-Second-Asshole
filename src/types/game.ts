@@ -61,6 +61,8 @@ export interface LadderNode {
   waterDepthCm: number;
   nextIds: string[];
   isBoss?: boolean;
+  ngxOnly?: boolean; // only reachable with NGX on
+  goldenToilet?: boolean; // +10% points, bowl bonus from the Nerve judge
 }
 
 export type PlayerSkinId =
@@ -75,7 +77,8 @@ export type PlayerSkinId =
   | 'guy_manson'
   | 'br0d1e'
   | 'jace'
-  | 'nigel';
+  | 'nigel'
+  | 'midwife';
 
 export interface PlayerSkin {
   id: PlayerSkinId;
@@ -86,9 +89,13 @@ export interface PlayerSkin {
   skinDifference: string;
   accentHex: string;
   skinTonePreview: [string, string, string];
+  ngx?: boolean; // only playable with NGX on
+  secret?: boolean; // hidden until revealed
 }
 
 export type MealCategory = 'main' | 'drink' | 'side';
+
+export type BuildArchetype = 'powerhouse' | 'vent' | 'grip';
 
 export interface MealStatModifiers {
   pushSpeedMult: number;
@@ -116,6 +123,8 @@ export interface MealComponent {
   accentHex: string;
   specimenColors: [string, string, string];
   effects: Partial<MealStatModifiers>;
+  ngx?: boolean; // only selectable with NGX on
+  buildArchetype?: BuildArchetype;
 }
 
 export interface MealSelection {
@@ -225,7 +234,7 @@ export interface SnipRecord {
   precisionPassed?: boolean;
 }
 
-export type JudgeId = 'caliper' | 'form' | 'nerve';
+export type JudgeId = 'caliper' | 'form' | 'nerve' | `guest_${number}`;
 
 export interface JudgeScoreEntry {
   judgeId: JudgeId;
@@ -235,12 +244,16 @@ export interface JudgeScoreEntry {
   score: number; // whole integer 1..10
   reactionLine: string;
   breakdownNote: string;
+  isGuest?: boolean; // NGX alien guest judge
+  alienVariant?: number;
+  glyphScore?: string;
 }
 
 export interface JudgesEvaluationResult {
-  judges: [JudgeScoreEntry, JudgeScoreEntry, JudgeScoreEntry];
-  totalScore: number; // integer 3..30
-  maxTotal: 30;
+  judges: JudgeScoreEntry[]; // 3 house judges, plus 0-3 NGX guests
+  totalScore: number;
+  maxTotal: number; // 10 per judge
+  goldenBowl: boolean;
   winThreshold: number;
   won: boolean;
   isPerfect: boolean;

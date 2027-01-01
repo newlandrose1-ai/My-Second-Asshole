@@ -168,7 +168,7 @@ export interface EffectiveGameplayStats {
 const clampStat = (val: number, min: number, max: number) =>
   Math.min(max, Math.max(min, Number(val.toFixed(3))));
 
-export const ASS_PROFILES: Record<PlayerSkinId, AssProfile> = {
+const BASE_ASS_PROFILES: Record<Exclude<PlayerSkinId, 'midwife'>, AssProfile> = {
   big_pete: {
     id: 'big_pete',
     anatomy: {
@@ -798,6 +798,21 @@ export const ASS_PROFILES: Record<PlayerSkinId, AssProfile> = {
   }
 };
 
+// A skin that plays exactly like another character, with its own description.
+function skinOnly(base: AssProfile, id: PlayerSkinId, playstyleTitle: string, playstyleSummary: string): AssProfile {
+  return { ...base, id, gameplay: { ...base.gameplay, playstyleTitle, playstyleSummary } };
+}
+
+export const ASS_PROFILES: Record<PlayerSkinId, AssProfile> = {
+  ...BASE_ASS_PROFILES,
+  midwife: skinOnly(
+    BASE_ASS_PROFILES.big_pete,
+    'midwife',
+    'Pushing Specialist (Skin Only)',
+    'No stat changes · glove snap on match start'
+  )
+};
+
 export function getAssProfile(skinId?: PlayerSkinId): AssProfile {
   return (skinId && ASS_PROFILES[skinId]) || ASS_PROFILES.big_pete;
 }
@@ -811,11 +826,11 @@ export function composeEffectiveGameplayStats(
     pushSpeedMult: clampStat(meal.pushSpeedMult * g.pushSpeedMult, 0.72, 1.85),
     tensileStrengthMult: clampStat(meal.tensileStrengthMult * g.tensileStrengthMult, 0.7, 2.05),
     tensionRiseMult: clampStat(meal.tensionRiseMult * g.tensionRiseMult, 0.58, 1.65),
-    cooldownMult: clampStat(meal.cooldownMult * g.cooldownMult, 0.8, 2.4),
-    fartVentMult: clampStat(meal.fartVentMult * g.fartVentMult, 0.85, 2.2),
+    cooldownMult: clampStat(meal.cooldownMult * g.cooldownMult, 0.55, 2.4),
+    fartVentMult: clampStat(meal.fartVentMult * g.fartVentMult, 0.68, 2.3),
     bonusWeightMult: clampStat(meal.bonusWeightMult * g.bonusWeightMult, 0.78, 2.15),
     girthScale: clampStat(meal.girthScale * g.girthScaleMult, 0.82, 1.48),
-    qualityGainMult: clampStat(meal.qualityGainMult * g.qualityGainMult, 0.82, 1.9),
+    qualityGainMult: clampStat(meal.qualityGainMult * g.qualityGainMult, 0.68, 1.9),
     slapRiskMod: Math.round(meal.slapRiskMod + g.slapRiskMod),
     slapBonusMult: clampStat(meal.slapBonusMult * g.slapBonusMult, 0.85, 2.0),
     shartChanceMult: clampStat(g.shartChanceMult, 0.65, 1.45),
