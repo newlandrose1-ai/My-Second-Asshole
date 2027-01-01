@@ -288,16 +288,22 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               <ChevronLeftIcon className="w-5 h-5 stroke-[2.5]" />
             </button>
             <div className="min-w-0">
-              <h2 className="text-xl sm:text-2xl name-treatment leading-none truncate">
+              <h2 className="text-[clamp(13px,3.9vw,20px)] sm:text-2xl name-treatment leading-none sm:truncate">
                 Where — Food Court Map
               </h2>
-              <p className="text-[11px] font-mono text-[#5c4a40] truncate mt-0.5">
-                Pick a toilet stop path · Every challenger packs a custom poo build
+              <p className="text-[11px] font-mono text-[#5c4a40] max-sm:leading-tight sm:truncate mt-1 sm:mt-0.5">
+                <strong className="sm:hidden text-[#52390b]">
+                  {'Stop '}
+                  {currentStop}
+                  {'/4 · '}
+                </strong>
+                Pick a toilet stop
+                <span className="hidden sm:inline"> path · Every challenger packs a custom poo build</span>
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-display font-bold text-[#52390b] bg-gradient-to-b from-[#fbf0ba] to-[#f2d672] border-2 border-[#a88227] px-3 py-1 rounded-full shadow-[0_2px_8px_rgba(217,164,56,0.28)] tabular-nums whitespace-nowrap">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs sm:text-sm font-display font-bold text-[#52390b] bg-gradient-to-b from-[#fbf0ba] to-[#f2d672] border-2 border-[#a88227] px-3 py-1 rounded-full shadow-[0_2px_8px_rgba(217,164,56,0.28)] tabular-nums whitespace-nowrap">
               <CrownGoldIcon className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {'Stop '}
@@ -369,7 +375,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               <div className="text-[10px] uppercase tracking-wider font-bold text-[#8f3828]">
                 Next route decision
               </div>
-              <div className="font-display font-bold text-sm text-[#2b211c] truncate">
+              <div className="font-display font-bold text-sm max-sm:leading-tight text-[#2b211c] sm:truncate">
                 {nextStop
                   ? `${nextStop.shortStopLabel} · ${ALL_COMPETITORS[nextStop.competitorId].name}`
                   : 'Crown route unlocked'}
@@ -421,7 +427,9 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
           <div className="relative z-20 flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] bg-[#fffaf0] border-2 border-[#c9973f] shadow-[inset_0_-3px_0_#c0392b] text-[11px] font-mono">
             <span className="inline-flex items-center gap-1.5 font-bold text-[#2b211c] min-w-0">
               <CompassIcon className="w-3.5 h-3.5 text-[#a84234]" />
-              <span className="truncate">Westfield Food Court Floorplan · Level 2 Restrooms</span>
+              <span className="sm:truncate">
+                Westfield Food Court Floorplan<span className="hidden sm:inline"> · Level 2 Restrooms</span>
+              </span>
             </span>
             <span className="text-[#5c4a40] hidden sm:inline">Tap any toilet stop to scout rival build</span>
           </div>
@@ -1158,8 +1166,15 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] sm:text-[11px] font-display font-bold text-[#2b211c] leading-tight truncate">
-                    {node.shortStopLabel}
+                  <div className="-mx-1 sm:mx-0 text-[9.5px] sm:text-[11px] font-display font-bold text-[#2b211c] leading-tight truncate">
+                    {node.shortStopLabel.startsWith('◆ ') ? (
+                      <>
+                        <span className="hidden sm:inline">◆ </span>
+                        {node.shortStopLabel.slice(2)}
+                      </>
+                    ) : (
+                      node.shortStopLabel
+                    )}
                   </div>
                   <div className="text-[9.5px] sm:text-[10px] font-mono text-[#5c4a40] tabular-nums truncate">
                     {opp.targetLength}
@@ -1232,16 +1247,16 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   <StallIcon nodeId={scoutedNode.id} className="w-7 h-7" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#8f3828] truncate">
+                  <div className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#8f3828] max-sm:leading-tight sm:truncate">
                     {'Stop '}
                     {scoutedNode.tier + 1}
                     {' · '}
                     {scoutedNode.district}
                   </div>
-                  <h3 className="text-base sm:text-lg name-treatment leading-tight truncate">
+                  <h3 className="text-base sm:text-lg name-treatment leading-tight sm:truncate">
                     {scoutedNode.toiletStopName}
                   </h3>
-                  <div className="text-[11px] font-mono text-[#5c4a40] truncate">{scoutedNode.arenaName}</div>
+                  <div className="text-[11px] font-mono text-[#5c4a40] sm:truncate">{scoutedNode.arenaName}</div>
                 </div>
               </div>
               <span
@@ -1262,16 +1277,16 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                 <RivalAvatar competitorId={scoutedOpponent.id} className="w-11 h-11 block" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm name-treatment truncate">
+                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1">
+                  <span className="text-sm name-treatment max-sm:leading-tight sm:truncate">
                     {scoutedNode.goldenToilet ? '◆ ' : ''}
                     {scoutedOpponent.name}
                   </span>
-                  <span className="text-[10.5px] font-mono font-bold text-[#6b5514] bg-[#fcf4ce] border border-[#c7ab4e] px-2 py-0.5 rounded-lg shrink-0 max-w-[45%] truncate">
+                  <span className="text-[10.5px] font-mono font-bold text-[#6b5514] bg-[#fcf4ce] border border-[#c7ab4e] px-2 py-0.5 rounded-lg sm:shrink-0 sm:max-w-[45%] sm:truncate">
                     {scoutedOppProfile.rpgArchetype}
                   </span>
                 </div>
-                <p className="text-[11px] font-mono text-[#5c4a40] italic truncate mt-0.5">
+                <p className="text-[11px] font-mono text-[#5c4a40] italic max-sm:leading-snug sm:truncate mt-1 sm:mt-0.5">
                   “{scoutedOpponent.dialogue}”
                 </p>
               </div>
@@ -1319,7 +1334,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                       <MealComponentIcon itemId={item.id} className="w-4 h-4 shrink-0" />
                       <div className="min-w-0">
                         <div className="text-[8.5px] font-mono uppercase text-[#7c6556] font-bold">{tag}</div>
-                        <div className="text-[10px] font-display font-bold text-[#2b211c] truncate">
+                        <div className="text-[10px] font-display font-bold text-[#2b211c] max-sm:leading-tight sm:truncate">
                           {item.shortName}
                         </div>
                       </div>
@@ -1379,11 +1394,11 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                 <button
                   type="button"
                   onClick={onChangeWho}
-                  className="plaque-btn min-h-[44px] px-2.5 rounded-xl flex items-center justify-between gap-1.5 text-xs font-bold text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] min-w-0"
+                  className="plaque-btn min-h-[44px] px-2.5 rounded-xl flex items-center justify-center sm:justify-between gap-1.5 text-xs font-bold text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] min-w-0"
                 >
                   <span className="inline-flex items-center gap-1.5 min-w-0">
                     <PlayerSkinAvatar skinId={playerSkinId} className="w-6 h-6 shrink-0" />
-                    <span className="truncate">{getPlayerSkin(playerSkinId).name}</span>
+                    <span className="hidden sm:inline truncate">{getPlayerSkin(playerSkinId).name}</span>
                   </span>
                   <span className="text-[#a84234] shrink-0">Change Who</span>
                 </button>
@@ -1391,9 +1406,9 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               <button
                 type="button"
                 onClick={onCustomizeFighter}
-                className="plaque-btn min-h-[44px] px-2.5 rounded-xl flex items-center justify-between gap-1.5 text-xs font-bold text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] min-w-0"
+                className="plaque-btn min-h-[44px] px-2.5 rounded-xl flex items-center justify-center sm:justify-between gap-1.5 text-xs font-bold text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] min-w-0"
               >
-                <span className="truncate">
+                <span className="hidden sm:inline truncate">
                   {mealProfile.rpgArchetype}
                   {' ('}
                   {mealProfile.main.shortName})

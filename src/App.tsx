@@ -2045,20 +2045,25 @@ export default function App() {
                     <MealComponentIcon itemId={selectedDiet.drink.id} className="w-4 h-4 shrink-0" />
                     <MealComponentIcon itemId={selectedDiet.side.id} className="w-4 h-4 shrink-0" />
                   </span>
-                  <span className="truncate max-w-[74px] sm:max-w-[140px]">{activePlayerSkin.name}</span>
+                  <span
+                    className={`max-w-[42px] sm:max-w-[140px] text-left text-[10px] leading-[1.1] sm:text-xs sm:truncate ${gameMode === 'PRECISION_SNIP' ? 'hidden sm:inline' : ''}`}
+                  >
+                    {activePlayerSkin.name}
+                  </span>
                 </button>
-                <div className="min-w-0 text-xs font-mono text-[#5c4a40] truncate pl-0.5">
+                <div className="min-w-0 text-xs font-mono text-[#5c4a40] sm:truncate pl-0.5">
                   {gameMode === 'TOURNAMENT' ? (
                     <>
                       <strong className="text-[#a84234]">R{boutNode.tier + 1}/4</strong>
-                      <span className="mx-1">·</span>
-                      <span className="text-[#2b211c] font-semibold">
+                      {/* Below lg the rival's name is in the bar right underneath */}
+                      <span className="hidden sm:inline mx-1">·</span>
+                      <span className="hidden sm:inline text-[#2b211c] font-semibold">
                         {'vs '}
                         {activeOpponent.name}
                       </span>
                     </>
                   ) : (
-                    <strong className="text-[#a84234]">
+                    <strong className="hidden sm:inline text-[#a84234]">
                       {'Target '}
                       {precisionTargetCm.toFixed(1)}
                       {' cm'}

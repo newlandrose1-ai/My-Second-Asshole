@@ -580,7 +580,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                 </span>
                 <span className="text-base name-treatment leading-none truncate">{meta.label}</span>
               </div>
-              <span className="text-[10px] font-mono font-semibold text-[#5c4a40] tracking-wider truncate min-w-0">
+              <span className="text-[10px] font-mono font-semibold text-[#5c4a40] tracking-wider truncate min-w-0 md:max-lg:hidden">
                 {meta.stationName}
               </span>
             </div>
@@ -591,7 +591,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             onPointerMove={onPanelPointerMove}
             onPointerUp={finishSwipe}
             onPointerCancel={finishSwipe}
-            className="card-frame-sm select-none touch-pan-y cursor-grab active:cursor-grabbing p-2.5"
+            className="@container card-frame-sm select-none touch-pan-y cursor-grab active:cursor-grabbing p-2.5"
           >
             <div
               key={`${courseKey}-${selectedItem.id}-${panelFlipTick[courseKey]}`}
@@ -605,7 +605,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                       transition: 'none'
                     }
               }
-              className={`flex items-center gap-2 ${flipAnimClass}`}
+              className={`flex items-center gap-2 flex-wrap justify-between @min-[330px]:flex-nowrap ${flipAnimClass}`}
             >
               <button
                 type="button"
@@ -621,7 +621,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
               </button>
               <div
                 data-iso-spin="true"
-                className="relative shrink-0 rounded-lg flex items-center justify-center border border-[#c9973f] shadow-[inset_0_0_0_2px_#fffaf0,inset_0_0_0_3px_#c0392b]"
+                className="relative shrink-0 rounded-lg flex items-center justify-center border border-[#c9973f] shadow-[inset_0_0_0_2px_#fffaf0,inset_0_0_0_3px_#c0392b] @max-[200px]:order-first @max-[200px]:mx-[calc((100%-98px)/2)]"
                 style={{
                   width: modelSize,
                   height: modelSize - 10,
@@ -639,7 +639,8 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                   selectBurstTick={selectBurstTick}
                 />
               </div>
-              <div className="min-w-0 flex-1 space-y-0.5">
+              {/* On a narrow board the words go under the picture, where they have room */}
+              <div className="order-last w-full text-center @min-[330px]:order-none @min-[330px]:w-auto @min-[330px]:text-left min-w-0 @min-[330px]:flex-1 space-y-0.5">
                 <div className="text-[10px] font-mono text-[#5c4a40] tabular-nums">
                   {'Item '}
                   {meta.codePrefix}
@@ -649,7 +650,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                 <h3 className="text-sm sm:text-[15px] name-treatment leading-tight line-clamp-2">
                   {selectedItem.name}
                 </h3>
-                <div className="text-[11px] font-mono font-bold truncate text-[#c0392b]">
+                <div className="text-[11px] font-mono font-bold @min-[330px]:truncate text-[#c0392b]">
                   {selectedItem.poopTraitLabel}
                 </div>
                 <div className="text-[10px] leading-snug text-[#5c4a40] line-clamp-2">
@@ -802,15 +803,16 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             </button>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <StoreIcon className="w-4 h-4 text-[#f6e59d] shrink-0" />
-                <h2 className="text-lg sm:text-2xl name-treatment text-[#fffaf0] leading-none truncate">
+                <StoreIcon className="hidden sm:block w-4 h-4 text-[#f6e59d] shrink-0" />
+                <h2 className="text-[clamp(13px,4.1vw,18px)] sm:text-2xl name-treatment text-[#fffaf0] leading-none sm:truncate">
                   Eat — Fast Food Menu
                 </h2>
               </div>
-              <p className="text-[11px] font-mono text-[#fffaf0]/85 truncate mt-0.5 tabular-nums">
+              <p className="text-[11px] font-mono text-[#fffaf0]/85 max-sm:leading-tight sm:truncate mt-1 sm:mt-0.5 tabular-nums">
                 {'Combo '}
                 {comboCode}
-                {' · Drinks shift poo colour tone · Pick 3 courses'}
+                <span className="hidden sm:inline"> · Drinks shift poo colour tone</span>
+                {' · Pick 3 courses'}
               </p>
             </div>
           </div>
@@ -879,7 +881,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         <section className="lg:col-span-5 card-frame p-4 sm:p-5 flex flex-col justify-between gap-2.5 text-[#2b211c]">
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#a93226] truncate">
+              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#a93226] max-sm:leading-tight sm:truncate">
                 {'Live Poo Preview · '}
                 {mealProfile.bestFor}
               </div>
@@ -1005,7 +1007,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             <div className="bg-[#c0392b] text-[#fffaf0] px-3.5 py-2 flex items-center justify-between gap-2 shadow-[inset_0_-3px_0_#c9973f]">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-xs font-mono font-bold text-[#f6e59d] tabular-nums">{comboCode}</span>
-                <span className="text-sm name-treatment text-[#fffaf0] truncate">
+                <span className="text-[13px] max-sm:leading-tight sm:text-sm name-treatment text-[#fffaf0] sm:truncate">
                   {isFeasting
                     ? `Devouring Order · ${feastState.biteStage}/4`
                     : comboDevoured
@@ -1139,10 +1141,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                 <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#a93226]">
                   Order For · P1
                 </div>
-                <div className="text-sm sm:text-base name-treatment truncate">
+                <div className="text-sm max-sm:leading-tight sm:text-base name-treatment sm:truncate">
                   {activeSkin.name}
-                  {' · '}
-                  {activeSkin.demographic}
+                  <span className="hidden sm:inline">
+                    {' · '}
+                    {activeSkin.demographic}
+                  </span>
                 </div>
               </div>
             </div>

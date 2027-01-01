@@ -34,6 +34,12 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - They duck out when the log is inspected. They never take taps.
 - Sounds are `playCrowd` and `stopCrowd` in `audio.ts`. They also play on a winning verdict and at the medals in the ceremony.
 
+### Cut-off text on phones
+- Nothing is cut at 360 or 390px wide on Who, Eat, Where, the bout or a three-judge scorecard. Below 640px, headings shrink to fit and names, jokes and descriptions wrap. Use `sm:truncate`, not plain `truncate`, for anything a player needs to read.
+- Eat's food cards put the words under the picture when the card is narrow (phones and tablets).
+- Dropped on phones because it is shown elsewhere: the rival's name in the bout's top bar, the target in Precision Trial's top bar, and the fighter and meal names on Change Who and Change Eat.
+- Still cut: small notes on scorecards with alien guest judges, and a few labels on 320px phones.
+
 ### Open questions for Hamish
 - Portrait keeps the highest win count, not the sum, so wins on two devices don't add up. Fixing it means changing the server.
 - Precision Snip is only reachable from Eat > Inspect > Precision Trial. Should it be easier to find?

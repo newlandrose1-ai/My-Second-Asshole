@@ -58,8 +58,9 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               aria-hidden="true"
               className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg shrink-0 shadow-xs"
             />
-            <span className="truncate max-w-[56px] min-[480px]:max-w-[96px] sm:max-w-none">
-              My Second Asshole
+            <span className="text-left text-[clamp(9px,3.05vw,11px)] leading-[1.1] sm:text-[length:inherit] sm:leading-[inherit]">
+              My Second <br className="sm:hidden" />
+              Asshole
             </span>
           </button>
           <span className="hidden md:inline-flex items-center type-label whitespace-nowrap">

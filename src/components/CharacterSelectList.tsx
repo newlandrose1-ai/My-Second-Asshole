@@ -378,7 +378,7 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
           </button>
         )}
         <h1
-          className="name-treatment font-black leading-none text-[clamp(1.45rem,7vw,3.4rem)] px-16 sm:px-0"
+          className="name-treatment font-black leading-none text-[clamp(1rem,5.5vw,1.5rem)] px-[76px] sm:text-[clamp(1.45rem,7vw,3.4rem)] sm:px-0"
           style={{
             textShadow: '0 3px 0 #f6e59d, 0 5px 0 rgba(74,46,32,0.22)'
           }}
@@ -435,10 +435,10 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
           <h2 className="who-p1-name name-treatment mt-2 font-black leading-tight break-words text-[clamp(1rem,4.5vw,1.7rem)]">
             {activeSkin.name}
           </h2>
-          <p className="text-[10px] sm:text-xs font-mono font-semibold text-[#5f4a3d] truncate">
+          <p className="text-[10px] sm:text-xs font-mono font-semibold max-sm:leading-tight text-[#5f4a3d] sm:truncate">
             {activeSkin.demographic}
           </p>
-          <p className="mt-1 text-[9px] sm:text-[11px] font-mono font-black uppercase tracking-wide text-[#c0392b] truncate">
+          <p className="mt-1 text-[9px] sm:text-[11px] font-mono font-black uppercase tracking-wide text-[#c0392b] max-sm:leading-tight sm:truncate">
             {activeAss.gameplay.playstyleTitle}
           </p>
           {activeSkin.id === 'midwife' && (
@@ -560,11 +560,11 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
                 imgClassName={`scale-[1.18] origin-top ${isRevealing && skin.id === 'midwife' ? 'midwife-reveal-flip' : ''}`}
               />
               <div className="w-full min-w-0 mt-0.5 rounded-b-[6px] border-t-2 border-[#c9973f]/70 bg-[#f7ecd2] px-0.5 py-1">
-                <div className="name-treatment text-[10px] sm:text-[12.5px] leading-tight line-clamp-2 break-words">
+                <div className="name-treatment text-[clamp(8.5px,2.6vw,10px)] sm:text-[12.5px] leading-tight line-clamp-3 sm:line-clamp-2 break-words">
                   {hidden ? '???' : skin.name}
                 </div>
                 <div
-                  className={`text-[8.5px] sm:text-[9.5px] font-mono font-semibold leading-tight line-clamp-2 break-words ${skin.secret ? 'text-[#c0392b]' : 'text-[#5f4a3d]'}`}
+                  className={`text-[8px] tracking-[-0.06em] sm:tracking-normal sm:text-[9.5px] font-mono font-semibold leading-tight line-clamp-4 sm:line-clamp-2 break-words ${skin.secret ? 'text-[#c0392b]' : 'text-[#5f4a3d]'}`}
                 >
                   {hidden ? '◆ NGX Secret' : skin.demographic}
                 </div>

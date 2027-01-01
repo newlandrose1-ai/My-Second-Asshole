@@ -195,12 +195,12 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
                   {judgeGrade}
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs sm:text-sm font-display font-extrabold text-[#2b211c] truncate">
+                  <div className="flex items-center gap-1.5 text-xs sm:text-sm font-display font-extrabold text-[#2b211c] max-sm:leading-tight sm:truncate">
                     {isGoldenAscended && <CrownGoldIcon className="w-4 h-4 shrink-0" />}
-                    <span className="truncate">{judgeHeadline}</span>
+                    <span className="sm:truncate">{judgeHeadline}</span>
                   </div>
                   {judgeSubtext && (
-                    <div className="text-[11px] font-mono text-[#5c4a40] truncate">{judgeSubtext}</div>
+                    <div className="text-[11px] font-mono text-[#5c4a40] max-sm:leading-tight sm:truncate">{judgeSubtext}</div>
                   )}
                 </div>
               </div>

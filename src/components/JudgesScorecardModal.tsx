@@ -504,12 +504,12 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                     />
                   )}
                   <div
-                    className={`${isCrowded ? 'text-[11px]' : 'text-xs'} sm:text-sm font-display font-bold leading-tight truncate ${e.isGuest ? 'alien-glyphs text-[#2b211c]' : 'text-[#2b211c]'}`}
+                    className={`${isCrowded ? 'text-[11px]' : 'text-[clamp(10px,2.85vw,12px)]'} sm:text-sm font-display font-bold leading-tight truncate ${e.isGuest ? 'alien-glyphs text-[#2b211c]' : 'text-[#2b211c]'}`}
                   >
                     {e.name}
                   </div>
                   <div
-                    className={`text-[10px] font-mono font-bold uppercase tracking-tight truncate ${isCrowded ? 'hidden sm:block' : ''} ${e.isGuest ? 'text-[#3f6212]' : 'text-[#6e5849]'}`}
+                    className={`text-[clamp(8.5px,2.55vw,10px)] sm:text-[10px] font-mono font-bold uppercase tracking-tight truncate ${isCrowded ? 'hidden sm:block' : ''} ${e.isGuest ? 'text-[#3f6212]' : 'text-[#6e5849]'}`}
                   >
                     {e.title}
                   </div>
@@ -577,14 +577,17 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                   {cardLifted ? (
                     <>
                       <div
-                        className={`${isCrowded ? 'text-[9.5px]' : 'text-[10.5px]'} font-display font-bold leading-tight truncate ${e.isGuest ? 'text-[#3f6212]' : 'text-[#a84234]'}`}
+                        className={`${isCrowded ? 'text-[9.5px]' : 'text-[10.5px]'} font-display font-bold leading-tight ${isCrowded ? 'truncate' : 'sm:truncate'} ${e.isGuest ? 'text-[#3f6212]' : 'text-[#a84234]'}`}
                       >
                         “{e.reactionLine}”
                       </div>
                       <div
-                        className={`${isCrowded ? 'text-[9px]' : 'text-[9.5px]'} font-mono leading-tight truncate mt-0.5 ${e.isGuest ? 'text-[#4a3931]' : 'text-[#5c4a40]'}`}
+                        className={`${isCrowded ? 'text-[9px]' : 'text-[9.5px]'} font-mono leading-tight ${isCrowded ? 'truncate' : 'sm:truncate'} mt-0.5 ${e.isGuest ? 'text-[#4a3931]' : 'text-[#5c4a40]'}`}
                       >
-                        {e.breakdownNote}
+                        {e.breakdownNote.split(' vs ')[0]}
+                        {e.breakdownNote.includes(' vs ') && (
+                          <span className="hidden sm:inline"> vs {e.breakdownNote.split(' vs ')[1]}</span>
+                        )}
                       </div>
                     </>
                   ) : (
