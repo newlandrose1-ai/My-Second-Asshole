@@ -13,6 +13,8 @@ export interface AudioEffectVisualizerSnapshot {
 
 export type AmbienceContext = 'mall' | 'foodcourt' | 'toilet';
 
+export type CrowdSound = 'gasp' | 'ooh' | 'applause' | 'ovation' | 'groan' | 'cough';
+
 class SoundEngine {
   private ctx: AudioContext | null = null;
   public enabled: boolean = true;
@@ -147,6 +149,7 @@ class SoundEngine {
     this.enabled = next;
     if (!next) {
       this.stopAnthem();
+      this.stopCrowd();
       this.stopAmbience();
     } else {
       this.unlockAndStartAmbience();
@@ -876,6 +879,139 @@ class SoundEngine {
       osc.start(now + idx * 0.09);
       osc.stop(now + 1.0);
     });
+  }
+
+  // ---- The food court crowd ----
+  private crowdOut: GainNode | null = null;
+  private crowdClaps: Partial<Record<'applause' | 'ovation', AudioBuffer>> = {};
+
+  playCrowd(sound: CrowdSound) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    this.stopCrowd();
+    const out = ctx.createGain();
+    out.connect(ctx.destination);
+    this.crowdOut = out;
+    const now = ctx.currentTime + 0.01;
+
+    if (sound === 'applause' || sound === 'ovation') {
+      const src = ctx.createBufferSource();
+      src.buffer = this.crowdClaps[sound] ??= this.buildApplause(ctx, sound === 'ovation');
+      out.gain.value = sound === 'ovation' ? 0.3 : 0.2;
+      src.connect(out);
+      src.start(now);
+      if (sound === 'ovation') this.crowdVoices(ctx, out, now + 0.1, 7, 1.5, 0.95, 1.12, 0.12);
+    } else if (sound === 'gasp') {
+      // A sharp breath in, from everybody at once
+      const src = ctx.createBufferSource();
+      const band = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      src.buffer = this.createSoftNoiseBuffer(ctx, 0.5, 0.25);
+      band.type = 'bandpass';
+      band.Q.value = 1.1;
+      band.frequency.setValueAtTime(700, now);
+      band.frequency.exponentialRampToValueAtTime(2300, now + 0.3);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.3, now + 0.24);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.42);
+      src.connect(band);
+      band.connect(gain);
+      gain.connect(out);
+      src.start(now);
+      this.crowdVoices(ctx, out, now + 0.04, 4, 0.3, 1, 1.35, 0.07);
+    } else if (sound === 'ooh') {
+      this.crowdVoices(ctx, out, now + 0.06, 6, 0.55, 1.18, 0.95, 0.13);
+    } else if (sound === 'groan') {
+      this.crowdVoices(ctx, out, now + 0.05, 7, 1.25, 1.05, 0.68, 0.16);
+    } else {
+      for (const [at, level] of [[0, 0.3], [0.24, 0.2]]) {
+        const src = ctx.createBufferSource();
+        const band = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        src.buffer = this.createSoftNoiseBuffer(ctx, 0.2, 0.5);
+        band.type = 'bandpass';
+        band.frequency.value = 620;
+        band.Q.value = 1.4;
+        gain.gain.setValueAtTime(0.0001, now + at);
+        gain.gain.exponentialRampToValueAtTime(level, now + at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + at + 0.17);
+        src.connect(band);
+        band.connect(gain);
+        gain.connect(out);
+        src.start(now + at);
+      }
+    }
+  }
+
+  stopCrowd() {
+    if (!this.crowdOut || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.crowdOut.gain.setValueAtTime(this.crowdOut.gain.value, now);
+    this.crowdOut.gain.linearRampToValueAtTime(0, now + 0.08);
+    this.crowdOut = null;
+  }
+
+  /** A handful of people going "ohh", each sliding from one pitch to another */
+  private crowdVoices(
+    ctx: AudioContext,
+    out: GainNode,
+    start: number,
+    count: number,
+    seconds: number,
+    from: number,
+    to: number,
+    level: number
+  ) {
+    for (let i = 0; i < count; i++) {
+      const t = start + Math.random() * 0.09;
+      const end = t + seconds * (0.85 + Math.random() * 0.25);
+      const pitch = (i % 2 ? 205 : 118) * (0.88 + Math.random() * 0.26);
+      const osc = ctx.createOscillator();
+      const formant = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(pitch * from, t);
+      osc.frequency.linearRampToValueAtTime(pitch * to, end);
+      formant.type = 'lowpass';
+      formant.frequency.value = 520 + Math.random() * 260;
+      formant.Q.value = 4;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(level / Math.sqrt(count), t + Math.min(0.12, seconds * 0.3));
+      gain.gain.linearRampToValueAtTime(0.0001, end);
+      osc.connect(formant);
+      formant.connect(gain);
+      gain.connect(out);
+      osc.start(t);
+      osc.stop(end + 0.02);
+    }
+  }
+
+  /** Mixes the claps once and keeps the result, so phones only play back one sound */
+  private buildApplause(ctx: AudioContext, big: boolean): AudioBuffer {
+    const seconds = big ? 2.7 : 1.8;
+    const people = big ? 26 : 9;
+    const rate = ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, Math.floor(rate * seconds), rate);
+    const data = buffer.getChannelData(0);
+    for (let person = 0; person < people; person++) {
+      const gap = 0.19 + Math.random() * 0.09;
+      const tone = 0.35 + Math.random() * 0.4;
+      const loud = 0.4 + Math.random() * 0.6;
+      for (let t = Math.random() * 0.25; t < seconds - 0.06; t += gap * (0.92 + Math.random() * 0.16)) {
+        const fade = Math.min(1, (seconds - t) / (seconds * 0.5));
+        const first = Math.floor(t * rate);
+        const length = Math.floor(rate * 0.03);
+        let last = 0;
+        for (let i = 0; i < length && first + i < data.length; i++) {
+          last += tone * (Math.random() * 2 - 1 - last);
+          data[first + i] += last * loud * fade * Math.exp((-i / length) * 5);
+        }
+      }
+    }
+    let peak = 0.001;
+    for (const v of data) peak = Math.max(peak, Math.abs(v));
+    for (let i = 0; i < data.length; i++) data[i] /= peak;
+    return buffer;
   }
 
   // ---- The Anthem of the Food Court ----
@@ -4491,6 +4627,7 @@ class SoundEngine {
     const now = ctx.currentTime;
 
     if (won) {
+      this.playCrowd(isPerfect ? 'ovation' : 'applause');
       const chord = isPerfect
         ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
         : [523.25, 659.25, 783.99, 1046.5];

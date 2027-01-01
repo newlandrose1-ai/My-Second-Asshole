@@ -95,6 +95,7 @@ import {
 import { PageBoundary } from './components/PageBoundary';
 import { TopNavBar } from './components/TopNavBar';
 import { BottomNavBar } from './components/BottomNavBar';
+import { CourtCrowd } from './components/CourtCrowd';
 import { CompetitorStallCard } from './components/CompetitorStallCard';
 import { LaunchSplashScreen } from './components/LaunchSplashScreen';
 import type { LastBoutBanner } from './components/TournamentLadder';
@@ -1733,6 +1734,10 @@ export default function App() {
     !isSnapped &&
     !(droppedEarly && gameMode !== 'PRECISION_SNIP') &&
     liveProjectedScore >= goldenScoreThreshold;
+  const beatenRivalIds = useMemo(
+    () => TOURNAMENT_LADDER_NODES.filter((n) => defeatedLadderNodeIds.includes(n.id)).map((n) => n.competitorId),
+    [defeatedLadderNodeIds]
+  );
   const isInspecting = gameState === 'PLAYING' && awaitingFlush && !isFlushing;
   const inspectedRecord = lastSnipRecord;
   const inspectedLengthCm = inspectedRecord ? inspectedRecord.lengthCm : lengthCm;
@@ -2179,6 +2184,24 @@ export default function App() {
                       onFlushComplete={handleFlushComplete}
                     />
                   </PageBoundary>
+                  {gameMode === 'TOURNAMENT' && (
+                    <CourtCrowd
+                      opponentId={boutNode.competitorId}
+                      beatenIds={beatenRivalIds}
+                      tier={boutNode.tier}
+                      tension={tension}
+                      lastSmackTimestamp={lastSmackTimestamp}
+                      lastSmackBonus={lastSmackBonus}
+                      lastShartTimestamp={lastShartTimestamp}
+                      passedRival={
+                        (competitors[0]?.status === 'snipped' || competitors[0]?.status === 'snapped') &&
+                        lengthCm > competitors[0].currentLength
+                      }
+                      outcome={isSnapped ? 'snapped' : droppedEarly ? 'dropped' : cleanCut ? 'clean' : null}
+                      qualityTier={qualityTier}
+                      away={isInspecting || isFlushing}
+                    />
+                  )}
                   {tension > 65 && !isSnipping && !isSnapped && !isFlushing && (
                     <div
                       className="absolute inset-0 pointer-events-none rounded-2xl transition-opacity duration-150"

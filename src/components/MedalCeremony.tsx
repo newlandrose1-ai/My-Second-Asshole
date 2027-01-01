@@ -89,6 +89,7 @@ export const MedalCeremony: React.FC<MedalCeremonyProps> = ({ details, onDone, s
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       sounds.stopAnthem();
+      sounds.stopCrowd();
     };
   }, []);
 
@@ -96,9 +97,11 @@ export const MedalCeremony: React.FC<MedalCeremonyProps> = ({ details, onDone, s
     const current = STEPS[index];
     if (current.step === 'bronze' || current.step === 'silver') {
       sounds.playStepUnlock();
+      sounds.playCrowd('applause');
       triggerHaptic([20]);
     } else if (current.step === 'gold') {
       sounds.playFanfare();
+      sounds.playCrowd('ovation');
       triggerHaptic([40, 25, 80]);
     } else if (current.step === 'log') {
       sounds.playTranscendentChoir();

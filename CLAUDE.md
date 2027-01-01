@@ -28,6 +28,12 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - The anthem is an original tune in `audio.ts` (`playAnthem`, `stopAnthem`). Muting stops it, and it does not pick up again.
 - It is not saved. The title is stored before it starts, so closing the tab only misses the show.
 
+### Food court crowd
+- `src/components/CourtCrowd.tsx`: rival faces along the bottom edge of the bowl in climb bouts, not Precision Trial. 4, 6, 8 then 9 seats by round. Rivals beaten on this climb are seated first, and the current rival is never in the crowd. Base game, not NGX. Looks and sound only, no effect on scores.
+- Strain 60: they go still and lean in. 87: they gasp. Keep the gasp high: at 76 it went off every couple of seconds in normal play. Smack landed: ooh. Longer than a rival who has finished: applause. Shart: silence, then one cough. Clean snip: applause, or an ovation at Sentient quality and up. Snap or early drop: groan.
+- They duck out when the log is inspected. They never take taps.
+- Sounds are `playCrowd` and `stopCrowd` in `audio.ts`. They also play on a winning verdict and at the medals in the ceremony.
+
 ### Open questions for Hamish
 - Portrait keeps the highest win count, not the sum, so wins on two devices don't add up. Fixing it means changing the server.
 - Precision Snip is only reachable from Eat > Inspect > Precision Trial. Should it be easier to find?
