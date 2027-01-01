@@ -1,0 +1,8 @@
+{
+  // Serves the built game at mysecondasshole.thefineline.io.
+  // Cloudflare builds and deploys this on every push to main.
+  "name": "msa-cloudflare-17",
+  "compatibility_date": "2026-12-31",
+  "build": { "command": "npm run build" },
+  "assets": { "directory": "./dist" }
+}

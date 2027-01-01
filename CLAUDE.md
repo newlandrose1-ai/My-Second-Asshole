@@ -6,7 +6,8 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - The live build's missing source (the work between 31 Dec 12:17pm and `msa-cloudflare-17`) was rebuilt from the compiled game: NGX, Portrait, Nurse Brenda, golden stops, alien guest judges, the door, climb flow and the cream and gold look. The original source was never found. The compiled build is kept on the `live-build-2027-01-01` branch.
 - **Tested** against a copy of live in a browser, with fixed time and dice: door, Who, Eat, Where, bouts won and lost, scorecard exits, title win, Precision mode, pop-ups, browser Back, NGX on and off, an old save and a damaged save. Same pages, same saves, same Portrait submissions. Portrait was faked for these tests.
 - **Not tested:** a real Portrait sign-in, a real NGX account, a real phone, sound by ear.
-- Pushing to main does not deploy. Live is the Cloudflare Worker `msa-cloudflare-17`.
+- **Pushing to `main` updates the live game** at mysecondasshole.thefineline.io (Cloudflare Worker `msa-cloudflare-17`). Ask Hamish before merging to `main`, and never upload to Cloudflare by hand.
+- To undo a bad release: Cloudflare > Workers > `msa-cloudflare-17` > Deployments > roll back. The last hand-uploaded version is `adec1e85`.
 
 ### Known bugs, in live and here
 - The "GOLDEN BOWL +10%" banner sits over the stats panel instead of the top left of the bowl. `.golden-banner` sets `position: relative`, which beats the `absolute` class.
