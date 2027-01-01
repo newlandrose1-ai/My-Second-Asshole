@@ -51,3 +51,9 @@ export function useDialogFocus(
     };
   }, [open, dialogRef]);
 }
+
+// True when a pop-up is open, or has just dealt with this key. Screens call this first so
+// keys pressed in a pop-up (like Escape to close it) don't also act on the screen behind it.
+export function keyBelongsToDialog(e: KeyboardEvent): boolean {
+  return e.defaultPrevented || !!document.querySelector('[role="dialog"]');
+}

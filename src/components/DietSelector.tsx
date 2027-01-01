@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { keyBelongsToDialog } from '../utils/useDialogFocus';
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, ShuffleIcon, StoreIcon, UtensilsIcon } from 'lucide-react';
 import type {
   Competitor,
@@ -380,6 +381,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   };
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (keyBelongsToDialog(e)) return;
       const t = e.target as HTMLElement | null;
       if (
         !t ||

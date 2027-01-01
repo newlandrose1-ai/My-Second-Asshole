@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { keyBelongsToDialog } from '../utils/useDialogFocus';
 import { ArrowRightIcon, CircleQuestionMarkIcon, Volume2Icon, VolumeXIcon } from 'lucide-react';
 import { sounds, triggerHaptic } from '../utils/audio';
 
@@ -119,6 +120,7 @@ export const LaunchSplashScreen: React.FC<LaunchSplashScreenProps> = ({
   );
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (keyBelongsToDialog(e)) return;
       const t = e.target as HTMLElement | null;
       if (!(
         (t && (t.tagName === 'BUTTON' || t.tagName === 'A' || t.tagName === 'INPUT')) ||

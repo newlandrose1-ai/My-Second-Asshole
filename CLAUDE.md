@@ -9,9 +9,9 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - **Pushing to `main` updates the live game** at mysecondasshole.thefineline.io (Cloudflare Worker `msa-cloudflare-17`). Ask Hamish before merging to `main`, and never upload to Cloudflare by hand.
 - To undo a bad release: Cloudflare > Workers > `msa-cloudflare-17` > Deployments > roll back. The last hand-uploaded version is `adec1e85`.
 
-### Known bugs, in live and here
-- The "GOLDEN BOWL +10%" banner sits over the stats panel instead of the top left of the bowl. `.golden-banner` sets `position: relative`, which beats the `absolute` class.
-- On Who, pressing Escape to close Records or Help also sends you back to the door (keyboard only).
+### Fixed after the rebuild
+- The "GOLDEN BOWL +10%" banner is back at the top left of the bowl.
+- Keys pressed in a pop-up no longer reach the screen behind it (door, Who, Eat). New screens with keyboard controls should call `keyBelongsToDialog` first.
 
 ## Commands
 ```

@@ -1155,9 +1155,15 @@
   }
 }
 
+/* In the components layer so a banner can still be placed with the absolute class. */
+@layer components {
+  .golden-banner {
+    position: relative;
+  }
+}
+
 .golden-banner {
   background: linear-gradient(100deg, #fff3c4 0%, #f6e59d 48%, #eec95c 100%);
-  position: relative;
   overflow: hidden;
   box-shadow:
     0 3px #a88227,

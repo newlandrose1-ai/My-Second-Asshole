@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { keyBelongsToDialog } from '../utils/useDialogFocus';
 import { createPortal } from 'react-dom';
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, LockIcon } from 'lucide-react';
 import type { PlayerSkin, PlayerSkinId } from '../types/game';
@@ -292,6 +293,7 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
   useEffect(() => {
     if (!isStandalonePage) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (keyBelongsToDialog(e)) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
       const step = window.innerWidth >= 1024 ? 7 : 4;
