@@ -42,10 +42,15 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 
 ### Holding buttons and still screens on phones
 - Holding anything on a touch screen must not open the browser's copy or save menu. `index.css` turns off the callout and selection, `App.tsx` cancels `contextmenu`, and buttons marked `data-hold` (Push, Fart) cancel the touch itself in `StrainControlPanel.tsx`. Links keep their menu. Put `data-hold` on any new hold button in that panel.
-- Below 640px the bout is pinned to the screen (`.bout-screen`). The bowl takes the spare height and the control panel is a fixed 204px, so nothing moves from push to snip to flush. Anything added to that panel has to fit in 204px.
+- Below 640px the bout is pinned to the screen (`.bout-screen`). The bowl takes the spare height and the control panel is a fixed height (204px), so nothing moves from push to snip to flush. Anything added to that panel has to fit in that height.
 - The page shell clips sideways, because the slide between pages made phones widen the whole page for a moment.
 - **Not tested on an iPhone.** The checks were in Chromium, which has no callout.
-- Known, also in the earlier live build: a couple of seconds after the snip the log sinks out of view on the inspect screen, while the label still says to tap it.
+- Phones with the browser's bars showing can be as short as 553px. Under 640px tall the panel and frame tighten up (178px panel), and under 305px of bowl the whole stall is drawn to scale (`stallScale`) so the drop to the water keeps its size. Test at 375x553, not just full screen heights. Canvas clicks have to divide by `stallScale`.
+
+### Floating log
+- After the thunk the log dips, rises and floats on the surface until the flush (`buildFloatPose` and `lift` in `PoopLogCanvas.tsx`). It used to sink out of view. Longer logs curl into an S to fit the pond. Looks only, scores are untouched.
+- The inspection ruler lies along the top of the log. Its width is the log's width on screen, and the number is the true length.
+- Tapping pushes the log under and it bobs back. Bobbing stops with reduced motion on.
 
 ### Open questions for Hamish
 - Portrait keeps the highest win count, not the sum, so wins on two devices don't add up. Fixing it means changing the server.

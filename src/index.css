@@ -1455,3 +1455,28 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/* Small phones, and phones with the browser's bars showing: tighten everything except the bowl */
+@media (max-width: 639px) and (max-height: 640px) {
+  .bout-screen main {
+    padding: 2px;
+  }
+
+  .bout-screen main > .card-frame {
+    min-height: 440px;
+    padding: 6px;
+  }
+
+  .bout-screen .strain-panel {
+    height: 178px;
+    padding: 8px 10px;
+  }
+
+  .bout-screen .strain-panel .cta-gold-inset {
+    min-height: 50px;
+  }
+
+  .bout-screen .strain-panel button {
+    min-height: 46px;
+  }
+}

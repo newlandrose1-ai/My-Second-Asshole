@@ -218,6 +218,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
   const seatPoopSplattersRef = useRef<SeatPoopSplatter[]>([]);
   const severedAtRef = useRef<number>(0);
   const canvasHoldPushRef = useRef<boolean>(false);
+  const floatRef = useRef<FloatState>({ startedAt: 0, pose: [] });
 
   // Reset physics chain & inspection camera when round resets
   useEffect(() => {
@@ -226,6 +227,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       isSeveredRef.current = false;
       severedAtRef.current = 0;
       hasImpactedRef.current = false;
+      floatRef.current = { startedAt: 0, pose: [] };
       impactVelocityRef.current = 0;
       flushAnimRef.current = 0;
       slapHandprintAlphaRef.current = 0;
@@ -279,7 +281,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       }
 
       const canvas = canvasRef.current;
-      const h = canvas ? canvas.clientHeight : 360;
+      const h = canvas ? canvas.clientHeight / stallScale(canvas) : 360;
       const isRobot = propsRef.current.playerSkinId === 'br0d1e';
       const isBigPete = (propsRef.current.playerSkinId ?? 'big_pete') === 'big_pete';
       impactTextRef.current = {
@@ -306,8 +308,8 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       screenShakeRef.current = Math.max(screenShakeRef.current, 7.5);
 
       const canvas = canvasRef.current;
-      const cx = canvas ? canvas.clientWidth / 2 : 200;
-      const h = canvas ? canvas.clientHeight : 360;
+      const cx = canvas ? canvas.clientWidth / stallScale(canvas) / 2 : 200;
+      const h = canvas ? canvas.clientHeight / stallScale(canvas) : 360;
       const latest = propsRef.current;
       const [colHi, colMid, colDark] = latest.specimenColors ?? ['#9a5b25', '#7c4316', '#431e07'];
       const skinId = latest.playerSkinId ?? 'big_pete';
@@ -392,7 +394,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       const skinId = propsRef.current.playerSkinId ?? 'big_pete';
       sounds.playFartBoost(volumeScale, skinId);
       const canvas = canvasRef.current;
-      const cx = canvas ? canvas.clientWidth / 2 : 200;
+      const cx = canvas ? canvas.clientWidth / stallScale(canvas) / 2 : 200;
       const count = volumeScale >= 0.9 ? 14 : 9;
       for (let i = 0; i < count; i++) {
         const isLaser = skinId === 'guy_manson' && i % 2 === 0;
@@ -485,9 +487,11 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       const dtScale = dtSec * 60;
 
       const p = propsRef.current;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
+      // On short screens the whole stall is drawn smaller, so the drop to the water stays readable
+      const scale = stallScale(canvas);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2) * scale;
+      const width = canvas.clientWidth / scale;
+      const height = canvas.clientHeight / scale;
       if (width === 0 || height === 0) {
         queueFrame();
         return;
@@ -624,7 +628,14 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
         ctx.save();
         ctx.fillStyle = `rgba(12, 10, 9, ${0.14 + distRatio * 0.22})`;
         ctx.beginPath();
-        ctx.ellipse(tip.x + 4, waterY + 2, 16 + distRatio * 10, 6 + distRatio * 4, 0, 0, Math.PI * 2);
+        if (floatRef.current.startedAt > 0) {
+          const xs = nodesRef.current.map((n) => n.x);
+          const left = Math.min(...xs);
+          const right = Math.max(...xs);
+          ctx.ellipse((left + right) / 2 + 4, waterY + 12, (right - left) / 2 + 14, 14, 0, 0, Math.PI * 2);
+        } else {
+          ctx.ellipse(tip.x + 4, waterY + 2, 16 + distRatio * 10, 6 + distRatio * 4, 0, 0, Math.PI * 2);
+        }
         ctx.fill();
         ctx.restore();
       }
@@ -668,7 +679,8 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
         dtScale,
         p.onDropImpact,
         p.onFlushComplete,
-        p.playerSkinId ?? 'big_pete'
+        p.playerSkinId ?? 'big_pete',
+        floatRef.current
       );
 
       // 3. Draw Poop Soft-Body Mesh with 3-Part Meal Variant Textures & High-Contrast 3D Volume
@@ -800,7 +812,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
 
     if (!isSeveredAwaitingFlush && !isFlushing && !isSnapped && canvasRef.current && props.onPushStart) {
       const rect = canvasRef.current.getBoundingClientRect();
-      const clickY = e.clientY - rect.top;
+      const clickY = (e.clientY - rect.top) / stallScale(canvasRef.current);
       // Lower bowl area acts as tap-and-hold to push; upper cheeks (y <= 155) remain slap target!
       if (clickY > 155) {
         try {
@@ -851,7 +863,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
     if (isInspecting && canvasRef.current) {
       const rect = canvasRef.current.getBoundingClientRect();
       const clickX = e.clientX - rect.left;
-      const clickY = e.clientY - rect.top;
+      const clickY = (e.clientY - rect.top) / stallScale(canvasRef.current);
       // Clicking top-left flush handle flushes immediately
       if (clickX < rect.width * 0.35 && clickY < 105 && onFlushClick) {
         onFlushClick();
@@ -860,13 +872,14 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       // Poking the specimen in the bowl bounces it playfully with ripples!
       for (let i = 0; i < nodesRef.current.length; i++) {
         nodesRef.current[i].oldX -= (Math.random() - 0.5) * 4.5;
-        nodesRef.current[i].oldY -= 1.8;
+        // Pushed under, then it bobs back up
+        nodesRef.current[i].oldY -= 5;
       }
       const tip = nodesRef.current[nodesRef.current.length - 1];
       if (tip) {
         ripplesRef.current.push({
           x: tip.x,
-          y: rect.height - 66,
+          y: rect.height / stallScale(canvasRef.current) - 66,
           r: 6,
           maxR: 95,
           alpha: 0.85,
@@ -885,7 +898,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
     if (canSmackCanvas && onSmackBum && canvasRef.current) {
       const rect = canvasRef.current.getBoundingClientRect();
       const clickX = e.clientX - rect.left;
-      const clickY = e.clientY - rect.top;
+      const clickY = (e.clientY - rect.top) / stallScale(canvasRef.current);
       // Clicking the upper butt area (or anywhere near the cheeks) slaps that side!
       if (clickY <= 155) {
         const side: 'left' | 'right' = clickX < rect.width / 2 ? 'left' : 'right';
@@ -921,6 +934,40 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
 // VERLET PHYSICS ENGINE FOR ORGANIC POOP LOG
 // ==========================================
 
+interface FloatState {
+  startedAt: number;
+  pose: Array<{ x: number; y: number }>;
+}
+
+// Below this height the stall is drawn to scale instead of squashed
+const MIN_STALL_HEIGHT = 305;
+const stallScale = (canvas: HTMLCanvasElement) => Math.min(1, canvas.clientHeight / MIN_STALL_HEIGHT) || 1;
+
+// Where each part of the log rests, measured from the middle of the pond.
+// Longer logs curl into a deeper S so they still fit between the porcelain.
+function buildFloatPose(count: number, segmentDist: number, facing: number) {
+  const pondSpan = 190;
+  const layOut = (bend: number) => {
+    const pts = [{ x: 0, y: 0 }];
+    for (let i = 1; i < count; i++) {
+      const u = (i - 0.5) / Math.max(1, count - 1);
+      const heading = 0.14 + bend * Math.cos(u * Math.PI * 2);
+      const prev = pts[i - 1];
+      pts.push({ x: prev.x + Math.cos(heading) * segmentDist, y: prev.y + Math.sin(heading) * segmentDist });
+    }
+    return pts;
+  };
+  let bend = 0.3;
+  let pts = layOut(bend);
+  while (pts[count - 1].x > pondSpan && bend < 1.5) {
+    bend += 0.05;
+    pts = layOut(bend);
+  }
+  const midX = pts.reduce((sum, pt) => sum + pt.x, 0) / count;
+  const midY = pts.reduce((sum, pt) => sum + pt.y, 0) / count;
+  return pts.map((pt) => ({ x: (pt.x - midX) * facing, y: pt.y - midY }));
+}
+
 function updatePoopPhysics(
   nodes: VerletNode[],
   lengthCm: number,
@@ -945,7 +992,8 @@ function updatePoopPhysics(
   dtScale: number,
   onDropImpact?: () => void,
   onFlushComplete?: () => void,
-  playerSkinId: PlayerSkinId = 'big_pete'
+  playerSkinId: PlayerSkinId = 'big_pete',
+  float: FloatState = { startedAt: 0, pose: [] }
 ) {
   // If actively flushing down the toilet, apply swirling whirlpool vortex suction!
   if (isFlushing && flushAnimRef.current > 0) {
@@ -1008,7 +1056,18 @@ function updatePoopPhysics(
 
   if (nodes.length === 0) return;
 
-  const gravity = (isSevered ? 0.95 : 0.35) * dtScale;
+  // Once cut and in the water, the log dips, then bobs up and settles on the surface
+  const nowMs = performance.now();
+  const floating = isSevered && hasImpactedRef.current;
+  if (floating && float.pose.length !== nodes.length) {
+    float.startedAt = nowMs;
+    float.pose = buildFloatPose(nodes.length, segmentDist, nodes[0].x <= nodes[nodes.length - 1].x ? 1 : -1);
+  }
+  const lift = floating ? Math.max(0, Math.min(1, (nowMs - float.startedAt - 180) / 700)) : 0;
+  const bob = reducedMotion() ? 0 : Math.sin(nowMs * 0.0019) * 2.4;
+  const roll = reducedMotion() ? 0 : Math.sin(nowMs * 0.0013) * 0.035;
+
+  const gravity = (isSevered ? 0.95 * (1 - lift) : 0.35) * dtScale;
   const damping = Math.pow(0.96, dtScale);
   const fartPush = (isFarting ? 2.5 : 0) * dtScale;
 
@@ -1023,10 +1082,16 @@ function updatePoopPhysics(
       continue;
     }
 
-    const vx = (n.x - n.oldX) * damping;
+    const baseVx = (n.x - n.oldX) * damping;
     let vy = (n.y - n.oldY) * damping + gravity + fartPush;
 
-    if (n.y > waterY) {
+    let vx = baseVx;
+    if (lift > 0) {
+      const pose = float.pose[i];
+      const drag = Math.pow(1 - 0.16 * lift, dtScale);
+      vx = vx * drag + (centerX + pose.x - pose.y * roll - n.x) * 0.035 * lift * dtScale;
+      vy = vy * drag + (waterY - 9 + bob + pose.y + pose.x * roll - n.y) * 0.035 * lift * dtScale;
+    } else if (n.y > waterY) {
       vy *= Math.pow(0.55, dtScale);
       vy -= 0.12 * dtScale;
     }
@@ -1928,19 +1993,36 @@ function drawPoopSoftBody(
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
+  // Once cut, the log can lie at any angle, so its ends are capped along its own direction
+  const beforeTip = nodes[nodes.length - 2];
+  const headAngle = isSevered ? Math.atan2(nodes[1].y - head.y, nodes[1].x - head.x) : Math.PI / 2;
+  const tipAngle = isSevered ? Math.atan2(tip.y - beforeTip.y, tip.x - beforeTip.x) : Math.PI / 2;
+
   // Smooth quadratic midpoint spline path builder
   const buildBodyPath = () => {
     ctx.beginPath();
     if (isSevered) {
       if (isSnapped) {
         ctx.moveTo(leftPts[0].x, leftPts[0].y);
-        ctx.lineTo(head.x - head.radius * 0.35, head.y - 6);
-        ctx.lineTo(head.x, head.y + 3);
-        ctx.lineTo(head.x + head.radius * 0.35, head.y - 5);
+        for (const [across, along] of [
+          [-head.radius * 0.35, -6],
+          [0, 3],
+          [head.radius * 0.35, -5]
+        ]) {
+          ctx.lineTo(
+            head.x + Math.cos(headAngle) * along + Math.sin(headAngle) * across,
+            head.y + Math.sin(headAngle) * along - Math.cos(headAngle) * across
+          );
+        }
         ctx.lineTo(rightPts[0].x, rightPts[0].y);
       } else {
         ctx.moveTo(leftPts[0].x, leftPts[0].y);
-        ctx.quadraticCurveTo(head.x, head.y - head.radius * 1.15, rightPts[0].x, rightPts[0].y);
+        ctx.quadraticCurveTo(
+          head.x - Math.cos(headAngle) * head.radius * 1.15,
+          head.y - Math.sin(headAngle) * head.radius * 1.15,
+          rightPts[0].x,
+          rightPts[0].y
+        );
       }
     } else {
       ctx.moveTo(leftPts[0].x, leftPts[0].y);
@@ -1956,7 +2038,7 @@ function drawPoopSoftBody(
     ctx.lineTo(lastR.x, lastR.y);
 
     const rTip = tip.radius * 1.04;
-    ctx.arc(tip.x, tip.y, rTip, 0, Math.PI);
+    ctx.arc(tip.x, tip.y, rTip, tipAngle - Math.PI / 2, tipAngle + Math.PI / 2);
 
     for (let i = leftPts.length - 1; i > 0; i--) {
       const midX = (leftPts[i].x + leftPts[i - 1].x) * 0.5;
@@ -5997,59 +6079,52 @@ function drawInspectionCaliperOverlay(
   isGoldenAscended: boolean
 ) {
   let minY = Infinity;
-  let maxY = -Infinity;
+  let minX = Infinity;
   let maxX = -Infinity;
 
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
     if (n.y - n.radius < minY) minY = n.y - n.radius;
-    if (n.y + n.radius > maxY) maxY = n.y + n.radius;
+    if (n.x - n.radius < minX) minX = n.x - n.radius;
     if (n.x + n.radius > maxX) maxX = n.x + n.radius;
   }
 
-  if (!Number.isFinite(minY) || !Number.isFinite(maxY)) return;
+  if (!Number.isFinite(minY) || !Number.isFinite(minX)) return;
 
-  const railX = maxX + 26;
-  const midY = (minY + maxY) * 0.5;
-  const jawStart = maxX + 6;
+  // The log floats on its side, so the caliper lies along the top of it
+  const railY = minY - 16;
+  const midX = (minX + maxX) * 0.5;
+  const jawStart = minY - 2;
   const accent = isGoldenAscended ? '#a87414' : isSnapped ? '#b4362a' : '#1d5c7a';
 
   ctx.save();
 
-  // Horizontal jaw arms from specimen bounds to steel rail
-  ctx.strokeStyle = '#faf3e6';
-  ctx.lineWidth = 4.2;
-  ctx.beginPath();
-  ctx.moveTo(jawStart, minY);
-  ctx.lineTo(railX + 6, minY);
-  ctx.moveTo(jawStart, maxY);
-  ctx.lineTo(railX + 6, maxY);
-  ctx.moveTo(railX, minY);
-  ctx.lineTo(railX, maxY);
-  ctx.stroke();
+  for (const [colour, lineWidth] of [
+    ['#faf3e6', 4.2],
+    [accent, 2.2]
+  ] as const) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    ctx.moveTo(minX, jawStart);
+    ctx.lineTo(minX, railY - 6);
+    ctx.moveTo(maxX, jawStart);
+    ctx.lineTo(maxX, railY - 6);
+    ctx.moveTo(minX, railY);
+    ctx.lineTo(maxX, railY);
+    ctx.stroke();
+  }
 
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(jawStart, minY);
-  ctx.lineTo(railX + 6, minY);
-  ctx.moveTo(jawStart, maxY);
-  ctx.lineTo(railX + 6, maxY);
-  ctx.moveTo(railX, minY);
-  ctx.lineTo(railX, maxY);
-  ctx.stroke();
-
-  // Caliper tick marks along vertical rail
-  const span = Math.max(10, maxY - minY);
+  // Caliper tick marks along the rail
+  const span = Math.max(10, maxX - minX);
   const ticks = Math.max(4, Math.min(14, Math.floor(span / 12)));
   ctx.strokeStyle = '#5c4a40';
   ctx.lineWidth = 1.4;
   for (let t = 1; t < ticks; t++) {
-    const ty = minY + (span * t) / ticks;
-    const tickLen = t % 2 === 0 ? 7 : 4;
+    const tx = minX + (span * t) / ticks;
     ctx.beginPath();
-    ctx.moveTo(railX, ty);
-    ctx.lineTo(railX - tickLen, ty);
+    ctx.moveTo(tx, railY);
+    ctx.lineTo(tx, railY + (t % 2 === 0 ? 7 : 4));
     ctx.stroke();
   }
 
@@ -6063,10 +6138,10 @@ function drawInspectionCaliperOverlay(
       ? '24K TOP 10% GOLD'
       : 'JUDGE CALIPER';
 
-  const boxX = railX + 10;
   const boxW = 114;
   const boxH = 38;
-  const boxY = Math.max(18, midY - boxH / 2);
+  const boxX = midX - boxW / 2;
+  const boxY = railY - boxH - 8;
 
   ctx.fillStyle = 'rgba(250, 243, 230, 0.95)';
   ctx.strokeStyle = accent;
