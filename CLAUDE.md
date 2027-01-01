@@ -2,8 +2,15 @@
 
 Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas. **The tone never winks at the player.**
 
-## Before any deploy
-As of 1 January 2027, the live build at mysecondasshole.thefineline.io has NGX, Portrait entitlement and records code that is not in this repo. **Its source is missing from GitHub**; only the compiled build is saved, on the `live-build-2027-01-01` branch. Get the source in here before building on or deploying from this repo, or the live game goes backwards. Pushing to main does not deploy; live is the Cloudflare Worker `msa-cloudflare-17`.
+## Status (1 January 2027)
+- The live build's missing source (the work between 31 Dec 12:17pm and `msa-cloudflare-17`) was rebuilt from the compiled game: NGX, Portrait, Nurse Brenda, golden stops, alien guest judges, the door, climb flow and the cream and gold look. The original source was never found. The compiled build is kept on the `live-build-2027-01-01` branch.
+- **Tested** against a copy of live in a browser, with fixed time and dice: door, Who, Eat, Where, bouts won and lost, scorecard exits, title win, Precision mode, pop-ups, browser Back, NGX on and off, an old save and a damaged save. Same pages, same saves, same Portrait submissions. Portrait was faked for these tests.
+- **Not tested:** a real Portrait sign-in, a real NGX account, a real phone, sound by ear.
+- Pushing to main does not deploy. Live is the Cloudflare Worker `msa-cloudflare-17`.
+
+### Known bugs, in live and here
+- The "GOLDEN BOWL +10%" banner sits over the stats panel instead of the top left of the bowl. `.golden-banner` sets `position: relative`, which beats the `absolute` class.
+- On Who, pressing Escape to close Records or Help also sends you back to the door (keyboard only).
 
 ## Commands
 ```
@@ -14,7 +21,9 @@ npm run build        # into dist/
 There are no automated tests. Play the change in a browser before saying it works.
 
 ## Where things are
-- `src/App.tsx`: screens and flow. `src/components/PoopLogCanvas.tsx`: main canvas.
+- `src/App.tsx`: game state and flow. `src/screens.tsx`: screens that download on demand. `src/utils/screenFlow.ts`: what Back and the scorecard buttons do.
+- `src/utils/portrait.ts`: Portrait and NGX ownership. `ngxPicks.ts`: what happens to NGX picks when NGX is off. `saves.ts`: loads and repairs saves.
+- `src/components/PoopLogCanvas.tsx`: main canvas.
 - `src/utils/assEngine.ts`: contest logic. `judgesScoring.ts`: scoring. `audio.ts`: all sound. `gameData.ts`: content.
 
 ## Rules
@@ -27,3 +36,4 @@ There are no automated tests. Play the change in a browser before saying it work
 - Ask before deleting or rewriting working code or art, adding a dependency or cost, deploying, or touching payments, player data or keys.
 - The art is Hamish's own. Do not replace or regenerate it.
 - Work on a branch and let Hamish merge.
+- `archive/public-assets` holds files the game does not use (old art, intro video, AI Studio leftovers). Kept, not shipped.
