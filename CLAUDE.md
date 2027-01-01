@@ -52,6 +52,14 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - The inspection ruler lies along the top of the log. Its width is the log's width on screen, and the number is the true length.
 - Tapping pushes the log under and it bobs back. Bobbing stops with reduced motion on.
 
+### Fun audit Phase 1 (2 January 2027)
+- Countdown ticks (`playCountdownTick`) and a starter's whistle (`playStartWhistle`); Brenda keeps her glove snap.
+- `playWaterWarning` plus a buzz as the water gap crosses 8 cm and 4 cm (`waterWarnRef` in App.tsx).
+- Buzz on snip, snap and the thunk (PoopLogCanvas).
+- `saveRecord` keeps the newest 20 plus any older run holding the best points, length or weight. Same key and format.
+- `grand_cru_pinch` is awarded on a clean snip at Sentient or Grand Cru.
+- Not changed: fart balance (fart grows 4.8 cm/s against push 2.6 and cools; the audit flags it as the dominant strategy, Hamish's call).
+
 ### Open questions for Hamish
 - Portrait keeps the highest win count, not the sum, so wins on two devices don't add up. Fixing it means changing the server.
 - Precision Snip is only reachable from Eat > Inspect > Precision Trial. Should it be easier to find?
