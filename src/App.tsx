@@ -1407,6 +1407,15 @@ export default function App() {
     isPushing,
     isFarting
   ]);
+  // Holding a button on a touch screen must never open the browser's menu. Links keep theirs.
+  useEffect(() => {
+    const onContextMenu = (e: MouseEvent) => {
+      const touch = (e as PointerEvent).pointerType === 'touch' || window.matchMedia('(pointer: coarse)').matches;
+      if (touch && !(e.target as Element | null)?.closest?.('a[href], input, textarea')) e.preventDefault();
+    };
+    document.addEventListener('contextmenu', onContextMenu);
+    return () => document.removeEventListener('contextmenu', onContextMenu);
+  }, []);
   // Safety release for tap-and-hold controls if window loses focus or tab hides
   useEffect(() => {
     const releaseActiveHolds = () => {
@@ -1831,7 +1840,7 @@ export default function App() {
   }
   return (
     <div
-      className={`relative min-h-screen flex flex-col bg-[#f3e9d2] text-[#2b211c] ${showAppNav ? 'pb-20' : ''}`}
+      className={`relative min-h-screen overflow-x-clip flex flex-col bg-[#f3e9d2] text-[#2b211c] ${showAppNav ? 'pb-20' : ''} ${gameState === 'PLAYING' ? 'bout-screen' : ''}`}
     >
       {isLanding && (
         <LaunchSplashScreen
@@ -1885,7 +1894,7 @@ export default function App() {
       )}
       <main
         key={gameState}
-        className={`${slideDirection === 'back' ? 'conveyor-slide-back' : 'conveyor-slide'} relative z-10 flex-1 max-w-6xl lg:max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col justify-center`}
+        className={`${slideDirection === 'back' ? 'conveyor-slide-back' : 'conveyor-slide'} relative z-10 flex-1 max-w-6xl lg:max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col justify-center ${gameState === 'PLAYING' ? 'max-sm:min-h-0 max-sm:px-2 max-sm:py-2 max-sm:overflow-y-auto max-sm:overscroll-none' : ''}`}
       >
         {gameState === 'CHARACTER_SELECT' && (
           <div className="w-full py-1 sm:py-2 animate-panel-pop">
@@ -2006,7 +2015,7 @@ export default function App() {
           </PageBoundary>
         )}
         {gameState === 'PLAYING' && (
-          <div className="card-frame space-y-2 max-w-6xl mx-auto w-full p-2.5 sm:p-4">
+          <div className="card-frame space-y-2 max-w-6xl mx-auto w-full p-2.5 sm:p-4 max-sm:my-auto max-sm:flex max-sm:flex-col max-sm:shrink-0 max-sm:h-full max-sm:min-h-[530px] max-sm:max-h-[800px]">
             <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 bg-[#fffaf0] rounded-[10px] border-2 border-[#c9973f] shadow-[inset_0_0_0_2px_#c0392b,0_4px_0_rgba(74,46,32,0.22)]">
               <div className="flex items-center gap-1.5 min-w-0">
                 <button
@@ -2054,7 +2063,7 @@ export default function App() {
                 <div className="min-w-0 text-xs font-mono text-[#5c4a40] sm:truncate pl-0.5">
                   {gameMode === 'TOURNAMENT' ? (
                     <>
-                      <strong className="text-[#a84234]">R{boutNode.tier + 1}/4</strong>
+                      <strong className="text-[#a84234] max-[359px]:hidden">R{boutNode.tier + 1}/4</strong>
                       {/* Below lg the rival's name is in the bar right underneath */}
                       <span className="hidden sm:inline mx-1">·</span>
                       <span className="hidden sm:inline text-[#2b211c] font-semibold">
@@ -2144,51 +2153,54 @@ export default function App() {
                 </>
               )}
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-              <div className="lg:col-span-8 space-y-2">
-                <div className="relative h-[305px] sm:h-[450px] w-full">
-                  <PageBoundary fallback={<StallLoading />}>
-                    <PoopLogCanvas
-                      gameMode={gameMode}
-                      playerSkinId={playerSkinId}
-                      lengthCm={lengthCm}
-                      weightGrams={weightGrams}
-                      maxWaterDepthCm={waterDepth}
-                      precisionTargetCm={precisionTargetCm}
-                      girthScale={effectiveStats.girthScale}
-                      tension={tension}
-                      isPushing={isPushing}
-                      isFarting={isFarting}
-                      isSnipping={isSnipping}
-                      isSnapped={isSnapped}
-                      isFlushing={isFlushing}
-                      isInspecting={isInspecting}
-                      inspectZoom={inspectZoom}
-                      showRuler={showRuler}
-                      measuredLengthCm={inspectedLengthCm}
-                      droppedEarly={droppedEarly}
-                      expression={expression}
-                      cleanCut={cleanCut}
-                      qualityScore={qualityScore}
-                      qualityTier={qualityTier}
-                      isGoldenAscended={isGoldenAscendedLive}
-                      goldenToilet={gameMode === 'TOURNAMENT' && !!boutNode.goldenToilet}
-                      dietId={selectedDiet.id}
-                      mealMainId={selectedDiet.main.id}
-                      mealDrinkId={selectedDiet.drink.id}
-                      mealSideId={selectedDiet.side.id}
-                      specimenColors={selectedDiet.specimenColors}
-                      lastSmackTimestamp={lastSmackTimestamp}
-                      lastSmackSide={lastSmackSide}
-                      lastSmackBonus={lastSmackBonus}
-                      lastShartTimestamp={lastShartTimestamp}
-                      onSmackBum={handleSmackBum}
-                      onPushStart={handlePushStart}
-                      onPushEnd={handlePushEnd}
-                      onFlushClick={handleTriggerFlush}
-                      onFlushComplete={handleFlushComplete}
-                    />
-                  </PageBoundary>
+            <div className="max-sm:flex-1 max-sm:min-h-0 max-sm:flex max-sm:flex-col sm:grid grid-cols-1 lg:grid-cols-12 gap-3 items-start max-sm:items-stretch">
+              <div className="lg:col-span-8 space-y-2 max-sm:flex-1 max-sm:min-h-0 max-sm:flex max-sm:flex-col">
+                {/* On phones the bowl takes whatever height is left, and the panel under it never changes size */}
+                <div className="relative max-sm:flex-1 max-sm:min-h-0 sm:h-[450px] w-full">
+                  <div className="absolute inset-0">
+                    <PageBoundary fallback={<StallLoading />}>
+                      <PoopLogCanvas
+                        gameMode={gameMode}
+                        playerSkinId={playerSkinId}
+                        lengthCm={lengthCm}
+                        weightGrams={weightGrams}
+                        maxWaterDepthCm={waterDepth}
+                        precisionTargetCm={precisionTargetCm}
+                        girthScale={effectiveStats.girthScale}
+                        tension={tension}
+                        isPushing={isPushing}
+                        isFarting={isFarting}
+                        isSnipping={isSnipping}
+                        isSnapped={isSnapped}
+                        isFlushing={isFlushing}
+                        isInspecting={isInspecting}
+                        inspectZoom={inspectZoom}
+                        showRuler={showRuler}
+                        measuredLengthCm={inspectedLengthCm}
+                        droppedEarly={droppedEarly}
+                        expression={expression}
+                        cleanCut={cleanCut}
+                        qualityScore={qualityScore}
+                        qualityTier={qualityTier}
+                        isGoldenAscended={isGoldenAscendedLive}
+                        goldenToilet={gameMode === 'TOURNAMENT' && !!boutNode.goldenToilet}
+                        dietId={selectedDiet.id}
+                        mealMainId={selectedDiet.main.id}
+                        mealDrinkId={selectedDiet.drink.id}
+                        mealSideId={selectedDiet.side.id}
+                        specimenColors={selectedDiet.specimenColors}
+                        lastSmackTimestamp={lastSmackTimestamp}
+                        lastSmackSide={lastSmackSide}
+                        lastSmackBonus={lastSmackBonus}
+                        lastShartTimestamp={lastShartTimestamp}
+                        onSmackBum={handleSmackBum}
+                        onPushStart={handlePushStart}
+                        onPushEnd={handlePushEnd}
+                        onFlushClick={handleTriggerFlush}
+                        onFlushComplete={handleFlushComplete}
+                      />
+                    </PageBoundary>
+                  </div>
                   {gameMode === 'TOURNAMENT' && (
                     <CourtCrowd
                       opponentId={boutNode.competitorId}

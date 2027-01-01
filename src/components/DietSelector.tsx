@@ -1193,7 +1193,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
           type="button"
           disabled={isFeasting}
           onClick={handleBottomCta}
-          className="plaque-btn-coral flex-1 min-h-[56px] px-4 rounded-xl text-[#231714] font-display font-bold tracking-wide text-base flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait"
+          className="plaque-btn-coral flex-1 min-w-0 min-h-[56px] px-2 min-[360px]:px-4 rounded-xl text-[#231714] font-display font-bold tracking-wide text-sm min-[360px]:text-base flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait"
         >
           <span className="min-w-0 truncate">{primaryActionLabel}</span>
           <ArrowRightIcon className="w-5 h-5 shrink-0" />

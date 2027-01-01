@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { HandIcon, RulerIcon, ScissorsIcon, WindIcon, ZapIcon, ZoomInIcon } from 'lucide-react';
 import type { GameMode, PoopExpression, PoopQualityTier } from '../types/game';
 import { QUALITY_TIERS } from '../utils/gameData';
@@ -115,9 +115,21 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
     onPointerCancel: () => onEnd(),
     onContextMenu: (e: React.MouseEvent<HTMLButtonElement>) => e.preventDefault()
   });
+  // iPhones only skip their press-and-hold behaviour if the touch itself is cancelled, which React can't do
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.cancelable && (e.target as Element | null)?.closest?.('[data-hold]')) e.preventDefault();
+    };
+    panel.addEventListener('touchstart', onTouchStart, { passive: false });
+    return () => panel.removeEventListener('touchstart', onTouchStart);
+  }, []);
   return (
     <div
-      className="card-frame-sm strain-panel p-3.5 sm:p-4 space-y-2"
+      ref={panelRef}
+      className="card-frame-sm strain-panel max-sm:shrink-0 max-sm:h-[204px] p-3.5 sm:p-4 space-y-2"
       style={{
         '--strain-glow': strainGlow.toFixed(3)
       } as React.CSSProperties}
@@ -187,32 +199,47 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
       {awaitingFlush || isFlushing ? (
         <div className="space-y-2 animate-panel-pop">
           {isInspecting && !isFlushing && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#efe2cb] border-2 border-[#6e5849]">
-              <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-1.5 py-1 sm:px-3 sm:py-2 rounded-xl bg-[#efe2cb] border-2 border-[#6e5849]">
+              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                 <div
-                  className={`w-10 h-10 rounded-xl border-2 flex items-center justify-center font-display font-black text-xl shrink-0 animate-stamp-slam ${judgeGrade === '?' || judgeGrade === '!' ? 'bg-[#fae8b4] border-[#6e5849] text-[#2b211c]' : isGoldenAscended ? 'bg-[#f6e59d] border-[#594726] text-[#2b211c]' : judgeWon ? 'bg-[#f6e59d] border-[#c9973f] text-[#6e1f14]' : 'bg-[#f3b3a8] border-[#6e2a23] text-[#3d1612]'}`}
+                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 flex items-center justify-center font-display font-black text-xl shrink-0 animate-stamp-slam ${judgeGrade === '?' || judgeGrade === '!' ? 'bg-[#fae8b4] border-[#6e5849] text-[#2b211c]' : isGoldenAscended ? 'bg-[#f6e59d] border-[#594726] text-[#2b211c]' : judgeWon ? 'bg-[#f6e59d] border-[#c9973f] text-[#6e1f14]' : 'bg-[#f3b3a8] border-[#6e2a23] text-[#3d1612]'}`}
                 >
                   {judgeGrade}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 text-xs sm:text-sm font-display font-extrabold text-[#2b211c] max-sm:leading-tight sm:truncate">
                     {isGoldenAscended && <CrownGoldIcon className="w-4 h-4 shrink-0" />}
-                    <span className="sm:truncate">{judgeHeadline}</span>
+                    <span className="sm:truncate">
+                      {judgeHeadline.split(' · ')[0]}
+                      {judgeHeadline.includes(' · ') && (
+                        <span className="hidden sm:inline"> · {judgeHeadline.split(' · ').slice(1).join(' · ')}</span>
+                      )}
+                    </span>
                   </div>
                   {judgeSubtext && (
-                    <div className="text-[11px] font-mono text-[#5c4a40] max-sm:leading-tight sm:truncate">{judgeSubtext}</div>
+                    <div className="text-[10px] sm:text-[11px] font-mono text-[#5c4a40] max-sm:leading-tight sm:truncate">
+                      {/* The rival is named in the bar above the bowl on phones */}
+                      {judgeSubtext.startsWith('vs ') ? (
+                        <>
+                          <span className="hidden sm:inline">{judgeSubtext.split(' · ')[0]} · </span>
+                          {judgeSubtext.split(' · ').slice(1).join(' · ')}
+                        </>
+                      ) : (
+                        judgeSubtext
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 {onCycleInspectZoom && (
                   <button
                     type="button"
                     onClick={onCycleInspectZoom}
-                    className="plaque-btn min-h-[44px] px-2.5 rounded-lg text-[11px] font-mono font-bold text-[#2b211c] inline-flex items-center gap-1 cursor-pointer focus-gold"
+                    className="plaque-btn min-h-[44px] px-2 sm:px-2.5 rounded-lg text-[11px] font-mono font-bold text-[#2b211c] inline-flex items-center gap-1 cursor-pointer focus-gold"
                     title="Cycle camera zoom"
                   >
-                    <ZoomInIcon className="w-3.5 h-3.5" />
+                    <ZoomInIcon className="w-3.5 h-3.5 max-[359px]:hidden" />
                     <span>{inspectZoom.toFixed(1)}x</span>
                   </button>
                 )}
@@ -222,9 +249,10 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
                     onClick={onToggleRuler}
                     className={`min-h-[44px] px-2.5 rounded-lg border-2 text-[11px] font-mono font-bold inline-flex items-center gap-1 cursor-pointer focus-gold ${showRuler ? 'gold-seal text-[#6e1f14]' : 'bg-[#fffaf0] border-[#c9973f] text-[#5c4a40]'}`}
                     title="Toggle caliper ruler"
+                    aria-label="Toggle caliper ruler"
                   >
                     <RulerIcon className="w-3.5 h-3.5" />
-                    <span>Caliper</span>
+                    <span className="hidden sm:inline">Caliper</span>
                   </button>
                 )}
               </div>
@@ -254,6 +282,7 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
           <button
             type="button"
             disabled={!isPlaying}
+            data-hold
             {...bindHoldPointer(onPushStart, onPushEnd, isPlaying)}
             className={`cta-gold-inset relative overflow-hidden w-full min-h-[62px] sm:min-h-[58px] px-4 rounded-xl font-display font-extrabold tracking-tight border-2 transition-transform cursor-pointer select-none touch-none flex items-center justify-between gap-3 ${isPlaying ? (isPushing ? (clampedTension >= 72 ? 'bg-[#e36c5e] border-[#452923] text-[#231714] scale-[0.99] shadow-[inset_0_2px_6px_rgba(84,26,20,0.28)]' : 'bg-[#f5b487] border-[#452923] text-[#231714] scale-[0.99] shadow-[inset_0_2px_6px_rgba(120,62,28,0.22)]') : 'plaque-btn-coral text-[#231714]') : 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'}`}
           >
@@ -284,6 +313,7 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
             <button
               type="button"
               disabled={!isPlaying || lengthCm < 0.5}
+              data-hold
               {...bindHoldPointer(onFartStart, onFartEnd, isPlaying && lengthCm >= 0.5)}
               className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-transform cursor-pointer focus-gold select-none touch-none ${!isPlaying || lengthCm < 0.5 ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed' : isFarting ? 'bg-[#f6e59d] border-[#594726] text-[#4a3405] shadow-inner' : 'plaque-btn text-[#2b211c]'}`}
             >

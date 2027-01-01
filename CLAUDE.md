@@ -17,10 +17,10 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - The scorecard tightens up with any guest judge, so the buttons don't push the total off a phone screen. Alien judge text is dark enough to read. The map shows the real judge total (54/60), not always "/30".
 
 ### Phone fixes (Phase 5)
-- Stops can have a `phoneMapPos` in `gameData.ts`, used below 640px. Gilded Servo sits in the Pizza, Arcade and Wok row there, so nothing covers Lava or Wok.
+- Stops can have a `phoneMapPos` in `gameData.ts`, used below 640px, where the floorplan is a fixed 640px wide and swipes sideways. It opens centred on the chosen stop, and no stops overlap.
 - Brenda's reveal banner is pinned under the top bar and closes after 4 seconds.
 - Locked Brenda uses `public/assets/roster/13-secret.webp`: Hamish's card with her blacked out and her name removed. The original card is untouched.
-- Still there: on tablets and desktop Gilded Servo overlaps the corners of Lava and Wok. On 320px phones the stops in a row overlap a little.
+- Still there: on tablets and desktop Gilded Servo overlaps the corners of Lava and Wok.
 
 ### Medal ceremony
 - Plays when a title win leaves the scorecard with Next Match, then shows the championship card, which can replay it. About 33 seconds. Skip button, Escape or browser Back leaves early. Base game, not NGX.
@@ -39,6 +39,13 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - Eat's food cards put the words under the picture when the card is narrow (phones and tablets).
 - Dropped on phones because it is shown elsewhere: the rival's name in the bout's top bar, the target in Precision Trial's top bar, and the fighter and meal names on Change Who and Change Eat.
 - Still cut: small notes on scorecards with alien guest judges, and a few labels on 320px phones.
+
+### Holding buttons and still screens on phones
+- Holding anything on a touch screen must not open the browser's copy or save menu. `index.css` turns off the callout and selection, `App.tsx` cancels `contextmenu`, and buttons marked `data-hold` (Push, Fart) cancel the touch itself in `StrainControlPanel.tsx`. Links keep their menu. Put `data-hold` on any new hold button in that panel.
+- Below 640px the bout is pinned to the screen (`.bout-screen`). The bowl takes the spare height and the control panel is a fixed 204px, so nothing moves from push to snip to flush. Anything added to that panel has to fit in 204px.
+- The page shell clips sideways, because the slide between pages made phones widen the whole page for a moment.
+- **Not tested on an iPhone.** The checks were in Chromium, which has no callout.
+- Known, also in the earlier live build: a couple of seconds after the snip the log sinks out of view on the inspect screen, while the label still says to tap it.
 
 ### Open questions for Hamish
 - Portrait keeps the highest win count, not the sum, so wins on two devices don't add up. Fixing it means changing the server.

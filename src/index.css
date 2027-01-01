@@ -66,6 +66,17 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* No copy, look-up or save menu when a button or picture is held. Links keep theirs. */
+  body *:not(a, a *, input, textarea) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  img {
+    -webkit-user-drag: none;
+  }
+
   :focus-visible {
     outline: 3px solid var(--frame-gold);
     outline-offset: 2px;
@@ -1425,5 +1436,22 @@
   }
   .strain-panel:before {
     transition: none;
+  }
+}
+
+/* Phone bouts fill the visible screen exactly, so there is nothing to scroll while a button is held.
+   svh is the height with the address bar showing, so the bar sliding can't move the game either. */
+@media (max-width: 639px) {
+  .bout-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    min-height: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }

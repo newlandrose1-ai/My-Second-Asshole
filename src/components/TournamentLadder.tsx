@@ -150,7 +150,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
   const openCount = availableNodeIds.length;
   const nextStop = availableNodes.find((node) => node.id === activeNode.id) || availableNodes[0];
   const routeProgress = Math.min(100, (clearedStops / totalStops) * 100);
-  // Below 640px the map is too narrow for two stops in one column, so some stops have their own phone spot
+  // Below 640px the map is a fixed 640px wide and swipes sideways. Some stops have their own spot there.
   const [isPhone, setIsPhone] = useState(() => window.matchMedia('(max-width: 639px)').matches);
   useEffect(() => {
     const query = window.matchMedia('(max-width: 639px)');
@@ -160,7 +160,20 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
     return () => query.removeEventListener('change', update);
   }, []);
   const mapPosOf = (node: LadderNode) => (isPhone && node.phoneMapPos) || node.mapPos;
-  const mapEdge = isPhone ? 38 : 46;
+  const mapEdge = isPhone ? 54 : 46;
+  // Keep the chosen stop in the middle of the swipeable map
+  const mapScrollRef = useRef<HTMLDivElement | null>(null);
+  const mapShownRef = useRef(false);
+  useEffect(() => {
+    const scroller = mapScrollRef.current;
+    if (!scroller || !isPhone) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scroller.scrollTo({
+      left: (mapPosOf(scoutedNode).x / 100) * scroller.scrollWidth - scroller.clientWidth / 2,
+      behavior: mapShownRef.current && !still ? 'smooth' : 'auto'
+    });
+    mapShownRef.current = true;
+  }, [isPhone, scoutedNode.id]);
   const pathSegments = useMemo(() => {
     const segs: (PathSegment & { d: string })[] = [];
     const entranceOrigin = {
@@ -431,9 +444,15 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                 Westfield Food Court Floorplan<span className="hidden sm:inline"> · Level 2 Restrooms</span>
               </span>
             </span>
+            <span className="text-[#a93226] font-bold whitespace-nowrap sm:hidden">← Swipe →</span>
             <span className="text-[#5c4a40] hidden sm:inline">Tap any toilet stop to scout rival build</span>
           </div>
-          <div className="relative w-full min-h-[505px] sm:min-h-[580px] flex-1 select-none overflow-hidden rounded-lg border-2 border-[#c9973f] shadow-[inset_0_0_0_2px_#fffaf0]">
+          {/* On phones the floorplan is drawn at a readable size and swipes sideways */}
+          <div
+            ref={mapScrollRef}
+            className="flex-1 flex flex-col overflow-x-auto sm:overflow-hidden overscroll-x-contain rounded-lg border-2 border-[#c9973f]"
+          >
+          <div className="relative flex-1 shrink-0 w-[640px] sm:w-full min-h-[600px] sm:min-h-[576px] select-none overflow-hidden shadow-[inset_0_0_0_2px_#fffaf0]">
             <div
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none"
@@ -1132,16 +1151,16 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                     top: `clamp(64px, ${mapPosOf(node).y}%, calc(100% - 64px))`
                   }}
                   aria-label={`${node.toiletStopName} vs ${opp.name} (${opp.poopBuildName})${isScouted ? ', selected' : ''}`}
-                  className={`map-stop absolute -translate-x-1/2 z-20 w-[68px] sm:w-[98px] md:w-[110px] rounded-2xl border-2 px-1 py-1.5 sm:px-2 sm:py-2 text-center transition-[transform,filter,opacity,border-color] duration-150 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] hover:brightness-[1.04] hover:shadow-[0_10px_22px_rgba(59,44,34,0.28)] active:scale-95 ${node.goldenToilet ? 'golden-stop' : ''} ${node.goldenToilet ? `bg-gradient-to-b from-[#fff3c4] via-[#f6e59d] to-[#eec95c] border-[#a88227] shadow-[0_8px_20px_rgba(217,164,56,0.45)] ${r ? 'ring-3 ring-[#c0392b]/60' : isActiveBranch ? 'ring-4 ring-[#d95848]/60' : isScouted ? 'ring-3 ring-[#a88227]/60' : 'ring-2 ring-[#f6e59d]/70'}` : r ? (isScouted ? 'bg-[#f6e59d] border-[#c9973f] ring-3 ring-[#c0392b]/50 shadow-[inset_0_0_0_2px_#fffaf0,0_4px_0_rgba(74,46,32,0.22)]' : 'bg-[#f6e59d]/80 border-[#c9973f] shadow-[0_4px_0_rgba(74,46,32,0.22)]') : isActiveBranch ? 'venue-cream-card border-[#c0392b] ring-4 ring-[#c9973f]/55 shadow-[inset_0_0_0_2px_#c9973f,0_8px_18px_rgba(74,46,32,0.30)]' : isAvailable ? (isScouted ? 'venue-cream-card border-[#c9973f] ring-3 ring-[#c0392b]/45 shadow-[0_4px_0_rgba(74,46,32,0.22)]' : 'venue-cream-card border-[#c9973f] hover:border-[#c0392b] shadow-[0_4px_0_rgba(74,46,32,0.22)]') : isScouted ? 'bg-[#efe7d6] border-[#8a7a63] ring-3 ring-[#c9973f]/50 shadow-[0_4px_0_rgba(74,46,32,0.22)] saturate-[0.45]' : 'bg-[#e9e0cd]/95 border-[#b3a58d] opacity-85 hover:opacity-100 hover:border-[#8a7a63] saturate-[0.45]'} ${isActiveBranch ? 'animate-pulse' : ''} ${isScouted ? '-translate-y-[calc(50%+2px)]' : '-translate-y-1/2'}`}
+                  className={`map-stop absolute -translate-x-1/2 z-20 w-[98px] md:w-[110px] rounded-2xl border-2 px-2 py-2 text-center transition-[transform,filter,opacity,border-color] duration-150 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] hover:brightness-[1.04] hover:shadow-[0_10px_22px_rgba(59,44,34,0.28)] active:scale-95 ${node.goldenToilet ? 'golden-stop' : ''} ${node.goldenToilet ? `bg-gradient-to-b from-[#fff3c4] via-[#f6e59d] to-[#eec95c] border-[#a88227] shadow-[0_8px_20px_rgba(217,164,56,0.45)] ${r ? 'ring-3 ring-[#c0392b]/60' : isActiveBranch ? 'ring-4 ring-[#d95848]/60' : isScouted ? 'ring-3 ring-[#a88227]/60' : 'ring-2 ring-[#f6e59d]/70'}` : r ? (isScouted ? 'bg-[#f6e59d] border-[#c9973f] ring-3 ring-[#c0392b]/50 shadow-[inset_0_0_0_2px_#fffaf0,0_4px_0_rgba(74,46,32,0.22)]' : 'bg-[#f6e59d]/80 border-[#c9973f] shadow-[0_4px_0_rgba(74,46,32,0.22)]') : isActiveBranch ? 'venue-cream-card border-[#c0392b] ring-4 ring-[#c9973f]/55 shadow-[inset_0_0_0_2px_#c9973f,0_8px_18px_rgba(74,46,32,0.30)]' : isAvailable ? (isScouted ? 'venue-cream-card border-[#c9973f] ring-3 ring-[#c0392b]/45 shadow-[0_4px_0_rgba(74,46,32,0.22)]' : 'venue-cream-card border-[#c9973f] hover:border-[#c0392b] shadow-[0_4px_0_rgba(74,46,32,0.22)]') : isScouted ? 'bg-[#efe7d6] border-[#8a7a63] ring-3 ring-[#c9973f]/50 shadow-[0_4px_0_rgba(74,46,32,0.22)] saturate-[0.45]' : 'bg-[#e9e0cd]/95 border-[#b3a58d] opacity-85 hover:opacity-100 hover:border-[#8a7a63] saturate-[0.45]'} ${isActiveBranch ? 'animate-pulse' : ''} ${isScouted ? '-translate-y-[calc(50%+2px)]' : '-translate-y-1/2'}`}
                 >
                   <div className="relative flex items-center justify-center mb-1">
                     <div
-                      className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 flex items-center justify-center shrink-0 shadow-[0_2px_0_rgba(74,46,32,0.25)] ${node.goldenToilet ? 'bg-gradient-to-b from-[#fffbe8] to-[#f2d672] border-[#a88227]' : r ? 'bg-[#f6e59d] border-[#c9973f]' : isAvailable ? 'bg-[#fffaf0] border-[#c9973f]' : 'bg-[#e9e0cd] border-[#b3a58d]'}`}
+                      className={`w-9 h-9 rounded-full border-2 flex items-center justify-center shrink-0 shadow-[0_2px_0_rgba(74,46,32,0.25)] ${node.goldenToilet ? 'bg-gradient-to-b from-[#fffbe8] to-[#f2d672] border-[#a88227]' : r ? 'bg-[#f6e59d] border-[#c9973f]' : isAvailable ? 'bg-[#fffaf0] border-[#c9973f]' : 'bg-[#e9e0cd] border-[#b3a58d]'}`}
                     >
-                      <StallIcon nodeId={node.id} className="w-5 h-5 sm:w-6 sm:h-6" />
+                      <StallIcon nodeId={node.id} className="w-6 h-6" />
                     </div>
-                    <div className="absolute -bottom-1 right-1 sm:right-2 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#faf3e6] border border-[#5a463a] flex items-center justify-center shadow-[0_2px_0_rgba(74,46,32,0.22)]">
-                      <RivalAvatar competitorId={opp.id} className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <div className="absolute -bottom-1 right-2 w-6 h-6 rounded-full bg-[#faf3e6] border border-[#5a463a] flex items-center justify-center shadow-[0_2px_0_rgba(74,46,32,0.22)]">
+                      <RivalAvatar competitorId={opp.id} className="w-5 h-5" />
                     </div>
                     {r && (
                       <span
@@ -1166,17 +1185,10 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className="-mx-1 sm:mx-0 text-[9.5px] sm:text-[11px] font-display font-bold text-[#2b211c] leading-tight truncate">
-                    {node.shortStopLabel.startsWith('◆ ') ? (
-                      <>
-                        <span className="hidden sm:inline">◆ </span>
-                        {node.shortStopLabel.slice(2)}
-                      </>
-                    ) : (
-                      node.shortStopLabel
-                    )}
+                  <div className="text-[11px] font-display font-bold text-[#2b211c] leading-tight truncate">
+                    {node.shortStopLabel}
                   </div>
-                  <div className="text-[9.5px] sm:text-[10px] font-mono text-[#5c4a40] tabular-nums truncate">
+                  <div className="text-[10px] font-mono text-[#5c4a40] tabular-nums truncate">
                     {opp.targetLength}
                     {' cm'}
                   </div>
@@ -1198,13 +1210,14 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                     ) : (
                       <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#e9e0cd] border border-[#b3a58d] text-[9px] font-mono font-semibold text-[#6b5d4c]">
                         <LockIcon className="w-2.5 h-2.5" />
-                        <span className="hidden sm:inline">Locked</span>
+                        <span>Locked</span>
                       </span>
                     )}
                   </div>
                 </button>
               );
             })}
+          </div>
           </div>
           <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[10px] bg-[#fffaf0] border-2 border-[#c9973f] shadow-[inset_0_3px_0_#c0392b] text-[10px] font-mono text-[#4a3931]">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
