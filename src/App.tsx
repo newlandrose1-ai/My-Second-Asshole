@@ -660,6 +660,28 @@ export default function App() {
     setGameState(settled.destination);
   }, [pendingJudgeBout, defeatedLadderNodeIds, tournamentsWon, handleConfirmDiet, cancelBoutTimers]);
 
+  // A win is the player's the moment the judges rule. Store it now, so closing the tab
+  // on the scorecard can't cost them the stop. Leaving the table writes the same values.
+  useEffect(() => {
+    if (!pendingJudgeBout?.evaluation.won) return;
+    const { node } = pendingJudgeBout;
+    const settled = settleBout({
+      won: true,
+      isBoss: Boolean(node.isBoss),
+      nodeId: node.id,
+      nextIds: node.nextIds,
+      defeatedNodeIds: defeatedLadderNodeIds,
+      firstNodeId: TOURNAMENT_LADDER_NODES[0].id,
+      exit: 'next'
+    });
+    saveDefeatedNodes(settled.defeatedNodeIds);
+    if (settled.selectedNodeId) saveSelectedNode(settled.selectedNodeId);
+    if (settled.tournamentWin) {
+      saveTrophies(tournamentsWon + 1);
+      markClimbWon();
+    }
+  }, [pendingJudgeBout, defeatedLadderNodeIds, tournamentsWon]);
+
   // The Push / Strain action
   const handlePushStart = useCallback(() => {
     if (gameState !== 'PLAYING' || isSnapped || isSnipping || countdown > 0) return;

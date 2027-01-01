@@ -108,7 +108,19 @@ export const loadDefeatedNodes = (): string[] => {
     )
   );
 };
-export const saveDefeatedNodes = (ids: string[]) => write('msa_ladder_defeated', JSON.stringify(ids));
+/**
+ * NGX stops aren't on this map yet, so they're left out above. They still belong to
+ * the player: keep them in storage until the climb itself is started over.
+ */
+export const saveDefeatedNodes = (ids: string[]) => {
+  const ngxStops =
+    ids.length === 0
+      ? []
+      : parseArray(read('msa_ladder_defeated')).filter(
+          (id): id is string => typeof id === 'string' && id.startsWith('ngx_') && !ids.includes(id)
+        );
+  write('msa_ladder_defeated', JSON.stringify([...ids, ...ngxStops]));
+};
 
 export const loadSelectedNode = (): string => {
   const saved = read('msa_ladder_selected');

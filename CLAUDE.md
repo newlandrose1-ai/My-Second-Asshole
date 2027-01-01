@@ -3,7 +3,7 @@
 Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas. **The tone never winks at the player.**
 
 ## Before any deploy
-As of 1 January 2027, the live build at mysecondasshole.thefineline.io has NGX, Portrait entitlement and records code that is not in this repo. **Its source is missing from GitHub**; only the compiled build is saved, on the `live-build-2027-01-01` branch. Get the source in here before building on or deploying from this repo, or the live game goes backwards. Pushing to main does not deploy; live is the Cloudflare Worker `msa-cloudflare-17`.
+The live game at mysecondasshole.thefineline.io is **ahead of this repo**. Its source was lost, so it is being rebuilt here in phases: read `HANDOVER.md` first. Until Phase 3 is done, deploying from this repo would take NGX and Portrait away from players who have them. The saved live build is on the `live-build-2027-01-01` branch. Pushing to main does not deploy; live is the Cloudflare Worker `msa-cloudflare-17`.
 
 ## Commands
 ```
@@ -15,7 +15,8 @@ There are no automated tests. Play the change in a browser before saying it work
 
 ## Where things are
 - `src/App.tsx`: screens and flow. `src/components/PoopLogCanvas.tsx`: main canvas.
-- `src/utils/assEngine.ts`: contest logic. `judgesScoring.ts`: scoring. `audio.ts`: all sound. `gameData.ts`: content.
+- `src/utils/assEngine.ts`: contest logic. `judgesScoring.ts`: scoring. `audio.ts`: all sound. `gameData.ts`: content. `saveData.ts`: saves. `flow.ts`: where Back and Next go.
+- `index.html` holds the loading screen; `src/main.tsx` tells it the game has started.
 
 ## Rules
 - Player data sits in `msa_*` localStorage keys. Do not rename them or change their format without a migration.

@@ -666,7 +666,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
 
                 <rect x="29.5" y="93" width="4.5" height="2.5" rx="1" fill="#f1e4ce" stroke="#a88227" strokeWidth="0.32" />
                 <circle cx="31" cy="94.2" r="0.75" fill="#c9973f" />
-                <circle cx="32.6" cy="94.2" r="0.75" fill="#7ebd95" />
+                <circle cx="32.6" cy="94.2" r="0.75" fill="#d8b962" />
               </g>
             </svg>
 
