@@ -39,10 +39,10 @@ const JudgePortraitSvg: React.FC<{
         r="38"
         fill={
           judgeId === 'caliper'
-            ? '#d9efe6'
+            ? '#f7ecd2'
             : judgeId === 'form'
-            ? '#ebe4f3'
-            : '#fcf2c7'
+            ? '#fcf4ce'
+            : '#f6e59d'
         }
         stroke="#4a392e"
         strokeWidth="2"
@@ -53,7 +53,7 @@ const JudgePortraitSvg: React.FC<{
           {/* Mint Blazer Shoulders */}
           <path
             d="M18 82c3-14 14-21 30-21s27 7 30 21H18z"
-            fill="#568473"
+            fill="#8f261e"
             stroke="#2b211c"
             strokeWidth="2.4"
           />
@@ -75,7 +75,7 @@ const JudgePortraitSvg: React.FC<{
             cx="55.5"
             cy="35.5"
             r="6.2"
-            fill="#e0f2fe"
+            fill="#fffaf0"
             fillOpacity="0.65"
             stroke="#b45309"
             strokeWidth="2.2"
@@ -118,7 +118,7 @@ const JudgePortraitSvg: React.FC<{
           {/* Lavender Collar + Coral Scarf */}
           <path
             d="M19 82c3-14 14-21 29-21s26 7 29 21H19z"
-            fill="#6f5a87"
+            fill="#a97c2f"
             stroke="#2b211c"
             strokeWidth="2.4"
           />
@@ -131,11 +131,11 @@ const JudgePortraitSvg: React.FC<{
           {/* Neck & Head */}
           <rect x="43" y="51" width="10" height="11" rx="4" fill="#f7d5be" stroke="#2b211c" strokeWidth="2" />
           {/* Tall Lavender Beehive Updo */}
-          <ellipse cx="48" cy="18" rx="13" ry="11" fill="#8b74a8" stroke="#2b211c" strokeWidth="2.2" />
+          <ellipse cx="48" cy="18" rx="13" ry="11" fill="#8a5a2b" stroke="#2b211c" strokeWidth="2.2" />
           <ellipse cx="48" cy="37" rx="16" ry="17" fill="#fae0cc" stroke="#2b211c" strokeWidth="2.4" />
           <path
             d="M32 32c2-11 9-15 16-15s14 4 16 15c-4-5-10-7-16-7s-12 2-16 7z"
-            fill="#9b84b8"
+            fill="#a97c2f"
             stroke="#2b211c"
             strokeWidth="2.2"
           />
@@ -419,12 +419,12 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
         <div
           className={`rounded-2xl border-2 px-4 py-3 transition-colors ${
             !totalRevealed
-              ? 'bg-[#efe2cb]/75 border-[#bfa98e]'
+              ? 'bg-[#f7ecd2] border-[#c9973f]'
               : isPerfect
-              ? 'bg-[#f6e59d] border-[#594726] animate-judge-total-pop'
+              ? 'border-[#a97c2f] animate-judge-total-pop'
               : won
-              ? 'bg-[#d7efe1] border-[#3d6e52] animate-judge-total-pop'
-              : 'bg-[#fad8d3] border-[#6e2a23] animate-judge-total-pop'
+              ? 'border-[#c9973f] animate-judge-total-pop'
+              : 'border-[#c0392b] animate-judge-total-pop'
           }`}
         >
           <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -439,12 +439,12 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
 
             <div className="text-right tabular-nums">
               {totalRevealed ? (
-                <div className="flex items-baseline gap-1">
-                  {isPerfect && <CrownGoldIcon className="w-6 h-6 self-center mr-0.5" />}
-                  <span className="text-3xl sm:text-4xl font-display font-black text-[#2b211c] leading-none">
+                <div className="flex items-baseline gap-1.5">
+                  {isPerfect && <CrownGoldIcon className="w-7 h-7 self-center mr-0.5" />}
+                  <span className="msa-foil-total font-mono font-black leading-none tabular-nums">
                     {totalScore}
                   </span>
-                  <span className="text-base sm:text-lg font-mono font-bold text-[#5c4a40]">
+                  <span className="text-base sm:text-lg font-mono font-bold text-[#8f3828] tabular-nums">
                     / {maxTotal}
                   </span>
                 </div>
@@ -474,9 +474,9 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
               <button
                 type="button"
                 onClick={onAdvanceOnWin}
-                className="plaque-btn-coral flex-1 min-h-[50px] px-5 rounded-xl font-display font-bold text-base sm:text-lg text-[#231714] flex items-center justify-center gap-2 cursor-pointer"
+                className="plaque-btn-coral flex-1 min-h-[50px] px-5 rounded-xl font-display font-bold text-base sm:text-lg text-[#231714] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
               >
-                <span>{isFinalBoss ? 'Claim Championship Trophy' : 'Advance on Map'}</span>
+                <span>{isFinalBoss ? 'Claim Championship Trophy' : 'NEXT MATCH'}</span>
                 <ArrowRight className="w-5 h-5" />
               </button>
             ) : (
@@ -484,17 +484,17 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                 <button
                   type="button"
                   onClick={onRematchOnLoss}
-                  className="plaque-btn-coral flex-1 min-h-[50px] px-5 rounded-xl font-display font-bold text-base text-[#231714] flex items-center justify-center gap-2 cursor-pointer"
+                  className="plaque-btn-coral flex-1 min-h-[50px] px-5 rounded-xl font-display font-bold text-base text-[#231714] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-4 h-4 shrink-0" />
                   <span>Rematch {evaluation.opponentName}</span>
                 </button>
                 <button
                   type="button"
                   onClick={onReturnToMapOnLoss}
-                  className="plaque-btn min-h-[50px] px-4 rounded-xl font-display font-bold text-sm text-[#2b211c] flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="plaque-btn min-h-[50px] px-4 rounded-xl font-display font-bold text-sm text-[#2b211c] flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
                 >
-                  <MapIcon className="w-4 h-4" />
+                  <MapIcon className="w-4 h-4 shrink-0" />
                   <span>Food Court Map</span>
                 </button>
               </>

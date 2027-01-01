@@ -4,9 +4,9 @@ import {
   AlertTriangle,
   Target,
   ArrowLeft,
-  ArrowRight
+  Volume2,
+  VolumeX
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import {
   GameMode,
   GameState,
@@ -14,6 +14,7 @@ import {
   PoopQualityTier,
   Competitor,
   ComposedMealProfile,
+  MealCategory,
   MealSelection,
   PlayerSkinId,
   SnipRecord,
@@ -23,6 +24,7 @@ import {
 import {
   ALL_COMPETITORS,
   TOURNAMENT_LADDER_NODES,
+  ROSTER_CARD_ART,
   QUALITY_TIERS,
   getQualityTier,
   getGoldenScoreThreshold,
@@ -36,19 +38,49 @@ import {
 import { sounds, triggerHaptic } from './utils/audio';
 import { getAssProfile, composeEffectiveGameplayStats } from './utils/assEngine';
 import { evaluateChampionBoutWithJudges } from './utils/judgesScoring';
+import {
+  clearRecords,
+  loadAchievements,
+  loadDefeatedNodes,
+  loadHasPlayed,
+  loadNewClimb,
+  loadRecords,
+  loadSelectedNode,
+  loadSoundEnabled,
+  loadTrophies,
+  markClimbWon,
+  markPlayed,
+  saveAchievementIds,
+  saveDefeatedNodes,
+  saveRecords,
+  saveSelectedNode,
+  saveSoundEnabled,
+  saveTrophies
+} from './utils/saveData';
+import {
+  belongsInHistory,
+  BoutExit,
+  DietReturn,
+  eatBackTarget,
+  safeHistoryTarget,
+  settleBout,
+  STEP_LABELS,
+  stepOrder,
+  whoBackTarget
+} from './utils/flow';
+import {
+  lazyScreen,
+  LazyScreen,
+  loadWithRetry,
+  ModalLoading,
+  PanelLoading,
+  ScreenLoading,
+  StageLoading
+} from './components/LazyScreen';
 import { TopNavBar } from './components/TopNavBar';
-import { PoopLogCanvas } from './components/PoopLogCanvas';
 import { CompetitorStallCard } from './components/CompetitorStallCard';
-import { StrainControlPanel } from './components/StrainControlPanel';
-import { ScoreRevealCardModal } from './components/ScoreRevealCardModal';
-import { JudgesScorecardModal } from './components/JudgesScorecardModal';
-import { DietSelector } from './components/DietSelector';
-import { CharacterSelectList } from './components/CharacterSelectList';
-import { TournamentLadder, LastBoutBanner } from './components/TournamentLadder';
-import { HowToPlayModal } from './components/HowToPlayModal';
-import { HallOfFameModal } from './components/HallOfFameModal';
+import type { LastBoutBanner } from './components/TournamentLadder';
 import { BottomNavBar, BottomNavTab } from './components/BottomNavBar';
-import { SpecimenInspectModal } from './components/SpecimenInspectModal';
 import { LaunchSplashScreen } from './components/LaunchSplashScreen';
 import {
   CrownGoldIcon,
@@ -58,6 +90,29 @@ import {
   RivalAvatar
 } from './components/GameIcons';
 import { MallRestroomBackdrop } from './components/MallRestroomBackdrop';
+
+// Each screen is its own download. The next one along is fetched while you read this one.
+const loadCharacterSelectList = () => import('./components/CharacterSelectList');
+const loadDietSelector = () => import('./components/DietSelector');
+const loadTournamentLadder = () => import('./components/TournamentLadder');
+const loadPoopLogCanvas = () => import('./components/PoopLogCanvas');
+const loadStrainControlPanel = () => import('./components/StrainControlPanel');
+const loadScoreRevealCardModal = () => import('./components/ScoreRevealCardModal');
+const loadJudgesScorecardModal = () => import('./components/JudgesScorecardModal');
+const loadHowToPlayModal = () => import('./components/HowToPlayModal');
+const loadHallOfFameModal = () => import('./components/HallOfFameModal');
+const loadSpecimenInspectModal = () => import('./components/SpecimenInspectModal');
+
+const CharacterSelectList = lazyScreen(loadCharacterSelectList, (m) => m.CharacterSelectList);
+const DietSelector = lazyScreen(loadDietSelector, (m) => m.DietSelector);
+const TournamentLadder = lazyScreen(loadTournamentLadder, (m) => m.TournamentLadder);
+const PoopLogCanvas = lazyScreen(loadPoopLogCanvas, (m) => m.PoopLogCanvas);
+const StrainControlPanel = lazyScreen(loadStrainControlPanel, (m) => m.StrainControlPanel);
+const ScoreRevealCardModal = lazyScreen(loadScoreRevealCardModal, (m) => m.ScoreRevealCardModal);
+const JudgesScorecardModal = lazyScreen(loadJudgesScorecardModal, (m) => m.JudgesScorecardModal);
+const HowToPlayModal = lazyScreen(loadHowToPlayModal, (m) => m.HowToPlayModal);
+const HallOfFameModal = lazyScreen(loadHallOfFameModal, (m) => m.HallOfFameModal);
+const SpecimenInspectModal = lazyScreen(loadSpecimenInspectModal, (m) => m.SpecimenInspectModal);
 
 const generatePrecisionTarget = () => Number((16 + Math.random() * 20).toFixed(1));
 
@@ -73,13 +128,18 @@ export default function App() {
   // Game Navigation & State (Launch Splash -> Main Menu -> Active Stall / Circuit Map / Precision / Meal & Skin)
   const [gameState, setGameState] = useState<GameState>('LANDING');
   const [gameMode, setGameMode] = useState<GameMode>('TOURNAMENT');
-  const [defeatedLadderNodeIds, setDefeatedLadderNodeIds] = useState<string[]>([]);
-  const [selectedLadderNodeId, setSelectedLadderNodeId] = useState<string>(TOURNAMENT_LADDER_NODES[0].id);
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [defeatedLadderNodeIds, setDefeatedLadderNodeIds] = useState<string[]>(loadDefeatedNodes);
+  const [selectedLadderNodeId, setSelectedLadderNodeId] = useState<string>(loadSelectedNode);
+  useEffect(() => saveDefeatedNodes(defeatedLadderNodeIds), [defeatedLadderNodeIds]);
+  useEffect(() => saveSelectedNode(selectedLadderNodeId), [selectedLadderNodeId]);
+  // 3-2-1 before you can push. 0 means go.
+  const [countdown, setCountdown] = useState<number>(0);
+  const [hasPlayed, setHasPlayed] = useState<boolean>(loadHasPlayed);
+  const [newClimb, setNewClimb] = useState<boolean>(loadNewClimb);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(loadSoundEnabled);
   const [showHelp, setShowHelp] = useState<boolean>(false);
   const [showHallOfFame, setShowHallOfFame] = useState<boolean>(false);
   const [showInspectModal, setShowInspectModal] = useState<boolean>(false);
-  const isHandlingPopStateRef = useRef<boolean>(false);
 
   // Player Profile IS their Character Skin + 3-part Meal (Main + Drink + Side)
   const [playerSkinId, setPlayerSkinId] = useState<PlayerSkinId>(() => loadSavedPlayerSkin());
@@ -101,8 +161,22 @@ export default function App() {
     () => composeEffectiveGameplayStats(selectedDiet, playerSkinId),
     [selectedDiet, playerSkinId]
   );
-  const [mealReturnState, setMealReturnState] = useState<GameState>('TITLE_MENU');
-  const [mealInitialStep, setMealInitialStep] = useState<'side' | 'skin'>('side');
+  // Where Eat was opened from, and which course is open on the menu
+  const [dietReturn, setDietReturn] = useState<DietReturn>('conveyor');
+  const [focusedCourse, setFocusedCourse] = useState<MealCategory>('side');
+  // Where Who was opened from, when it wasn't the normal conveyor
+  const [whoReturn, setWhoReturn] = useState<GameState | null>(null);
+  const [scoutedNodeId, setScoutedNodeId] = useState<string | null>(null);
+
+  // Which way the screens slide
+  const [slideDirection, setSlideDirection] = useState<'forward' | 'back'>('forward');
+  const [lastGameState, setLastGameState] = useState<GameState>('LANDING');
+  const nextSlideRef = useRef<'forward' | 'back' | null>(null);
+  const goBackTo = useCallback((next: GameState) => {
+    nextSlideRef.current = 'back';
+    setSlideDirection('back');
+    setGameState(next);
+  }, []);
 
   const handleUpdateMealSelection = useCallback((next: MealSelection) => {
     sounds.playClick();
@@ -117,15 +191,10 @@ export default function App() {
         setGameState('CHARACTER_SELECT');
         return;
       }
-      setMealInitialStep('side');
-      if (gameState !== 'SELECT_DIET') {
-        const targetReturn: GameState =
-          gameState === 'PLAYING'
-            ? 'PLAYING'
-            : gameState === 'TOURNAMENT_LADDER'
-            ? 'TOURNAMENT_LADDER'
-            : 'CHARACTER_SELECT';
-        setMealReturnState(targetReturn);
+      if (gameState === 'PLAYING') {
+        setDietReturn('match');
+      } else if (gameState !== 'SELECT_DIET' && gameState !== 'CHARACTER_SELECT') {
+        setDietReturn('conveyor');
       }
       setGameState('SELECT_DIET');
     },
@@ -153,6 +222,9 @@ export default function App() {
   const [droppedEarly, setDroppedEarly] = useState<boolean>(false);
   const isFartingRef = useRef<boolean>(false);
   const lastShartAtRef = useRef<number>(0);
+  // Only release a hold that the keyboard actually started
+  const spaceHeldRef = useRef<boolean>(false);
+  const fartKeyHeldRef = useRef<boolean>(false);
 
   // Interactive Flush, Inspection Camera & Vortex States
   const [isFlushing, setIsFlushing] = useState<boolean>(false);
@@ -167,24 +239,13 @@ export default function App() {
   const [emotionsHistory, setEmotionsHistory] = useState<PoopExpression[]>(['curious']);
   const fartVentAccumRef = useRef<number>(0);
   const lastStrainPulseAtRef = useRef<number>(0);
-  const [unlockedAchievementIds, setUnlockedAchievementIds] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('msa_achievements');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [unlockedAchievementIds, setUnlockedAchievementIds] = useState<string[]>(loadAchievements);
 
   const saveAchievements = useCallback((newIds: string[]) => {
     if (!newIds.length) return;
     setUnlockedAchievementIds((prev) => {
       const merged = Array.from(new Set([...prev, ...newIds]));
-      try {
-        localStorage.setItem('msa_achievements', JSON.stringify(merged));
-      } catch {
-        // ignore
-      }
+      saveAchievementIds(merged);
       return merged;
     });
   }, []);
@@ -237,21 +298,8 @@ export default function App() {
     competitorsRef.current = competitors;
   }, [competitors]);
 
-  const [bestRecords, setBestRecords] = useState<SnipRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem('msa_records');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [tournamentsWon, setTournamentsWon] = useState<number>(() => {
-    try {
-      return Number(localStorage.getItem('msa_trophies') || 0);
-    } catch {
-      return 0;
-    }
-  });
+  const [bestRecords, setBestRecords] = useState<SnipRecord[]>(loadRecords);
+  const [tournamentsWon, setTournamentsWon] = useState<number>(loadTrophies);
 
   const availableLadderNodeIds =
     defeatedLadderNodeIds.length === 0
@@ -266,20 +314,79 @@ export default function App() {
   const activeLadderNodeRef = useRef<LadderNode>(activeLadderNode);
   activeLadderNodeRef.current = activeLadderNode;
 
-  const activeOpponent = ALL_COMPETITORS[activeLadderNode.competitorId];
+  // Everything beaten and nowhere left to go: the next step is a new climb
+  const climbComplete = availableLadderNodeIds.length === 0 && defeatedLadderNodeIds.length > 0;
+  const mapNotice = climbComplete ? 'Climb complete — start a new climb from Who.' : null;
+  const startsFresh = newClimb || climbComplete;
 
-  const waterDepth = gameMode === 'PRECISION_SNIP' ? 52 : activeLadderNode.waterDepthCm;
+  // Fetch the next screen's code while the player is reading this one
+  useEffect(() => {
+    const nextUp: Array<() => Promise<unknown>> =
+      gameState === 'LANDING'
+        ? [hasPlayed && !startsFresh ? loadTournamentLadder : loadCharacterSelectList]
+        : gameState === 'CHARACTER_SELECT'
+        ? [loadDietSelector]
+        : gameState === 'SELECT_DIET'
+        ? [loadTournamentLadder, loadSpecimenInspectModal]
+        : gameState === 'TOURNAMENT_LADDER'
+        ? [loadPoopLogCanvas, loadStrainControlPanel]
+        : gameState === 'PLAYING'
+        ? [loadJudgesScorecardModal, loadScoreRevealCardModal]
+        : [];
+    if (!nextUp.length) return;
+
+    // Leave people on data saver or 2G alone
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
+      .connection;
+    if (connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || ''))) return;
+
+    const fetchAll = () => nextUp.forEach((load) => void loadWithRetry(load).catch(() => {}));
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(fetchAll, { timeout: 2000 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timerId = setTimeout(fetchAll, 300);
+    return () => clearTimeout(timerId);
+  }, [gameState, hasPlayed, startsFresh]);
+
+  // Delayed beats inside a bout (snip, splash, flush prompt). Leaving the bout cancels
+  // them, so an old bout can't write its result into a new one.
+  const boutIdRef = useRef<number>(0);
+  const boutTimersRef = useRef<number[]>([]);
+  const cancelBoutTimers = useCallback(() => {
+    boutIdRef.current += 1;
+    boutTimersRef.current.forEach((id) => window.clearTimeout(id));
+    boutTimersRef.current = [];
+  }, []);
+  const afterBeat = useCallback((run: () => void, delayMs: number) => {
+    const boutId = boutIdRef.current;
+    boutTimersRef.current.push(
+      window.setTimeout(() => {
+        if (boutIdRef.current === boutId) run();
+      }, delayMs)
+    );
+  }, []);
+  useEffect(() => cancelBoutTimers, [cancelBoutTimers]);
+
+  // The stop a bout started on stays put until that bout is over
+  const boutNodeRef = useRef<LadderNode | null>(null);
+  const inBout =
+    gameState === 'PLAYING' ||
+    (dietReturn === 'match' && (gameState === 'SELECT_DIET' || gameState === 'CHARACTER_SELECT'));
+  const boutNode = inBout && boutNodeRef.current ? boutNodeRef.current : activeLadderNode;
+
+  const activeOpponent = ALL_COMPETITORS[boutNode.competitorId];
+
+  const waterDepth = gameMode === 'PRECISION_SNIP' ? 52 : boutNode.waterDepthCm;
   const waterRemaining = waterDepth - lengthCm;
   const goldenScoreThreshold = getGoldenScoreThreshold(gameMode, bestRecords);
 
   // Sound toggle sync (including background mall/toilet ambience)
-  const handleToggleSound = useCallback(() => {
-    setSoundEnabled((prev) => {
-      const next = !prev;
-      sounds.setEnabled(next);
-      return next;
-    });
-  }, []);
+  useEffect(() => {
+    sounds.setEnabled(soundEnabled);
+    saveSoundEnabled(soundEnabled);
+  }, [soundEnabled]);
+  const handleToggleSound = useCallback(() => setSoundEnabled((prev) => !prev), []);
 
   // Unlock background ambience seamlessly on the first user interaction
   useEffect(() => {
@@ -307,6 +414,12 @@ export default function App() {
     }
   }, [gameState, playerSkinId]);
 
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timerId = window.setTimeout(() => setCountdown((n) => Math.max(0, n - 1)), 650);
+    return () => window.clearTimeout(timerId);
+  }, [countdown]);
+
   // Initialize 1v1 challenger opponent for the chosen ladder node
   const setupLadderOpponent = useCallback((node: LadderNode) => {
     const base = ALL_COMPETITORS[node.competitorId];
@@ -324,8 +437,11 @@ export default function App() {
 
   // Start a new match (World Map for Tournament Derby, direct Target Range for Precision Trial)
   const handleStartMatch = useCallback((mode: GameMode = 'TOURNAMENT', resetClimb: boolean = false) => {
+    cancelBoutTimers();
     sounds.playPlonkTransition(0.68);
     setPendingJudgeBout(null);
+    boutNodeRef.current = null;
+    setDietReturn('conveyor');
     setGameMode(mode);
     if (mode === 'PRECISION_SNIP') {
       setPrecisionTargetCm(generatePrecisionTarget());
@@ -365,16 +481,18 @@ export default function App() {
       }
       setGameState('TOURNAMENT_LADDER');
     }
-  }, []);
+  }, [cancelBoutTimers]);
 
   // Confirm RPG meal fighter and begin (or restart) the active play round
   const handleConfirmDiet = useCallback((overrideNode?: LadderNode | unknown) => {
+    cancelBoutTimers();
     sounds.playClick();
     const targetNode: LadderNode =
       overrideNode && typeof overrideNode === 'object' && 'competitorId' in overrideNode
         ? (overrideNode as LadderNode)
         : activeLadderNode;
 
+    boutNodeRef.current = targetNode;
     if (targetNode.id !== selectedLadderNodeId) {
       setSelectedLadderNodeId(targetNode.id);
     }
@@ -417,8 +535,12 @@ export default function App() {
     setAwaitingFlush(false);
     setInspectZoom(1.35);
     setShowRuler(true);
+    markPlayed();
+    setHasPlayed(true);
+    setNewClimb(false);
+    setCountdown(3);
     setGameState('PLAYING');
-  }, [activeLadderNode, selectedLadderNodeId, gameMode, setupLadderOpponent]);
+  }, [activeLadderNode, selectedLadderNodeId, gameMode, setupLadderOpponent, cancelBoutTimers]);
 
   const handleCycleInspectZoom = useCallback(() => {
     sounds.playClick();
@@ -446,7 +568,7 @@ export default function App() {
     if (gameModeRef.current === 'TOURNAMENT') {
       const rec = lastSnipRecordRef.current;
       const opp = competitorsRef.current[0];
-      const node = activeLadderNodeRef.current;
+      const node = boutNodeRef.current ?? activeLadderNodeRef.current;
 
       const resolvedRec: SnipRecord = rec ?? {
         gameMode: 'TOURNAMENT',
@@ -467,7 +589,8 @@ export default function App() {
       const evaluation = evaluateChampionBoutWithJudges(
         resolvedRec,
         opp,
-        node.waterDepthCm
+        node.waterDepthCm,
+        node.tier
       );
       setPendingJudgeBout({
         evaluation,
@@ -481,76 +604,69 @@ export default function App() {
     setGameState('ROUND_SUMMARY');
   }, []);
 
-  const handleJudgeAdvanceOnWin = useCallback(() => {
+  // One way out of the judges' table: next stop, rematch, or change what you ate.
+  // The result is banked first whichever you pick, and only ever once.
+  const settledBoutKeyRef = useRef<string>('');
+  const handleLeaveJudges = useCallback((exit: BoutExit) => {
     if (!pendingJudgeBout) return;
     const { evaluation, node, record } = pendingJudgeBout;
-    if (!evaluation.won) return;
+    const boutKey = `${record?.timestamp ?? 0}:${node.id}:${evaluation.totalScore}`;
+    if (settledBoutKeyRef.current === boutKey) return;
+    settledBoutKeyRef.current = boutKey;
 
+    cancelBoutTimers();
+    nextSlideRef.current = 'forward';
     setPendingJudgeBout(null);
 
-    if (node.isBoss || node.nextIds.length === 0) {
-      setTournamentsWon((prev) => {
-        const next = prev + 1;
-        try {
-          localStorage.setItem('msa_trophies', String(next));
-        } catch {
-          // ignore
-        }
-        return next;
-      });
-      setDefeatedLadderNodeIds([]);
-      setSelectedLadderNodeId(TOURNAMENT_LADDER_NODES[0].id);
+    const settled = settleBout({
+      won: evaluation.won,
+      isBoss: Boolean(node.isBoss),
+      nodeId: node.id,
+      nextIds: node.nextIds,
+      defeatedNodeIds: defeatedLadderNodeIds,
+      firstNodeId: TOURNAMENT_LADDER_NODES[0].id,
+      exit
+    });
+    setDefeatedLadderNodeIds(settled.defeatedNodeIds);
+    if (settled.selectedNodeId) setSelectedLadderNodeId(settled.selectedNodeId);
+    if (evaluation.won) setScoutedNodeId(null);
+
+    if (settled.tournamentWin) {
+      const titles = tournamentsWon + 1;
+      setTournamentsWon(titles);
+      saveTrophies(titles);
       setLastBoutBanner(null);
-      setGameState('TOURNAMENT_WIN');
-      return;
+      markClimbWon();
+      setHasPlayed(false);
+      setNewClimb(true);
+    } else {
+      setLastBoutBanner({
+        won: evaluation.won,
+        lengthCm: evaluation.playerLengthCm,
+        weightGrams: evaluation.playerWeightGrams,
+        points: record?.totalPoints || 0,
+        goldenAscended: record?.goldenAscended,
+        opponentName: evaluation.opponentName,
+        opponentLengthCm: evaluation.opponentLengthCm,
+        judgeScore: evaluation.totalScore
+      });
     }
 
-    setLastBoutBanner({
-      won: true,
-      lengthCm: evaluation.playerLengthCm,
-      weightGrams: evaluation.playerWeightGrams,
-      points: record?.totalPoints || 0,
-      goldenAscended: record?.goldenAscended,
-      opponentName: evaluation.opponentName,
-      opponentLengthCm: evaluation.opponentLengthCm,
-      judgeScore: evaluation.totalScore
-    });
-    setDefeatedLadderNodeIds((prev) => (prev.includes(node.id) ? prev : [...prev, node.id]));
-    setSelectedLadderNodeId(node.nextIds[0]);
-    setGameState('TOURNAMENT_LADDER');
-  }, [pendingJudgeBout]);
-
-  const handleJudgeRematchOnLoss = useCallback(() => {
-    if (!pendingJudgeBout) return;
-    const { node } = pendingJudgeBout;
-    setPendingJudgeBout(null);
-    handleConfirmDiet(node);
-  }, [pendingJudgeBout, handleConfirmDiet]);
-
-  const handleJudgeReturnToMapOnLoss = useCallback(() => {
-    if (!pendingJudgeBout) return;
-    const { evaluation, record } = pendingJudgeBout;
-    setLastBoutBanner({
-      won: false,
-      lengthCm: evaluation.playerLengthCm,
-      weightGrams: evaluation.playerWeightGrams,
-      points: record?.totalPoints || 0,
-      goldenAscended: record?.goldenAscended,
-      opponentName: evaluation.opponentName,
-      opponentLengthCm: evaluation.opponentLengthCm,
-      judgeScore: evaluation.totalScore
-    });
-    setPendingJudgeBout(null);
-    setGameState('TOURNAMENT_LADDER');
-  }, [pendingJudgeBout]);
+    if (settled.destination === 'REMATCH') {
+      handleConfirmDiet(settled.tournamentWin ? TOURNAMENT_LADDER_NODES[0] : node);
+      return;
+    }
+    if (exit === 'loadout') setDietReturn('scorecard-settled');
+    setGameState(settled.destination);
+  }, [pendingJudgeBout, defeatedLadderNodeIds, tournamentsWon, handleConfirmDiet, cancelBoutTimers]);
 
   // The Push / Strain action
   const handlePushStart = useCallback(() => {
-    if (gameState !== 'PLAYING' || isSnapped || isSnipping) return;
+    if (gameState !== 'PLAYING' || isSnapped || isSnipping || countdown > 0) return;
     setIsPushing(true);
     lastStrainPulseAtRef.current = Date.now();
     sounds.playStrain(0.6, 1.0, playerSkinId);
-  }, [gameState, isSnapped, isSnipping, playerSkinId]);
+  }, [gameState, isSnapped, isSnipping, playerSkinId, countdown]);
 
   const handlePushEnd = useCallback(() => {
     setIsPushing(false);
@@ -592,10 +708,10 @@ export default function App() {
 
   const smackDropRiskPct = Math.max(
     6,
-    Math.min(92, Math.round(22 + tension * 0.42 + smackCount * 14 + effectiveStats.slapRiskMod))
+    Math.min(88, Math.round(10 + tension * 0.3 + smackCount * 10 + effectiveStats.slapRiskMod))
   );
   const smackRewardPreview = Math.round(
-    (160 + lengthCm * 14 + smackCount * 140) * effectiveStats.slapBonusMult
+    (190 + lengthCm * 16 + smackCount * 160) * effectiveStats.slapBonusMult
   );
 
   // RISK-REWARD: SMACK BUM (Massive bonus points + quality boost, or risk dropping turd—which also works as a Daredevil Slap-Drop in Precision Sniper!)
@@ -606,10 +722,10 @@ export default function App() {
       const chosenSide: 'left' | 'right' = side || (Math.random() < 0.5 ? 'left' : 'right');
       const riskPct = Math.max(
         6,
-        Math.min(92, Math.round(22 + tension * 0.42 + smackCount * 14 + effectiveStats.slapRiskMod))
+        Math.min(88, Math.round(10 + tension * 0.3 + smackCount * 10 + effectiveStats.slapRiskMod))
       );
       const rewardPts = Math.round(
-        (160 + lengthCm * 14 + smackCount * 140) * effectiveStats.slapBonusMult
+        (190 + lengthCm * 16 + smackCount * 160) * effectiveStats.slapBonusMult
       );
       const triggersDrop = Math.random() * 100 < riskPct;
       const slapAudioOpts = {
@@ -638,7 +754,7 @@ export default function App() {
         const nextSmackCount = smackCount + 1;
         setSmackCount(nextSmackCount);
 
-        setTimeout(() => {
+        afterBeat(() => {
           const currentTierMeta = QUALITY_TIERS[qualityTier];
           const qualityMultiplier = passedPrecision ? currentTierMeta.multiplier : 1.0;
 
@@ -697,7 +813,7 @@ export default function App() {
           lastSnipRecordRef.current = record;
           saveRecord(record);
 
-          setTimeout(() => {
+          afterBeat(() => {
             setAwaitingFlush(true);
           }, 750);
         }, 320);
@@ -707,7 +823,7 @@ export default function App() {
         setSmackCount((c) => c + 1);
         setSmackBonusTotal((b) => b + rewardPts);
         setLastSmackBonus(rewardPts);
-        setQualityScore((q) => Math.min(100, Number((q + 10 * effectiveStats.qualityGainMult).toFixed(2))));
+        setQualityScore((q) => Math.min(100, Number((q + 7 * effectiveStats.qualityGainMult).toFixed(2))));
         setTension((t) => Math.min(98, t + 6));
       }
     },
@@ -729,7 +845,8 @@ export default function App() {
       activeAssProfile,
       effectiveStats,
       goldenScoreThreshold,
-      saveAchievements
+      saveAchievements,
+      afterBeat
     ]
   );
 
@@ -741,7 +858,7 @@ export default function App() {
     setIsSnipping(true);
     sounds.playSnip();
 
-    setTimeout(() => {
+    afterBeat(() => {
       setCleanCut(true);
       setExpression('triumphant');
 
@@ -810,7 +927,7 @@ export default function App() {
       lastSnipRecordRef.current = record;
       saveRecord(record);
 
-      setTimeout(() => {
+      afterBeat(() => {
         setAwaitingFlush(true);
       }, 750);
     }, 350);
@@ -831,7 +948,8 @@ export default function App() {
     effectiveStats,
     smackCount,
     smackBonusTotal,
-    goldenScoreThreshold
+    goldenScoreThreshold,
+    afterBeat
   ]);
 
   // Handle premature snap
@@ -841,7 +959,7 @@ export default function App() {
     setExpression('snapped');
     sounds.playSnapBreak();
 
-    setTimeout(() => {
+    afterBeat(() => {
       sounds.playPlop(0.5, playerSkinId);
       const snappedLen = Number((lengthCm * 0.35).toFixed(1));
       const penaltyScore = Math.max(0, Math.round(lengthCm * 4));
@@ -883,21 +1001,17 @@ export default function App() {
       lastSnipRecordRef.current = record;
       saveRecord(record);
 
-      setTimeout(() => {
+      afterBeat(() => {
         setAwaitingFlush(true);
       }, 800);
     }, 400);
-  }, [gameMode, precisionTargetCm, lengthCm, weightGrams, qualityScore, emotionsHistory, selectedDiet, smackCount, playerSkinId]);
+  }, [gameMode, precisionTargetCm, lengthCm, weightGrams, qualityScore, emotionsHistory, selectedDiet, smackCount, playerSkinId, afterBeat]);
 
   // Save record to local storage
   const saveRecord = (rec: SnipRecord) => {
     setBestRecords((prev) => {
       const updated = [rec, ...prev].slice(0, 20);
-      try {
-        localStorage.setItem('msa_records', JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
+      saveRecords(updated);
       return updated;
     });
   };
@@ -905,19 +1019,27 @@ export default function App() {
   // Keyboard shortcut listeners (Scoped cleanly to active gameplay + global Mute/Escape)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (e.code === 'KeyM') {
         handleToggleSound();
         return;
       }
       if (e.code === 'Escape') {
-        setShowHelp(false);
-        setShowHallOfFame(false);
-        setShowInspectModal(false);
+        // Close the top one only
+        if (showInspectModal) setShowInspectModal(false);
+        else if (showHallOfFame) setShowHallOfFame(false);
+        else if (showHelp) setShowHelp(false);
         return;
       }
 
       // Only intercept gameplay controls while actively playing with no modal or judge sequence open
       if (gameState !== 'PLAYING' || showHelp || showHallOfFame || showInspectModal || pendingJudgeBout) return;
+
+      // Space or Enter on a focused button presses that button, not the gameplay control
+      if (e.code === 'Space' || e.code === 'Enter') {
+        const target = e.target as HTMLElement | null;
+        if (target && (/^(BUTTON|INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || target.isContentEditable)) return;
+      }
 
       if (awaitingFlush) {
         if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyF') {
@@ -929,9 +1051,11 @@ export default function App() {
 
       if (e.code === 'Space') {
         e.preventDefault();
+        spaceHeldRef.current = true;
         if (!isPushing) handlePushStart();
       } else if (e.code === 'KeyF') {
         e.preventDefault();
+        fartKeyHeldRef.current = true;
         if (!isFarting) handleFartStart();
       } else if (e.code === 'KeyS') {
         e.preventDefault();
@@ -946,12 +1070,12 @@ export default function App() {
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (gameState !== 'PLAYING') return;
-
-      if (e.code === 'Space') {
+      if (e.code === 'Space' && spaceHeldRef.current) {
+        spaceHeldRef.current = false;
         e.preventDefault();
         handlePushEnd();
-      } else if (e.code === 'KeyF') {
+      } else if (e.code === 'KeyF' && fartKeyHeldRef.current) {
+        fartKeyHeldRef.current = false;
         e.preventDefault();
         handleFartEnd();
       }
@@ -986,6 +1110,8 @@ export default function App() {
   // Safety release for tap-and-hold controls if window loses focus or tab hides
   useEffect(() => {
     const releaseActiveHolds = () => {
+      spaceHeldRef.current = false;
+      fartKeyHeldRef.current = false;
       setIsPushing(false);
       isFartingRef.current = false;
       setIsFarting(false);
@@ -1079,20 +1205,22 @@ export default function App() {
       setQualityScore((prevQ) => {
         let delta = 0;
         if (isFarting) {
-          delta += 0.35;
+          delta += 0.26;
           fartVentAccumRef.current += 0.05;
         } else if (isPushing) {
           if (tension >= 20 && tension <= 75) {
-            delta += 0.28;
+            delta += 0.21;
           } else if (tension > 75 && tension <= 94) {
-            delta += 0.38;
+            delta += 0.29;
           } else if (tension > 95) {
             delta -= 0.65;
           }
         } else {
-          delta += 0.05;
+          delta += 0.04;
         }
-        const scaledDelta = delta > 0 ? delta * effectiveStats.qualityGainMult : delta;
+        // The last quarter is hard yards: gains shrink as quality nears 100
+        const topEndDrag = prevQ > 75 ? Math.max(0.2, (100 - prevQ) / 25) : 1;
+        const scaledDelta = delta > 0 ? delta * effectiveStats.qualityGainMult * topEndDrag : delta;
         return Math.min(100, Math.max(15, Number((prevQ + scaledDelta).toFixed(2))));
       });
 
@@ -1112,7 +1240,7 @@ export default function App() {
       setExpression(nextExpr);
       setEmotionsHistory((prevEmotions) => {
         if (!prevEmotions.includes(nextExpr)) {
-          setQualityScore((q) => Math.min(100, q + 5.5));
+          setQualityScore((q) => Math.min(100, q + 3.5));
           return [...prevEmotions, nextExpr];
         }
         return prevEmotions;
@@ -1193,8 +1321,35 @@ export default function App() {
     playerSkinId
   ]);
 
-  // Browser Back & Mobile Back Gesture Support
+  // Browser Back & Mobile Back Gesture Support.
+  // Back closes whatever is on top first, then steps back along the conveyor.
+  const backContext = {
+    gameState,
+    showHelp,
+    showHallOfFame,
+    showInspectModal,
+    pendingJudgeBout,
+    dietReturn,
+    whoReturn,
+    handleLeaveJudges
+  };
+  const backContextRef = useRef(backContext);
+  backContextRef.current = backContext;
+
   useEffect(() => {
+    const pushStep = (state: GameState) => {
+      try {
+        window.history.pushState({ gameState: state }, '');
+      } catch {
+        // ignore if restricted
+      }
+    };
+    const slideTo = (direction: 'forward' | 'back', next: GameState) => {
+      nextSlideRef.current = direction;
+      setSlideDirection(direction);
+      setGameState(next);
+    };
+
     try {
       window.history.replaceState({ gameState: 'LANDING' }, '');
     } catch {
@@ -1202,32 +1357,49 @@ export default function App() {
     }
 
     const handlePopState = (e: PopStateEvent) => {
-      isHandlingPopStateRef.current = true;
-      setShowHelp(false);
-      setShowHallOfFame(false);
-      setShowInspectModal(false);
-      setPendingJudgeBout(null);
-      setIsPushing(false);
-      setIsFarting(false);
+      const now = backContextRef.current;
 
-      const targetState = e.state?.gameState as GameState | undefined;
-      if (targetState) {
-        setGameState(targetState);
+      if (now.showInspectModal) {
+        setShowInspectModal(false);
+        pushStep(now.gameState);
+      } else if (now.showHallOfFame) {
+        setShowHallOfFame(false);
+        pushStep(now.gameState);
+      } else if (now.showHelp) {
+        setShowHelp(false);
+        pushStep(now.gameState);
+      } else if (now.pendingJudgeBout) {
+        now.handleLeaveJudges('next');
+      } else if (
+        now.dietReturn === 'match' &&
+        (now.gameState === 'SELECT_DIET' || now.gameState === 'CHARACTER_SELECT')
+      ) {
+        // Mid-bout menu: go back to the bout, not out of it
+        const toMenu = now.gameState === 'CHARACTER_SELECT' && now.whoReturn === 'SELECT_DIET';
+        slideTo(toMenu ? 'back' : 'forward', toMenu ? 'SELECT_DIET' : 'PLAYING');
+        pushStep('TOURNAMENT_LADDER');
+      } else if (now.gameState === 'ROUND_SUMMARY' || now.gameState === 'TOURNAMENT_WIN') {
+        const target: GameState = now.gameState === 'ROUND_SUMMARY' ? 'SELECT_DIET' : 'CHARACTER_SELECT';
+        slideTo('back', target);
+        pushStep(target);
       } else {
-        setGameState('TITLE_MENU');
+        if (now.gameState === 'PLAYING') {
+          cancelBoutTimers();
+          setIsPushing(false);
+          setIsFarting(false);
+          boutNodeRef.current = null;
+          if (now.dietReturn === 'match') setDietReturn('conveyor');
+        }
+        slideTo('back', safeHistoryTarget(e.state?.gameState));
       }
-
-      window.setTimeout(() => {
-        isHandlingPopStateRef.current = false;
-      }, 0);
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [cancelBoutTimers]);
 
   useEffect(() => {
-    if (isHandlingPopStateRef.current) return;
+    if (!belongsInHistory(gameState, dietReturn)) return;
     try {
       if (window.history.state?.gameState !== gameState) {
         window.history.pushState({ gameState }, '');
@@ -1235,7 +1407,7 @@ export default function App() {
     } catch {
       // ignore if restricted
     }
-  }, [gameState]);
+  }, [gameState, dietReturn]);
 
   const handleRetryStage = () => {
     sounds.playFlush();
@@ -1246,8 +1418,12 @@ export default function App() {
   };
 
   const handleMainMenu = () => {
+    cancelBoutTimers();
     sounds.playPlonkTransition(0.68);
     setPendingJudgeBout(null);
+    boutNodeRef.current = null;
+    setDietReturn('conveyor');
+    setWhoReturn(null);
     setIsPushing(false);
     setIsFarting(false);
     setGameState('CHARACTER_SELECT');
@@ -1296,15 +1472,15 @@ export default function App() {
     if (inspectedRecord?.snapped) {
       judgeGrade = '!';
       judgeHeadline = 'Specimen Snapped · Present to Judges';
-      judgeSubtext = `vs ${opp?.name || 'Rival'} · Flush to reveal /30 scorecards`;
+      judgeSubtext = `vs ${opp?.name || 'Rival'} · Flush to reveal scorecards`;
     } else if (inspectedRecord?.droppedEarly) {
       judgeGrade = '?';
       judgeHeadline = 'Dropped Early · Present to Judges';
-      judgeSubtext = `vs ${opp?.name || 'Rival'} · Flush to reveal /30 scorecards`;
+      judgeSubtext = `vs ${opp?.name || 'Rival'} · Flush to reveal scorecards`;
     } else {
       judgeGrade = '?';
       judgeHeadline = 'Specimen Ready · Present to Judges';
-      judgeSubtext = `vs ${opp?.name || 'Rival'} · 3 Olympic judges score /30 after flush`;
+      judgeSubtext = `vs ${opp?.name || 'Rival'} · 3 Olympic judges score after flush`;
     }
   } else {
     const errCm = inspectedRecord?.precisionErrorCm ?? Math.abs(inspectedLengthCm - precisionTargetCm);
@@ -1334,43 +1510,84 @@ export default function App() {
   }
 
   const activeBottomTab: BottomNavTab | null =
-    gameState === 'LANDING'
-      ? 'stall'
-      : gameState === 'CHARACTER_SELECT' || gameState === 'TITLE_MENU'
+    gameState === 'CHARACTER_SELECT'
       ? 'roster'
       : gameState === 'SELECT_DIET'
       ? 'menu'
       : gameState === 'TOURNAMENT_LADDER'
       ? 'map'
+      : gameState === 'PLAYING'
+      ? 'shit'
       : null;
 
-  const showAppNav = gameState !== 'PLAYING' && gameState !== 'LANDING';
+  const isLanding = gameState === 'LANDING';
+  const showAppNav =
+    !isLanding && gameState !== 'PLAYING' && gameState !== 'TOURNAMENT_WIN' && gameState !== 'ROUND_SUMMARY';
+
+  // Pop-ups download on first use, then stay mounted
+  const openedRef = useRef({ help: false, records: false, inspect: false, judges: false });
+  if (showHelp) openedRef.current.help = true;
+  if (showHallOfFame) openedRef.current.records = true;
+  if (showInspectModal) openedRef.current.inspect = true;
+  if (pendingJudgeBout) openedRef.current.judges = true;
+
+  // Work out which way the new screen slides in
+  if (gameState !== lastGameState) {
+    setLastGameState(gameState);
+    setSlideDirection(nextSlideRef.current ?? (stepOrder(gameState) < stepOrder(lastGameState) ? 'back' : 'forward'));
+    nextSlideRef.current = null;
+  }
+
+  const goHome = () => {
+    cancelBoutTimers();
+    sounds.playPlonkTransition(0.68);
+    setShowInspectModal(false);
+    setShowHallOfFame(false);
+    setGameState('LANDING');
+  };
+
+  const restartClimb = () => {
+    setDefeatedLadderNodeIds([]);
+    setSelectedLadderNodeId(TOURNAMENT_LADDER_NODES[0].id);
+    setScoutedNodeId(null);
+  };
 
   return (
     <div
-      className={`relative min-h-screen flex flex-col bg-[#e8efe7] text-[#2b211c] ${
-        showAppNav ? 'pb-16 lg:pb-0 lg:pl-56' : ''
-      }`}
+      className={`relative min-h-screen flex flex-col bg-[#f3e9d2] text-[#2b211c] ${showAppNav ? 'pb-20' : ''}`}
     >
-      {/* STEP 01: INTRO STALL SPLASH PAGE */}
-      {gameState === 'LANDING' && (
+      {/* STEP 01: THE DOOR */}
+      {isLanding && (
         <LaunchSplashScreen
-          onEnter={() => setGameState('CHARACTER_SELECT')}
+          continueLabel={
+            startsFresh
+              ? 'PLAY — New climb: Who first'
+              : hasPlayed
+              ? `CONTINUE — ${activePlayerSkin.name} vs ${ALL_COMPETITORS[activeLadderNode.competitorId].name} · ${activeLadderNode.shortStopLabel}`
+              : undefined
+          }
+          onEnter={() => {
+            setDietReturn('conveyor');
+            setWhoReturn(null);
+            setGameState(hasPlayed && !startsFresh ? 'TOURNAMENT_LADDER' : 'CHARACTER_SELECT');
+          }}
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}
+          onOpenHelp={() => setShowHelp(true)}
+          returning={hasPlayed && !startsFresh}
+          currentFighterName={activePlayerSkin.name}
+          currentFighterCardSrc={ROSTER_CARD_ART[activePlayerSkin.id]}
+          climbProgress={defeatedLadderNodeIds.length / TOURNAMENT_LADDER_NODES.length}
         />
       )}
 
-      <MallRestroomBackdrop dimmed={gameState !== 'CHARACTER_SELECT' && gameState !== 'TITLE_MENU' && gameState !== 'LANDING'} />
+      <MallRestroomBackdrop dimmed={!isLanding && gameState !== 'CHARACTER_SELECT'} />
 
       {/* Top Bar */}
-      {gameState !== 'LANDING' && (
+      {!isLanding && gameState !== 'PLAYING' && gameState !== 'TOURNAMENT_WIN' && (
         <TopNavBar
           gameState={gameState}
-          onGoHome={() => {
-            sounds.playPlonkTransition(0.68);
-            setGameState('LANDING');
-          }}
+          onGoHome={goHome}
           onOpenHelp={() => setShowHelp(true)}
           onOpenRecords={() => setShowHallOfFame(true)}
           soundEnabled={soundEnabled}
@@ -1379,127 +1596,155 @@ export default function App() {
       )}
 
       {/* Main Content Area */}
-      <main className="relative z-10 flex-1 max-w-6xl lg:max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col justify-center">
-        {/* STEP 02: FIGHTING-GAME CHARACTER ROSTER (All 12 Challengers Straight Away) */}
-        {(gameState === 'CHARACTER_SELECT' || gameState === 'TITLE_MENU') && (
+      <main
+        key={gameState}
+        className={`${
+          slideDirection === 'back' ? 'conveyor-slide-back' : 'conveyor-slide'
+        } relative z-10 flex-1 max-w-6xl lg:max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col justify-center`}
+      >
+        {/* STEP 02: WHO */}
+        {gameState === 'CHARACTER_SELECT' && (
           <div className="w-full py-1 sm:py-2 animate-panel-pop">
-            <CharacterSelectList
-              playerSkinId={playerSkinId}
-              onSelectPlayerSkin={handleSelectPlayerSkin}
-              mealProfile={selectedDiet}
-              confirmLabel="Lock In & Open Fast Food Menu"
-              onBack={() => {
-                sounds.playPlonkTransition(0.68);
-                setGameState('LANDING');
-              }}
-              onConfirm={() => {
-                setMealInitialStep('side');
-                setMealReturnState('CHARACTER_SELECT');
-                setGameState('SELECT_DIET');
-              }}
-            />
+            {startsFresh && (
+              <div className="mb-2 rounded-xl border-2 border-[#a88227] bg-gradient-to-b from-[#fff3c4] to-[#f2d672] px-3.5 py-2 text-center font-display font-black text-[#5c4206]">
+                New climb — Who → Eat → Where → Shit
+              </div>
+            )}
+            <LazyScreen fallback={<ScreenLoading />}>
+              <CharacterSelectList
+                playerSkinId={playerSkinId}
+                onSelectPlayerSkin={handleSelectPlayerSkin}
+                mealProfile={selectedDiet}
+                confirmLabel="LOCK IN & OPEN EAT MENU"
+                backLabel={STEP_LABELS[whoReturn ?? whoBackTarget(dietReturn)] ?? 'Door'}
+                onBack={() => {
+                  sounds.playPlonkTransition(0.68);
+                  const target = whoReturn ?? whoBackTarget(dietReturn);
+                  setWhoReturn(null);
+                  goBackTo(target);
+                }}
+                onConfirm={() => {
+                  setWhoReturn(null);
+                  if (climbComplete) restartClimb();
+                  setGameState('SELECT_DIET');
+                }}
+              />
+            </LazyScreen>
           </div>
         )}
 
-        {/* STEP 04: WORLD MAP & LEVELS */}
+        {/* STEP 04: WHERE */}
         {gameState === 'TOURNAMENT_LADDER' && (
-          <TournamentLadder
-            mealProfile={selectedDiet}
-            playerSkinId={playerSkinId}
-            defeatedNodeIds={defeatedLadderNodeIds}
-            selectedNodeId={activeLadderNode.id}
-            lastBoutBanner={lastBoutBanner}
-            bestLengthCm={bestLengthRecord}
-            bestScorePts={bestScoreRecord}
-            hasGoldAward={hasGoldAward}
-            tournamentsWon={tournamentsWon}
-            onSelectNode={(nodeId) => setSelectedLadderNodeId(nodeId)}
-            onFightChallenger={(node) => {
-              setSelectedLadderNodeId(node.id);
-              handleConfirmDiet(node);
-            }}
-            onCustomizeFighter={() => {
-              sounds.playPlonkTransition(0.68);
-              setMealInitialStep('side');
-              setMealReturnState('TOURNAMENT_LADDER');
-              setGameState('SELECT_DIET');
-            }}
-            onResetLadder={() => {
-              sounds.playClick();
-              setDefeatedLadderNodeIds([]);
-              setSelectedLadderNodeId(TOURNAMENT_LADDER_NODES[0].id);
-              setLastBoutBanner(null);
-            }}
-            onBack={() => {
-              sounds.playPlonkTransition(0.68);
-              setMealInitialStep('side');
-              setMealReturnState('CHARACTER_SELECT');
-              setGameState('SELECT_DIET');
-            }}
-          />
+          <LazyScreen fallback={<ScreenLoading />}>
+            <TournamentLadder
+              mealProfile={selectedDiet}
+              playerSkinId={playerSkinId}
+              defeatedNodeIds={defeatedLadderNodeIds}
+              selectedNodeId={activeLadderNode.id}
+              lastBoutBanner={lastBoutBanner}
+              bestLengthCm={bestLengthRecord}
+              bestScorePts={bestScoreRecord}
+              hasGoldAward={hasGoldAward}
+              tournamentsWon={tournamentsWon}
+              scoutedNodeId={scoutedNodeId}
+              onScoutNode={setScoutedNodeId}
+              notice={mapNotice}
+              onChangeWho={() => {
+                sounds.playPlonkTransition(0.68);
+                setDietReturn('ladder');
+                setWhoReturn('TOURNAMENT_LADDER');
+                goBackTo('CHARACTER_SELECT');
+              }}
+              onSelectNode={(nodeId) => setSelectedLadderNodeId(nodeId)}
+              onFightChallenger={(node) => {
+                setSelectedLadderNodeId(node.id);
+                handleConfirmDiet(node);
+              }}
+              onCustomizeFighter={() => {
+                sounds.playPlonkTransition(0.68);
+                setDietReturn('ladder');
+                goBackTo('SELECT_DIET');
+              }}
+              onResetLadder={() => {
+                sounds.playClick();
+                restartClimb();
+                setLastBoutBanner(null);
+              }}
+              onBack={() => {
+                sounds.playPlonkTransition(0.68);
+                setDietReturn('conveyor');
+                goBackTo('SELECT_DIET');
+              }}
+            />
+          </LazyScreen>
         )}
 
-        {/* STEP 03: FAST FOOD MENU + LIVE REAL-TIME POO PREVIEW */}
+        {/* STEP 03: EAT, WITH THE LIVE POO PREVIEW */}
         {gameState === 'SELECT_DIET' && (
-          <DietSelector
-            gameMode={gameMode}
-            onChangeMode={(mode) => {
-              setGameMode(mode);
-              if (mode === 'PRECISION_SNIP') {
-                setPrecisionTargetCm(generatePrecisionTarget());
-              }
-            }}
-            playerSkinId={playerSkinId}
-            onSelectPlayerSkin={handleSelectPlayerSkin}
-            mealSelection={mealSelection}
-            mealProfile={selectedDiet}
-            onUpdateSelection={handleUpdateMealSelection}
-            isMidRound={mealReturnState === 'PLAYING'}
-            backLabel={
-              mealReturnState === 'PLAYING'
-                ? 'Back to Stall'
-                : 'Roster'
-            }
-            onChangeFighter={() => {
-              sounds.playClick();
-              setGameState('CHARACTER_SELECT');
-            }}
-            onOpenInspect={() => {
-              sounds.playClick();
-              setShowInspectModal(true);
-            }}
-            onConfirm={
-              mealReturnState === 'PLAYING'
-                ? () => {
-                    sounds.playClick();
-                    setGameState('PLAYING');
-                  }
-                : () => {
-                    setGameMode('TOURNAMENT');
-                    setGameState('TOURNAMENT_LADDER');
-                  }
-            }
-            onBack={() => {
-              sounds.playClick();
-              setGameState(mealReturnState === 'PLAYING' ? 'PLAYING' : 'CHARACTER_SELECT');
-            }}
-            stageTitle={gameMode === 'TOURNAMENT' ? activeLadderNode.toiletStopName : undefined}
-            nextOpponent={gameMode === 'TOURNAMENT' ? activeOpponent : undefined}
-            initialStep={mealInitialStep}
-          />
+          <LazyScreen fallback={<ScreenLoading />}>
+            <DietSelector
+              gameMode={gameMode}
+              onChangeMode={(mode) => {
+                setGameMode(mode);
+                if (mode === 'PRECISION_SNIP') {
+                  setPrecisionTargetCm(generatePrecisionTarget());
+                }
+              }}
+              playerSkinId={playerSkinId}
+              onSelectPlayerSkin={handleSelectPlayerSkin}
+              mealSelection={mealSelection}
+              mealProfile={selectedDiet}
+              effectiveStats={effectiveStats}
+              onUpdateSelection={handleUpdateMealSelection}
+              isMidRound={dietReturn === 'match'}
+              backLabel={STEP_LABELS[eatBackTarget(dietReturn)] ?? 'Who'}
+              focusedCourse={focusedCourse}
+              onFocusedCourseChange={setFocusedCourse}
+              onChangeFighter={() => {
+                sounds.playClick();
+                setWhoReturn('SELECT_DIET');
+                goBackTo('CHARACTER_SELECT');
+              }}
+              onOpenInspect={() => {
+                sounds.playClick();
+                setShowInspectModal(true);
+              }}
+              onConfirm={() => {
+                sounds.playClick();
+                if (dietReturn !== 'match') setGameMode('TOURNAMENT');
+                setGameState(dietReturn === 'match' ? 'PLAYING' : 'TOURNAMENT_LADDER');
+              }}
+              onBack={() => {
+                sounds.playClick();
+                goBackTo(eatBackTarget(dietReturn));
+              }}
+              stageTitle={gameMode === 'TOURNAMENT' ? boutNode.toiletStopName : undefined}
+              nextOpponent={gameMode === 'TOURNAMENT' ? activeOpponent : undefined}
+            />
+          </LazyScreen>
         )}
 
         {/* ACTIVE PLAYING VIEW (Mobile-First, Zero Clutter, Stage-Forward) */}
         {gameState === 'PLAYING' && (
-          <div className="space-y-2 max-w-6xl mx-auto w-full">
+          <div className="card-frame space-y-2 max-w-6xl mx-auto w-full p-2.5 sm:p-4">
             {/* Compact Single-Row Action Bar */}
-            <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 bg-[#faf3e6] rounded-xl border-2 border-[#5a463a] shadow-sm">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 bg-[#fffaf0] rounded-[10px] border-2 border-[#c9973f] shadow-[inset_0_0_0_2px_#c0392b,0_4px_0_rgba(74,46,32,0.22)]">
               <div className="flex items-center gap-1.5 min-w-0">
                 <button
                   type="button"
-                  onClick={gameMode === 'TOURNAMENT' ? () => setGameState('TOURNAMENT_LADDER') : handleMainMenu}
+                  onClick={
+                    gameMode === 'TOURNAMENT'
+                      ? () => {
+                          cancelBoutTimers();
+                          setIsPushing(false);
+                          setIsFarting(false);
+                          isFartingRef.current = false;
+                          setGameState('TOURNAMENT_LADDER');
+                        }
+                      : handleMainMenu
+                  }
                   title={gameMode === 'TOURNAMENT' ? 'Back to Food Court Map' : 'Back to Main Menu'}
-                  className="plaque-btn min-h-[36px] px-2.5 text-xs font-bold text-[#2b211c] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
+                  className="plaque-btn min-h-[44px] px-2.5 text-xs font-bold text-[#2b211c] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>{gameMode === 'TOURNAMENT' ? 'Map' : 'Menu'}</span>
@@ -1509,7 +1754,7 @@ export default function App() {
                   type="button"
                   onClick={handleOpenMealProfile}
                   title={`Meal & Skin: ${activePlayerSkin.name} · ${selectedDiet.name}`}
-                  className="min-h-[36px] px-2 sm:px-2.5 text-xs font-bold text-[#2b211c] bg-[#f6e59d] hover:bg-[#f9ecae] border-2 border-[#6a5649] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                  className="min-h-[44px] px-2 sm:px-2.5 text-xs font-bold text-[#2b211c] bg-[#f6e59d] hover:bg-[#f9ecae] border-2 border-[#6a5649] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
                 >
                   <PlayerSkinAvatar
                     skinId={activePlayerSkin.id}
@@ -1530,12 +1775,12 @@ export default function App() {
                 <div className="min-w-0 text-xs font-mono text-[#5c4a40] truncate pl-0.5">
                   {gameMode === 'TOURNAMENT' ? (
                     <>
-                      <strong className="text-[#a84234]">R{activeLadderNode.tier + 1}/4</strong>
+                      <strong className="text-[#a84234]">R{boutNode.tier + 1}/4</strong>
                       <span className="mx-1">·</span>
                       <span className="text-[#2b211c] font-semibold">vs {activeOpponent.name}</span>
                     </>
                   ) : (
-                    <strong className="text-[#1d5c7a]">Target {precisionTargetCm.toFixed(1)} cm</strong>
+                    <strong className="text-[#a84234]">Target {precisionTargetCm.toFixed(1)} cm</strong>
                   )}
                 </div>
               </div>
@@ -1545,7 +1790,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleRetryStage}
-                    className="min-h-[36px] px-2.5 text-xs font-bold text-[#142733] bg-[#b8e0ed] hover:bg-[#c8e8f2] border-2 border-[#3a687a] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
+                    className="min-h-[44px] px-2.5 text-xs font-bold text-[#6e1f14] bg-[#fffaf0] hover:bg-[#f6e59d] border-2 border-[#c9973f] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
                   >
                     <Target className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">New Line</span>
@@ -1554,9 +1799,23 @@ export default function App() {
 
                 <button
                   type="button"
+                  onClick={handleToggleSound}
+                  aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
+                  title={soundEnabled ? 'Mute [M]' : 'Unmute [M]'}
+                  className="plaque-btn min-h-[44px] px-2.5 text-xs font-bold text-[#2b211c] rounded-lg transition-colors cursor-pointer inline-flex items-center shrink-0"
+                >
+                  {soundEnabled ? (
+                    <Volume2 className="w-3.5 h-3.5" />
+                  ) : (
+                    <VolumeX className="w-3.5 h-3.5 text-[#7c695d]" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
                   onClick={handleConfirmDiet}
                   title="Restart [R]"
-                  className="plaque-btn min-h-[36px] px-2.5 text-xs font-bold text-[#2b211c] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
+                  className="plaque-btn min-h-[44px] px-2.5 text-xs font-bold text-[#2b211c] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Restart</span>
@@ -1565,7 +1824,7 @@ export default function App() {
             </div>
 
             {/* Mobile-Only 1-Line Live Context Strip */}
-            <div className="lg:hidden flex items-center justify-between gap-2 px-3 py-1.5 bg-[#faf3e6] rounded-xl border-2 border-[#6e5849] text-xs font-mono tabular-nums shadow-sm">
+            <div className="lg:hidden flex items-center justify-between gap-2 px-3 py-1.5 bg-[#fffaf0] rounded-[10px] border-2 border-[#c9973f] text-xs font-mono tabular-nums shadow-[0_4px_0_rgba(74,46,32,0.22)]">
               {gameMode === 'TOURNAMENT' && competitors[0] ? (
                 <>
                   <span className="truncate font-sans font-bold text-[#2b211c] inline-flex items-center gap-1.5">
@@ -1608,45 +1867,47 @@ export default function App() {
               {/* Dominant Stage + Thumb Controls */}
               <div className="lg:col-span-8 space-y-2">
                 <div className="relative h-[305px] sm:h-[450px] w-full">
-                  <PoopLogCanvas
-                    gameMode={gameMode}
-                    playerSkinId={playerSkinId}
-                    lengthCm={lengthCm}
-                    weightGrams={weightGrams}
-                    maxWaterDepthCm={waterDepth}
-                    precisionTargetCm={precisionTargetCm}
-                    girthScale={effectiveStats.girthScale}
-                    tension={tension}
-                    isPushing={isPushing}
-                    isFarting={isFarting}
-                    isSnipping={isSnipping}
-                    isSnapped={isSnapped}
-                    isFlushing={isFlushing}
-                    isInspecting={isInspecting}
-                    inspectZoom={inspectZoom}
-                    showRuler={showRuler}
-                    measuredLengthCm={inspectedLengthCm}
-                    droppedEarly={droppedEarly}
-                    expression={expression}
-                    cleanCut={cleanCut}
-                    qualityScore={qualityScore}
-                    qualityTier={qualityTier}
-                    isGoldenAscended={isGoldenAscendedLive}
-                    dietId={selectedDiet.id}
-                    mealMainId={selectedDiet.main.id}
-                    mealDrinkId={selectedDiet.drink.id}
-                    mealSideId={selectedDiet.side.id}
-                    specimenColors={selectedDiet.specimenColors}
-                    lastSmackTimestamp={lastSmackTimestamp}
-                    lastSmackSide={lastSmackSide}
-                    lastSmackBonus={lastSmackBonus}
-                    lastShartTimestamp={lastShartTimestamp}
-                    onSmackBum={handleSmackBum}
-                    onPushStart={handlePushStart}
-                    onPushEnd={handlePushEnd}
-                    onFlushClick={handleTriggerFlush}
-                    onFlushComplete={handleFlushComplete}
-                  />
+                  <LazyScreen fallback={<StageLoading />}>
+                    <PoopLogCanvas
+                      gameMode={gameMode}
+                      playerSkinId={playerSkinId}
+                      lengthCm={lengthCm}
+                      weightGrams={weightGrams}
+                      maxWaterDepthCm={waterDepth}
+                      precisionTargetCm={precisionTargetCm}
+                      girthScale={effectiveStats.girthScale}
+                      tension={tension}
+                      isPushing={isPushing}
+                      isFarting={isFarting}
+                      isSnipping={isSnipping}
+                      isSnapped={isSnapped}
+                      isFlushing={isFlushing}
+                      isInspecting={isInspecting}
+                      inspectZoom={inspectZoom}
+                      showRuler={showRuler}
+                      measuredLengthCm={inspectedLengthCm}
+                      droppedEarly={droppedEarly}
+                      expression={expression}
+                      cleanCut={cleanCut}
+                      qualityScore={qualityScore}
+                      qualityTier={qualityTier}
+                      isGoldenAscended={isGoldenAscendedLive}
+                      dietId={selectedDiet.id}
+                      mealMainId={selectedDiet.main.id}
+                      mealDrinkId={selectedDiet.drink.id}
+                      mealSideId={selectedDiet.side.id}
+                      specimenColors={selectedDiet.specimenColors}
+                      lastSmackTimestamp={lastSmackTimestamp}
+                      lastSmackSide={lastSmackSide}
+                      lastSmackBonus={lastSmackBonus}
+                      lastShartTimestamp={lastShartTimestamp}
+                      onSmackBum={handleSmackBum}
+                      onPushStart={handlePushStart}
+                      onPushEnd={handlePushEnd}
+                      onFlushClick={handleTriggerFlush}
+                      onFlushComplete={handleFlushComplete}
+                    />
+                  </LazyScreen>
 
                   {/* High-Tension Crimson Vignette Juice */}
                   {tension > 65 && !isSnipping && !isSnapped && !isFlushing && (
@@ -1658,9 +1919,21 @@ export default function App() {
                     />
                   )}
 
+                  {/* 3-2-1 */}
+                  {countdown > 0 && (
+                    <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+                      <div
+                        key={countdown}
+                        className="text-7xl sm:text-8xl font-display font-black text-[#fffaf0] drop-shadow-[0_4px_0_#2b211c] animate-panel-pop"
+                      >
+                        {countdown}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Subtle Inspection Hint (top-right inside stage) */}
                   {isInspecting && (
-                    <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#faf3e6]/92 border border-[#5a463a] text-[10px] font-mono font-semibold text-[#2b211c] pointer-events-none shadow-sm">
+                    <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#faf3e6]/92 border border-[#5a463a] text-[10px] font-mono font-semibold text-[#2b211c] pointer-events-none shadow-[0_4px_0_rgba(74,46,32,0.22)]">
                       Drag to pan · Tap log to poke
                     </div>
                   )}
@@ -1677,7 +1950,7 @@ export default function App() {
                   {(cleanCut || droppedEarly) && !awaitingFlush && !isFlushing && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
                       <div
-                        className={`px-4 py-2.5 bg-[#faf3e6]/95 rounded-2xl shadow-xl border-2 text-center animate-panel-pop ${
+                        className={`px-4 py-2.5 bg-[#faf3e6]/95 rounded-2xl shadow-[0_4px_0_rgba(74,46,32,0.22),0_12px_24px_rgba(74,46,32,0.22)] border-2 text-center animate-panel-pop ${
                           droppedEarly && !(gameMode === 'PRECISION_SNIP' && livePrecisionErr <= 3.5)
                             ? 'border-[#b4362a]'
                             : 'border-[#2c6b3f]'
@@ -1707,50 +1980,52 @@ export default function App() {
                 </div>
 
                 {/* Docked Tactile Controls + Pre-Flush Inspection Deck */}
-                <StrainControlPanel
-                  gameMode={gameMode}
-                  lengthCm={inspectedLengthCm}
-                  weightGrams={inspectedRecord ? inspectedRecord.weightGrams : weightGrams}
-                  waterRemainingCm={waterRemaining}
-                  precisionTargetCm={precisionTargetCm}
-                  tension={tension}
-                  qualityScore={inspectedRecord?.qualityScore ?? qualityScore}
-                  qualityTier={inspectedRecord?.qualityTier ?? qualityTier}
-                  isPushing={isPushing}
-                  isFarting={isFarting}
-                  isPlaying={gameState === 'PLAYING' && !isSnipping && !isSnapped}
-                  awaitingFlush={awaitingFlush}
-                  isFlushing={isFlushing}
-                  isInspecting={isInspecting}
-                  inspectZoom={inspectZoom}
-                  showRuler={showRuler}
-                  onCycleInspectZoom={handleCycleInspectZoom}
-                  onToggleRuler={handleToggleRuler}
-                  judgeGrade={judgeGrade}
-                  judgeHeadline={judgeHeadline}
-                  judgeSubtext={judgeSubtext}
-                  judgeWon={judgeWon}
-                  measuredScore={inspectedScore}
-                  isGoldenAscended={
-                    gameMode === 'TOURNAMENT'
-                      ? false
-                      : inspectedRecord
-                      ? inspectedRecord.goldenAscended
-                      : isGoldenAscendedLive
-                  }
-                  expression={expression}
-                  smackCount={smackCount}
-                  smackBonusTotal={smackBonusTotal}
-                  smackDropRiskPct={smackDropRiskPct}
-                  smackRewardPreview={smackRewardPreview}
-                  onPushStart={handlePushStart}
-                  onPushEnd={handlePushEnd}
-                  onFartStart={handleFartStart}
-                  onFartEnd={handleFartEnd}
-                  onSmackBum={() => handleSmackBum()}
-                  onSnip={handleSnip}
-                  onFlush={handleTriggerFlush}
-                />
+                <LazyScreen fallback={<PanelLoading />}>
+                  <StrainControlPanel
+                    gameMode={gameMode}
+                    lengthCm={inspectedLengthCm}
+                    weightGrams={inspectedRecord ? inspectedRecord.weightGrams : weightGrams}
+                    waterRemainingCm={waterRemaining}
+                    precisionTargetCm={precisionTargetCm}
+                    tension={tension}
+                    qualityScore={inspectedRecord?.qualityScore ?? qualityScore}
+                    qualityTier={inspectedRecord?.qualityTier ?? qualityTier}
+                    isPushing={isPushing}
+                    isFarting={isFarting}
+                    isPlaying={gameState === 'PLAYING' && !isSnipping && !isSnapped}
+                    awaitingFlush={awaitingFlush}
+                    isFlushing={isFlushing}
+                    isInspecting={isInspecting}
+                    inspectZoom={inspectZoom}
+                    showRuler={showRuler}
+                    onCycleInspectZoom={handleCycleInspectZoom}
+                    onToggleRuler={handleToggleRuler}
+                    judgeGrade={judgeGrade}
+                    judgeHeadline={judgeHeadline}
+                    judgeSubtext={judgeSubtext}
+                    judgeWon={judgeWon}
+                    measuredScore={inspectedScore}
+                    isGoldenAscended={
+                      gameMode === 'TOURNAMENT'
+                        ? false
+                        : inspectedRecord
+                        ? inspectedRecord.goldenAscended
+                        : isGoldenAscendedLive
+                    }
+                    expression={expression}
+                    smackCount={smackCount}
+                    smackBonusTotal={smackBonusTotal}
+                    smackDropRiskPct={smackDropRiskPct}
+                    smackRewardPreview={smackRewardPreview}
+                    onPushStart={handlePushStart}
+                    onPushEnd={handlePushEnd}
+                    onFartStart={handleFartStart}
+                    onFartEnd={handleFartEnd}
+                    onSmackBum={() => handleSmackBum()}
+                    onSnip={handleSnip}
+                    onFlush={handleTriggerFlush}
+                  />
+                </LazyScreen>
               </div>
 
               {/* Desktop Right Sidebar (4 Cols — hidden on mobile so gameplay fits above fold) */}
@@ -1800,27 +2075,27 @@ export default function App() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs text-[#5c4a40] px-1">
                       <span className="font-bold text-[#2b211c]">Opponent</span>
-                      <span className="font-mono font-semibold">{activeLadderNode.arenaName}</span>
+                      <span className="font-mono font-semibold">{boutNode.arenaName}</span>
                     </div>
                     {competitors.map((comp) => (
                       <CompetitorStallCard key={comp.id} competitor={comp} />
                     ))}
                   </div>
                 ) : (
-                  <div className="p-3.5 bg-[#ebe4f3] border-2 border-[#5c506b] rounded-2xl space-y-2 shadow-sm">
-                    <div className="flex items-center justify-between text-xs font-bold text-[#3f3152]">
+                  <div className="card-frame-sm p-4 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#6e1f14]">
                       <span>Judge Target Spec</span>
                       <span className="font-mono tabular-nums">Pass ±3.5 cm</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-xs border-t border-[#cabed8] pt-2">
+                    <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-xs border-t border-[#c9973f] pt-2">
                       <div>
-                        <span className="text-[10px] font-sans font-semibold text-[#524661] block">Target</span>
+                        <span className="text-[10px] font-sans font-semibold text-[#5c4a40] block">Target</span>
                         <span className="text-base font-black text-[#2b211c]">
                           {precisionTargetCm.toFixed(1)} cm
                         </span>
                       </div>
                       <div>
-                        <span className="text-[10px] font-sans font-semibold text-[#524661] block">Delta</span>
+                        <span className="text-[10px] font-sans font-semibold text-[#5c4a40] block">Delta</span>
                         <span
                           className={`text-base font-black ${
                             livePrecisionErr <= 0.8
@@ -1870,7 +2145,12 @@ export default function App() {
 
         {/* TOURNAMENT WINNER VIEW */}
         {gameState === 'TOURNAMENT_WIN' && (
-          <div className="plaque-panel max-w-md mx-auto w-full text-center space-y-5 rounded-2xl p-6 sm:p-8 shadow-2xl">
+          <div className="card-frame max-w-md mx-auto w-full text-center space-y-5 p-6 sm:p-8">
+            <div className="flex justify-center gap-2" aria-hidden="true">
+              <span className="gold-seal">◆</span>
+              <span className="gold-seal">◆</span>
+              <span className="gold-seal">◆</span>
+            </div>
             <div className="flex justify-center">
               <TrophyPlungerIcon className="w-16 h-16" />
             </div>
@@ -1878,7 +2158,7 @@ export default function App() {
               <div className="text-xs font-mono font-bold text-[#a84234]">
                 Sanctioned Circuit Complete
               </div>
-              <h2 className="text-4xl font-display font-bold tracking-tight text-[#2b211c]">
+              <h2 className="name-treatment text-4xl">
                 Championship Secured
               </h2>
               <p className="text-xs text-[#5c4a40]">
@@ -1888,21 +2168,21 @@ export default function App() {
 
             <div className="py-3 border-y border-[#cbb89e] font-mono tabular-nums bg-[#f6e59d]/50 rounded-xl">
               <div className="text-xs font-semibold text-[#5c4a40]">Championships Held</div>
-              <div className="text-2xl font-black text-[#2b211c]">{tournamentsWon}</div>
+              <div className="text-4xl font-black font-mono tabular-nums text-[#c9973f]">{tournamentsWon}</div>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
               <button
                 type="button"
                 onClick={() => handleStartMatch('TOURNAMENT', true)}
-                className="plaque-btn-coral min-h-[48px] px-6 rounded-xl font-display font-bold tracking-wide text-[#231714] transition-all cursor-pointer text-base"
+                className="plaque-btn-coral min-h-[48px] px-6 rounded-xl font-display font-bold tracking-wide text-[#231714] transition-[transform,opacity,background-color,border-color,filter] cursor-pointer text-base"
               >
-                New Derby Circuit
+                PLAY AGAIN — Where
               </button>
               <button
                 type="button"
                 onClick={handleMainMenu}
-                className="plaque-btn min-h-[48px] px-6 rounded-xl font-bold text-[#2b211c] transition-all cursor-pointer text-sm"
+                className="plaque-btn min-h-[48px] px-6 rounded-xl font-bold text-[#2b211c] transition-[transform,opacity,background-color,border-color,filter] cursor-pointer text-sm"
               >
                 Main Menu
               </button>
@@ -1911,102 +2191,119 @@ export default function App() {
         )}
       </main>
 
-      {/* PRECISION SNIPPER MINIMAL RESULT MODAL (Tournament uses Olympic 3-Judge Scorecard first) */}
+      {/* PRECISION SNIPPER RESULT (Tournament goes to the judges instead) */}
       {gameState === 'ROUND_SUMMARY' && (
-        <ScoreRevealCardModal
-          playerRecord={lastSnipRecord}
-          onRetry={handleRetryStage}
-          onMainMenu={handleMainMenu}
-        />
+        <LazyScreen fallback={<ModalLoading />} resetKey={gameState}>
+          <ScoreRevealCardModal
+            playerRecord={lastSnipRecord}
+            onRetry={handleRetryStage}
+            onMainMenu={handleMainMenu}
+          />
+        </LazyScreen>
       )}
 
-      {/* POST-POOP OLYMPIC 3-JUDGE SCORECARD SEQUENCE (Champion Bouts Only) */}
-      <JudgesScorecardModal
-        evaluation={pendingJudgeBout?.evaluation ?? null}
-        isFinalBoss={Boolean(
-          pendingJudgeBout?.node.isBoss ||
-            (pendingJudgeBout && pendingJudgeBout.node.nextIds.length === 0)
-        )}
-        nextStopLabel={
-          pendingJudgeBout?.node.nextIds[0]
-            ? TOURNAMENT_LADDER_NODES.find((n) => n.id === pendingJudgeBout.node.nextIds[0])
-                ?.shortStopLabel
-            : undefined
-        }
-        onAdvanceOnWin={handleJudgeAdvanceOnWin}
-        onRematchOnLoss={handleJudgeRematchOnLoss}
-        onReturnToMapOnLoss={handleJudgeReturnToMapOnLoss}
-      />
+      {/* OLYMPIC 3-JUDGE SCORECARD (Champion Bouts Only) */}
+      {openedRef.current.judges && (
+        <LazyScreen fallback={<ModalLoading />} resetKey={pendingJudgeBout}>
+          <JudgesScorecardModal
+            evaluation={pendingJudgeBout?.evaluation ?? null}
+            boutPoints={pendingJudgeBout?.record?.totalPoints ?? 0}
+            isFinalBoss={Boolean(
+              pendingJudgeBout?.node.isBoss ||
+                (pendingJudgeBout && pendingJudgeBout.node.nextIds.length === 0)
+            )}
+            nextStopLabel={
+              pendingJudgeBout?.node.nextIds[0]
+                ? TOURNAMENT_LADDER_NODES.find((n) => n.id === pendingJudgeBout.node.nextIds[0])
+                    ?.shortStopLabel
+                : undefined
+            }
+            onAdvanceOnWin={() => handleLeaveJudges('next')}
+            onRematchOnLoss={() => handleLeaveJudges('rematch')}
+            onReturnToMapOnLoss={() => handleLeaveJudges('next')}
+            onChangeLoadout={() => handleLeaveJudges('loadout')}
+            fighterName={activePlayerSkin.name}
+            fighterCardSrc={ROSTER_CARD_ART[activePlayerSkin.id]}
+          />
+        </LazyScreen>
+      )}
 
-      {/* HOW TO PLAY MODAL */}
-      <HowToPlayModal
-        isOpen={showHelp}
-        onClose={() => setShowHelp(false)}
-      />
+      {/* HOW TO PLAY */}
+      {openedRef.current.help && (
+        <LazyScreen fallback={<ModalLoading />} resetKey={showHelp}>
+          <HowToPlayModal isOpen={showHelp} onClose={() => setShowHelp(false)} />
+        </LazyScreen>
+      )}
 
-      {/* HALL OF FAME / PROFILE MODAL */}
-      <HallOfFameModal
-        isOpen={showHallOfFame}
-        onClose={() => setShowHallOfFame(false)}
-        bestRecords={bestRecords}
-        unlockedAchievementIds={unlockedAchievementIds}
-        tournamentsWon={tournamentsWon}
-        activeSkin={activePlayerSkin}
-        onEditLoadout={() => handleOpenMealProfile('skin')}
-        onClearRecords={() => {
-          setBestRecords([]);
-          try {
-            localStorage.removeItem('msa_records');
-          } catch {
-            // ignore
-          }
-        }}
-      />
+      {/* RECORDS */}
+      {openedRef.current.records && (
+        <LazyScreen fallback={<ModalLoading />} resetKey={showHallOfFame}>
+          <HallOfFameModal
+            isOpen={showHallOfFame}
+            onClose={() => setShowHallOfFame(false)}
+            bestRecords={bestRecords}
+            unlockedAchievementIds={unlockedAchievementIds}
+            tournamentsWon={tournamentsWon}
+            activeSkin={activePlayerSkin}
+            onEditLoadout={() => {
+              setShowHallOfFame(false);
+              if (gameState === 'TOURNAMENT_LADDER') setDietReturn('ladder');
+              setWhoReturn(gameState === 'SELECT_DIET' || gameState === 'TOURNAMENT_LADDER' ? gameState : null);
+              handleOpenMealProfile('skin');
+            }}
+            onClearRecords={() => {
+              setBestRecords([]);
+              clearRecords();
+            }}
+          />
+        </LazyScreen>
+      )}
 
-      {/* SPECIMEN INSPECT MODAL (Bottom Nav Inspect Tab) */}
-      <SpecimenInspectModal
-        isOpen={showInspectModal}
-        onClose={() => setShowInspectModal(false)}
-        mealProfile={selectedDiet}
-        playerSkinId={playerSkinId}
-        latestRecord={lastSnipRecord || bestRecords[0] || null}
-        onSelectStarter={(sideId) => {
-          sounds.playMealSelect('side', sideId);
-          triggerHaptic([14]);
-          const next = { ...mealSelection, sideId };
-          setMealSelection(next);
-          saveMealSelection(next);
-        }}
-        onEditLoadout={handleOpenMealProfile}
-        onStartPrecisionTrial={() => handleStartMatch('PRECISION_SNIP')}
-      />
+      {/* SPECIMEN INSPECT */}
+      {openedRef.current.inspect && (
+        <LazyScreen fallback={<ModalLoading />} resetKey={showInspectModal}>
+          <SpecimenInspectModal
+            isOpen={showInspectModal}
+            onClose={() => setShowInspectModal(false)}
+            mealProfile={selectedDiet}
+            playerSkinId={playerSkinId}
+            latestRecord={lastSnipRecord || bestRecords[0] || null}
+            onSelectStarter={(sideId) => {
+              sounds.playMealSelect('side', sideId);
+              triggerHaptic([14]);
+              const next = { ...mealSelection, sideId };
+              setMealSelection(next);
+              saveMealSelection(next);
+            }}
+            onEditLoadout={handleOpenMealProfile}
+            onStartPrecisionTrial={() => handleStartMatch('PRECISION_SNIP')}
+          />
+        </LazyScreen>
+      )}
 
-      {/* 4-STEP FLOW RAIL (Stall · Roster · Menu · Map) */}
+      {/* THE CONVEYOR (Who · Eat · Where · Shit) */}
       {showAppNav && (
         <BottomNavBar
           activeTab={activeBottomTab}
           dimmed={showInspectModal}
-          onSelectStall={() => {
-            sounds.playPlonkTransition(0.68);
-            setShowInspectModal(false);
-            setShowHallOfFame(false);
-            setGameState('LANDING');
-          }}
           onSelectRoster={() => {
             sounds.playPlonkTransition(0.68);
             setShowInspectModal(false);
             setShowHallOfFame(false);
-            setGameState('CHARACTER_SELECT');
+            if (gameState === 'TOURNAMENT_LADDER') setDietReturn('ladder');
+            setWhoReturn(gameState === 'SELECT_DIET' || gameState === 'TOURNAMENT_LADDER' ? gameState : null);
+            goBackTo('CHARACTER_SELECT');
           }}
           onSelectMenu={() => {
+            cancelBoutTimers();
             sounds.playPlonkTransition(0.68);
             setShowInspectModal(false);
             setShowHallOfFame(false);
-            setMealInitialStep('side');
-            setMealReturnState('CHARACTER_SELECT');
-            setGameState('SELECT_DIET');
+            setDietReturn('conveyor');
+            goBackTo('SELECT_DIET');
           }}
           onSelectMap={() => {
+            cancelBoutTimers();
             sounds.playPlonkTransition(0.68);
             setShowInspectModal(false);
             setShowHallOfFame(false);

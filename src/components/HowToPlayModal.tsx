@@ -17,31 +17,31 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/55 backdrop-blur-xs">
-      <div className="plaque-panel rounded-3xl max-w-md w-full p-5 text-[#2b211c] space-y-3.5 my-auto">
-        <div className="flex items-center justify-between pb-2 border-b-2 border-[#cbb8a0]">
-          <h3 className="text-xl font-display font-bold">Controls</h3>
+    <div className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      <div className="card-frame modal-scale-in max-w-md w-full p-5 sm:p-6 text-[var(--ink-espresso)] space-y-3.5 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain outline-none">
+        <div className="flex items-center justify-between pb-2 gold-rule">
+          <h3 className="type-card-name">Controls</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close controls"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5c4a40] hover:text-[#2b211c] rounded-xl hover:bg-[#f6c5af]/40 cursor-pointer"
+            className="chip-cream-gold focus-gold"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="divide-y divide-[#dfd0ba] text-xs">
+        <div className="space-y-2 text-xs">
           {controls.map((item) => (
-            <div key={item.key} className="py-2.5 flex items-baseline justify-between gap-3">
-              <span className="font-mono font-extrabold text-[#b4473a] shrink-0">{item.key}</span>
-              <span className="text-[#4a3931] font-semibold text-right">{item.desc}</span>
+            <div key={item.key} className="cream-row px-3 py-2.5 flex items-baseline justify-between gap-3 min-w-0">
+              <span className="type-mono text-[var(--frame-red)] shrink-0">{item.key}</span>
+              <span className="text-[var(--ink-soft)] font-semibold text-right min-w-0 [overflow-wrap:anywhere]">{item.desc}</span>
             </div>
           ))}
         </div>
 
-        <div className="p-3 bg-[#deefe9] rounded-2xl border-2 border-[#7b9a8e] text-[11px] text-[#2b211c] flex items-start gap-2">
-          <ShieldCheck className="w-4 h-4 text-[#2c6b3f] shrink-0 mt-0.5" />
+        <div className="cream-row cream-row-alt p-3 text-[11px] flex items-start gap-2">
+          <ShieldCheck className="w-4 h-4 text-[var(--semantic-good)] shrink-0 mt-0.5" />
           <span>
             Clean Snip before touching water locks your length, mass, and quality. In Champion Bouts, 3 Olympic judges score out of 30 after you flush.
           </span>
@@ -50,7 +50,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
         <button
           type="button"
           onClick={onClose}
-          className="plaque-btn-coral w-full min-h-[48px] rounded-xl font-display font-bold text-base transition-all cursor-pointer"
+          className="plaque-btn-coral sticky bottom-0 w-full min-h-[48px] rounded-xl font-display font-bold text-base transition-transform cursor-pointer focus-gold"
         >
           Back
         </button>

@@ -91,14 +91,14 @@ const SCREEN_META: Record<MealCategory, ScreenThemeConfig> = {
     codePrefix: 'C',
     label: 'Drinks',
     stationName: 'COLOUR TONE FOUNTAIN',
-    accentBarClass: 'bg-[#38bdf8]',
-    screenClass: 'mall-screen-mint',
+    accentBarClass: 'flex items-center gap-2',
+    screenClass: 'true',
     glowTextClass: 'text-[#7dd3fc] mall-text-glow-mint',
     activeRowClass:
       'bg-[#38bdf8]/20 border-[#38bdf8] text-[#fffaf0] shadow-[inset_0_0_16px_rgba(56,189,248,0.16)]',
     activeCodeClass: 'bg-[#38bdf8] text-[#0b1b26]',
     spotlightGlow:
-      'radial-gradient(circle at 50% 54%, rgba(56, 189, 248, 0.3) 0%, rgba(45, 212, 191, 0.08) 56%, transparent 76%)'
+      'h-[2px] flex-1 bg-[#c9973f]'
   }
 };
 
@@ -454,12 +454,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   });
 
   const primaryActionLabel = isMidRound
-    ? 'Save & Return to Stall'
+    ? 'Save & Return to Shit'
     : feastState
     ? `Devouring Order (${feastState.biteStage}/4)...`
     : !comboDevoured
-    ? 'Devour & Go to World Map'
-    : 'Go to World Map';
+    ? 'Devour & Go to Where'
+    : 'Go to Where';
 
   const handleBottomCta = () => {
     if (feastState) return;
@@ -481,7 +481,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     return `#A${sIdx}-B${mIdx}-C${dIdx}`;
   })();
 
-  const resolvedBackLabel = backLabel || (isMidRound ? 'Back to Stall' : 'Roster');
+  const resolvedBackLabel = backLabel || (isMidRound ? 'Shit' : 'Who');
   const buildBars = computeBuildBars(mealProfile);
 
   const renderFastFoodBoard = (courseKey: MealCategory) => {
@@ -568,24 +568,24 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         }}
         onClick={() => setFocusedCourse(courseKey)}
         className={`mall-electric-screen ${meta.screenClass} shrink-0 w-[88%] sm:w-[74%] md:w-auto snap-center rounded-2xl overflow-hidden flex flex-col ${
-          isFocused ? 'ring-2 ring-white/45' : ''
+          isFocused ? 'card-frame-selected' : ''
         }`}
       >
         {/* Top Glowing Fast Food Board Light Bar */}
         <div className={`h-1.5 w-full ${meta.accentBarClass}`} />
 
-        <div className="relative z-10 p-3 flex flex-col gap-2.5 flex-1">
+        <div className="space-y-1.5">
           {/* Board Header Strip */}
-          <div className="flex items-center justify-between gap-2 border-b border-white/14 pb-2">
-            <div className="min-w-0 flex items-baseline gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex items-center gap-2">
               <span className={`text-lg font-display font-bold leading-none tabular-nums ${meta.glowTextClass}`}>
                 {meta.boardNum}
               </span>
-              <span className="text-sm font-display font-bold tracking-wide text-[#fffaf0] truncate">
+              <span className="text-base name-treatment leading-none truncate">
                 {meta.label}
               </span>
             </div>
-            <span className="text-[10px] font-mono font-semibold text-white/65 tracking-wider truncate">
+            <span className="text-[10px] font-mono font-semibold text-[#5c4a40] tracking-wider truncate min-w-0">
               {meta.stationName}
             </span>
           </div>
@@ -596,7 +596,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             onPointerMove={onPanelPointerMove}
             onPointerUp={finishSwipe}
             onPointerCancel={finishSwipe}
-            className="select-none touch-pan-y cursor-grab active:cursor-grabbing rounded-xl bg-black/28 border border-white/10 p-2"
+            className="card-frame-sm select-none touch-pan-y cursor-grab active:cursor-grabbing p-2.5"
           >
             <div
               key={`${courseKey}-${selectedItem.id}-${panelFlipTick[courseKey]}`}
@@ -618,19 +618,19 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                   navigateMenuBy(courseKey, -1);
                 }}
                 aria-label={`Previous ${meta.label}`}
-                className="w-7 h-12 rounded-lg bg-white/8 hover:bg-white/18 text-white/80 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                className="w-11 h-12 rounded-lg bg-[#fffaf0] hover:bg-[#f6e59d] border-2 border-[#c9973f] text-[#6e1f14] flex items-center justify-center cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] shrink-0 transition-colors shadow-[0_2px_0_rgba(74,46,32,0.22)]"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
               <div
                 data-iso-spin="true"
-                className="relative shrink-0 rounded-xl flex items-center justify-center"
+                className="relative shrink-0 rounded-lg flex items-center justify-center border border-[#c9973f] shadow-[inset_0_0_0_2px_#fffaf0,inset_0_0_0_3px_#c0392b]"
                 style={{
                   width: modelSize,
                   height: modelSize - 10,
                   background: meta.spotlightGlow,
-                  filter: 'drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5))'
+                  filter: 'drop-shadow(0 6px 8px rgba(74, 46, 32, 0.28))'
                 }}
               >
                 <IsometricMealSpriteCanvas
@@ -645,10 +645,10 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
               </div>
 
               <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="text-[10px] font-mono text-white/60 tabular-nums">
+                <div className="text-[10px] font-mono text-[#5c4a40] tabular-nums">
                   Item {meta.codePrefix}{activeIndex + 1} · Selected
                 </div>
-                <h3 className="text-sm sm:text-[15px] font-display font-bold text-[#fffaf0] leading-tight line-clamp-2">
+                <h3 className="text-sm sm:text-[15px] name-treatment leading-tight line-clamp-2">
                   {selectedItem.name}
                 </h3>
                 <div className={`text-[11px] font-mono font-semibold truncate ${meta.glowTextClass}`}>
@@ -664,7 +664,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                   navigateMenuBy(courseKey, 1);
                 }}
                 aria-label={`Next ${meta.label}`}
-                className="w-7 h-12 rounded-lg bg-white/8 hover:bg-white/18 text-white/80 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                className="w-11 h-12 rounded-lg bg-[#fffaf0] hover:bg-[#f6e59d] border-2 border-[#c9973f] text-[#6e1f14] flex items-center justify-center cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] shrink-0 transition-colors shadow-[0_2px_0_rgba(74,46,32,0.22)]"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -694,8 +694,8 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`w-6 h-6 rounded-md font-mono text-[10px] font-bold flex items-center justify-center shrink-0 tabular-nums ${
-                        isSelected ? meta.activeCodeClass : 'bg-white/10 text-white/75'
+                      className={`w-6 h-6 font-mono text-[10px] font-bold flex items-center justify-center shrink-0 tabular-nums ${
+                        isSelected ? meta.activeCodeClass : 'rounded-md bg-[#f7ecd2] border border-[#c9973f] text-[#6e1f14]'
                       }`}
                     >
                       {isSelected ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : `${meta.codePrefix}${idx + 1}`}
@@ -705,16 +705,16 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                       <div className="flex items-center gap-1.5 min-w-0">
                         {tone && (
                           <span
-                            className="w-2.5 h-2.5 rounded-full border border-white/50 shrink-0"
+                            className="w-2.5 h-2.5 rounded-full border border-[#6e1f14]/60 shrink-0"
                             style={{ backgroundColor: tone.swatchHex }}
                             aria-hidden="true"
                           />
                         )}
-                        <span className="text-xs font-display font-bold leading-tight truncate text-[#fffaf0]">
+                        <span className="text-xs font-display font-bold leading-tight truncate text-[#2b211c]">
                           {item.shortName}
                         </span>
                       </div>
-                      <div className="text-[10px] font-mono text-white/60 truncate leading-tight mt-0.5">
+                      <div className="text-[10px] font-mono text-[#5c4a40] truncate leading-tight mt-0.5">
                         {getShortMenuEffect(item)}
                       </div>
                     </div>
@@ -722,7 +722,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
                   <span
                     className={`text-[10.5px] font-mono font-bold whitespace-nowrap shrink-0 tabular-nums ${
-                      isSelected ? meta.glowTextClass : 'text-white/75'
+                      isSelected ? meta.glowTextClass : 'text-[#6e1f14]'
                     }`}
                   >
                     {getPrimaryMenuReadout(item)}
@@ -747,14 +747,14 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   return (
     <div className="max-w-5xl lg:max-w-7xl mx-auto w-full flex flex-col gap-3.5 sm:gap-4">
       {/* 1. OVERHEAD FAST FOOD AWNING & MARQUEE HEADER */}
-      <header className="order-0 mall-canopy-frame rounded-2xl overflow-hidden text-[#fff9ee]">
+      <header className="order-0 card-frame overflow-hidden">
         <div className="fastfood-awning-strip h-2.5 w-full opacity-95" />
-        <div className="px-3 py-2.5 sm:px-4 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="bg-[#c0392b] px-4 py-3 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2.5 shadow-[inset_0_-3px_0_#c9973f]">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={onBack}
-              className="min-h-[40px] px-3 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-xs font-bold text-[#fff9ee] inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
+              className="min-h-[44px] px-3 rounded-xl bg-[#fffaf0] hover:bg-[#f6e59d] border-2 border-[#c9973f] text-xs font-bold text-[#6e1f14] inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] shrink-0 whitespace-nowrap transition-colors shadow-[0_3px_0_rgba(74,46,32,0.35)]"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{resolvedBackLabel}</span>
@@ -762,12 +762,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <Store className="w-4 h-4 text-[#fbbf24] shrink-0" />
-                <h2 className="text-lg sm:text-2xl font-display font-bold tracking-tight text-[#fffaf0] mall-text-glow-amber leading-none truncate">
+                <Store className="w-4 h-4 text-[#f6e59d] shrink-0" />
+                <h2 className="text-lg sm:text-2xl name-treatment text-[#fffaf0] leading-none truncate">
                   Fast Food Menu
                 </h2>
               </div>
-              <p className="text-[11px] font-mono text-white/70 truncate mt-0.5 tabular-nums">
+              <p className="text-[11px] font-mono text-[#fffaf0]/85 truncate mt-0.5 tabular-nums">
                 Combo {comboCode} · Drinks shift poo colour tone · Pick 3 courses
               </p>
             </div>
@@ -775,10 +775,10 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
           <div className="flex items-center gap-2 flex-wrap shrink-0">
             {nextOpponent && gameMode === 'TOURNAMENT' && (
-              <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/18 text-xs font-mono text-white/90">
-                <span className="text-white/60">vs</span>
+              <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#fffaf0] border-2 border-[#c9973f] text-xs font-mono text-[#2b211c]">
+                <span className="text-[#5c4a40]">vs</span>
                 <RivalAvatar competitorId={nextOpponent.id} className="w-4 h-4 shrink-0" />
-                <strong className="text-[#fda4af]">{nextOpponent.name}</strong>
+                <strong className="text-[#a93226] truncate max-w-[10rem]">{nextOpponent.name}</strong>
               </div>
             )}
 
@@ -786,7 +786,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
               type="button"
               disabled={isFeasting}
               onClick={handleRandomizeCombo}
-              className="min-h-[40px] px-3 rounded-xl bg-[#fbbf24] hover:bg-[#fcd34d] border border-[#fef3c7] text-[#231714] text-xs font-display font-bold inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-[0_0_16px_rgba(251,191,36,0.3)] disabled:opacity-60 whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-xl bg-[#f6e59d] hover:bg-[#fff3c4] border-2 border-[#6e1f14] text-[#6e1f14] text-xs font-display font-bold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] active:scale-95 transition-[transform,background-color] shadow-[0_3px_0_rgba(74,46,32,0.4)] disabled:opacity-60 whitespace-nowrap"
             >
               <Shuffle className="w-3.5 h-3.5" />
               <span>Random Combo</span>
@@ -820,10 +820,10 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                     block: 'nearest'
                   });
                 }}
-                className={`min-h-[42px] px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`min-h-[44px] px-2 py-1.5 rounded-[10px] border-2 text-left transition-[transform,background-color,border-color] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] ${
                   isFocus
-                    ? 'bg-[#1a2232] border-[#fbbf24] text-[#fff9ee]'
-                    : 'bg-[#1a2232]/85 border-white/15 text-white/75'
+                    ? 'bg-[#fffaf0] border-[#c9973f] text-[#2b211c] shadow-[inset_0_-5px_0_#c0392b,0_3px_0_rgba(74,46,32,0.22)]'
+                    : 'bg-[#f7ecd2] border-[#d8c39a] text-[#5c4a40] shadow-[0_2px_0_rgba(74,46,32,0.14)]'
                 }`}
               >
                 <div className="text-[10px] font-mono font-bold opacity-75">
@@ -838,7 +838,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         </div>
 
         {/* Horizontal Snap Carousel on Mobile / 3 Overhead Menu Boards on Desktop */}
-        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 md:grid md:grid-cols-3 md:gap-3.5 md:overflow-visible">
+        <div className="flex overflow-x-auto overscroll-x-contain snap-x snap-mandatory gap-3 pb-1 md:grid md:grid-cols-3 md:gap-3.5 md:overflow-visible">
           {renderFastFoodBoard('side')}
           {renderFastFoodBoard('main')}
           {renderFastFoodBoard('drink')}
@@ -848,22 +848,22 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
       {/* 3. PICKUP COUNTER: Live 3D Poo Monitor (Left) + Thermal Diner Order Slip (Right) */}
       <div className="order-1 md:order-2 grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
         {/* LEFT: Live 3D Poo Preview + Colour Tone Blend Readout + 4 Backlit Bars */}
-        <section className="lg:col-span-5 mall-electric-screen mall-screen-plum rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between gap-2.5">
+        <section className="lg:col-span-5 card-frame p-4 sm:p-5 flex flex-col justify-between gap-2.5 text-[#2b211c]">
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[10px] font-mono font-bold text-[#d8b4fe]">
+              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#a93226] truncate">
                 Live Poo Preview · {mealProfile.bestFor}
               </div>
-              <h3 className="text-base font-display font-bold text-[#fffaf0] leading-tight truncate">
+              <h3 className="text-base name-treatment leading-tight truncate">
                 {mealProfile.rpgArchetype}
               </h3>
             </div>
-            <span className="text-[11px] font-mono font-bold text-[#e9d5ff] shrink-0 whitespace-nowrap">
+            <span className="gold-seal text-[11px] font-mono font-bold rounded-full px-2 py-0.5 shrink-0 whitespace-nowrap">
               {drinkTone.label}
             </span>
           </div>
 
-          <div className="relative z-10 rounded-xl overflow-hidden h-[220px] sm:h-[245px]">
+          <div className="card-frame-sm relative z-10 overflow-hidden h-[220px] sm:h-[245px] p-1">
             <RotatableSpecimenStage
               mealProfile={mealProfile}
               playerSkinId={playerSkinId}
@@ -875,24 +875,24 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
           </div>
 
           {/* Drink Colour Tone Formula Strip */}
-          <div className="relative z-10 rounded-xl bg-black/30 border border-white/12 px-2.5 py-2 flex items-center justify-between gap-2 text-[11px] font-mono">
-            <div className="flex items-center gap-1.5 min-w-0 text-white/80">
+          <div className="relative z-10 rounded-[10px] bg-[#fffaf0] border-2 border-[#c9973f] px-2.5 py-2 flex items-center justify-between gap-2 text-[11px] font-mono text-[#2b211c]">
+            <div className="flex items-center gap-1.5 min-w-0 text-[#2b211c]">
               <span
-                className="w-3.5 h-3.5 rounded-full border border-white/45 shrink-0"
+                className="w-3.5 h-3.5 rounded-full border border-[#6e1f14]/60 shrink-0"
                 style={{ backgroundColor: mealProfile.main.specimenColors[1] }}
                 title={`Main Base: ${mealProfile.main.shortName}`}
               />
               <span className="truncate">{mealProfile.main.shortName}</span>
               <span className="opacity-50">+</span>
               <span
-                className="w-3.5 h-3.5 rounded-full border border-white/45 shrink-0"
+                className="w-3.5 h-3.5 rounded-full border border-[#6e1f14]/60 shrink-0"
                 style={{ backgroundColor: drinkTone.swatchHex }}
                 title={`Drink Tone: ${mealProfile.drink.shortName}`}
               />
               <span className="truncate">{drinkTone.label}</span>
             </div>
             <span
-              className="w-12 h-3 rounded-sm border border-white/45 shrink-0"
+              className="w-12 h-3 rounded-sm border border-[#6e1f14]/60 shrink-0"
               style={{
                 background: `linear-gradient(90deg, ${mealProfile.specimenColors[0]} 0%, ${mealProfile.specimenColors[1]} 50%, ${mealProfile.specimenColors[2]} 100%)`
               }}
@@ -905,13 +905,13 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             {buildBars.map((bar) => (
               <div
                 key={bar.key}
-                className="rounded-xl bg-white/[0.06] border border-white/10 px-2.5 py-1.5 space-y-1"
+                className="rounded-[10px] bg-[#fffaf0] border border-[#d8c39a] px-2.5 py-1.5 space-y-1"
               >
                 <div className="flex items-center justify-between gap-1 text-[10.5px] font-mono">
-                  <span className="text-white/80 font-semibold truncate">{bar.label}</span>
+                  <span className="text-[#2b211c] font-semibold truncate">{bar.label}</span>
                   <span className={`font-bold tabular-nums ${bar.textClass}`}>{bar.readout}</span>
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-[#eadfc6] border border-[#d8c39a] overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${bar.barClass}`}
                     style={{ width: `${bar.pct}%` }}
@@ -925,12 +925,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         {/* RIGHT: Thermal Diner Order Ticket + 3-Course Tray + Launch Action */}
         <section className="lg:col-span-7 flex flex-col justify-between gap-3">
           <div className={`order-ticket-paper rounded-2xl overflow-hidden flex flex-col ${feastShakeClass}`}>
-            <div className="bg-[#2b211c] text-[#fff6e5] px-3.5 py-2 flex items-center justify-between gap-2">
+            <div className="bg-[#c0392b] text-[#fffaf0] px-3.5 py-2 flex items-center justify-between gap-2 shadow-[inset_0_-3px_0_#c9973f]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-mono font-bold text-[#fbbf24] tabular-nums">
+                <span className="text-xs font-mono font-bold text-[#f6e59d] tabular-nums">
                   {comboCode}
                 </span>
-                <span className="text-sm font-display font-bold truncate">
+                <span className="text-sm name-treatment text-[#fffaf0] truncate">
                   {isFeasting
                     ? `Devouring Order · ${feastState!.biteStage}/4`
                     : comboDevoured
@@ -944,8 +944,8 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                   {[1, 2, 3, 4].map((pip) => (
                     <span
                       key={pip}
-                      className={`w-2.5 h-2.5 rounded-full border border-white/40 transition-all ${
-                        feastState!.biteStage >= pip ? 'bg-[#fbbf24] scale-115' : 'bg-white/15'
+                      className={`w-2.5 h-2.5 rounded-full border border-[#fffaf0]/70 transition-[transform,background-color] ${
+                        feastState!.biteStage >= pip ? 'bg-[#f6e59d] scale-115' : 'bg-[#fffaf0]/25'
                       }`}
                     />
                   ))}
@@ -954,7 +954,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                 <button
                   type="button"
                   onClick={() => triggerComboFeast(false)}
-                  className="min-h-[34px] px-2.5 py-1 rounded-lg bg-[#fbbf24] hover:bg-[#fcd34d] border border-[#594726] text-[#231714] text-xs font-display font-bold inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all whitespace-nowrap"
+                  className="min-h-[44px] px-2.5 py-1 rounded-lg bg-[#f6e59d] hover:bg-[#fff3c4] border-2 border-[#6e1f14] text-[#6e1f14] text-xs font-display font-bold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] active:scale-95 transition-[transform,background-color] whitespace-nowrap shadow-[0_3px_0_rgba(74,46,32,0.4)]"
                 >
                   <Utensils className="w-3.5 h-3.5" />
                   <span>{comboDevoured ? 'Eat Again' : 'Test Bite'}</span>
@@ -962,7 +962,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
               )}
             </div>
 
-            <div className="order-ticket-perf h-2 w-full bg-[#2b211c]" aria-hidden="true" />
+            <div className="order-ticket-perf h-2 w-full bg-[#c0392b]" aria-hidden="true" />
 
             <div className="p-3 sm:p-4 space-y-3">
               {/* 3-Course Tray Visual Row */}
@@ -984,7 +984,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                         block: 'nearest'
                       });
                     }}
-                    className="rounded-xl bg-[#f3ead6] hover:bg-[#ebe0c6] border border-[#cbb799] p-2 flex flex-col items-center text-center gap-1 cursor-pointer transition-colors disabled:cursor-wait"
+                    className="card-frame-sm bg-[#fffaf0] hover:bg-[#f7ecd2] p-2.5 flex flex-col items-center text-center gap-1 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] transition-colors disabled:cursor-wait"
                   >
                     <div className="w-full flex items-center justify-center rounded-lg py-0.5">
                       <IsometricMealSpriteCanvas
@@ -1045,17 +1045,17 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
           </div>
 
           {/* Compact Active Fighter Strip */}
-          <div className="mall-canopy-frame rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 text-[#fff9ee]">
+          <div className="card-frame px-5 py-3 flex items-center justify-between gap-3 text-[#2b211c]">
             <div className="flex items-center gap-3 min-w-0">
               <CharacterPortraitCircle
                 skinId={activeSkin.id}
-                className="w-11 h-11 shrink-0 border-2 border-[#fbbf24]"
+                className="w-11 h-11 shrink-0 border-2 border-[#c9973f] shadow-[0_0_0_2px_#c0392b]"
               />
               <div className="min-w-0">
-                <div className="text-[10px] font-mono text-[#fde68a]">
+                <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#a93226]">
                   Order For · P1
                 </div>
-                <div className="text-sm sm:text-base font-display font-bold text-[#fffaf0] truncate">
+                <div className="text-sm sm:text-base name-treatment truncate">
                   {activeSkin.name} · {activeSkin.demographic}
                 </div>
               </div>
@@ -1066,7 +1066,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                 type="button"
                 disabled={isFeasting}
                 onClick={onChangeFighter}
-                className="min-h-[38px] px-3 rounded-xl bg-white/12 hover:bg-white/22 border border-white/22 text-xs font-display font-bold text-[#fff9ee] inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
+                className="plaque-btn min-h-[44px] px-3 rounded-xl text-xs font-display font-bold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] shrink-0 whitespace-nowrap"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Swap Fighter</span>
@@ -1079,7 +1079,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             type="button"
             disabled={isFeasting}
             onClick={handleBottomCta}
-            className="plaque-btn-coral mall-cta-glow w-full min-h-[56px] px-6 rounded-2xl text-[#231714] font-display font-bold tracking-wide text-lg sm:text-xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait transition-all duration-100"
+            className="plaque-btn-coral w-full min-h-[56px] px-6 rounded-2xl text-[#231714] font-display font-bold tracking-wide text-lg sm:text-xl hidden lg:flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait transition-transform duration-100"
           >
             <span>{primaryActionLabel}</span>
             <ArrowRight className="w-5 h-5" />

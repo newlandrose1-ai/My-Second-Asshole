@@ -42,7 +42,7 @@ export const SpecimenInspectModal: React.FC<SpecimenInspectModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Full-screen Poop Inspection Mode"
-      className="fixed inset-x-0 lg:left-56 top-0 lg:top-13 bottom-16 lg:bottom-0 z-[45]"
+      className="card-slide-in fixed inset-x-0 lg:left-56 top-0 lg:top-13 bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0 z-[45] overscroll-contain outline-none"
     >
       <RotatableSpecimenStage
         mealProfile={mealProfile}

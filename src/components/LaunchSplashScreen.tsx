@@ -1,25 +1,108 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, HelpCircle, Volume2, VolumeX } from 'lucide-react';
 import { sounds, triggerHaptic } from '../utils/audio';
 
 interface LaunchSplashScreenProps {
   onEnter: () => void;
   soundEnabled?: boolean;
   onToggleSound?: () => void;
+  onOpenHelp?: () => void;
+  /** True once the player has pushed at least once: shows their fighter instead of the fan. */
+  returning?: boolean;
+  continueLabel?: string;
+  currentFighterName?: string;
+  currentFighterCardSrc?: string;
+  /** 0..1 along the current climb. */
+  climbProgress?: number;
 }
 
+// The four cards fanned across the door for a first-time player.
+const FAN_CARDS = [
+  {
+    src: `/assets/roster/01-big-pete.webp`,
+    name: `Big Pete`,
+    rot: -6,
+    tx: -93,
+    ty: 8,
+    z: 1,
+  },
+  {
+    src: `/assets/roster/02-ol-nancy.webp`,
+    name: `Ol’ Nancy`,
+    rot: -2,
+    tx: -31,
+    ty: -8,
+    z: 3,
+  },
+  {
+    src: `/assets/roster/03-bubba-joe.webp`,
+    name: `Bubba Joe`,
+    rot: 2,
+    tx: 31,
+    ty: -8,
+    z: 3,
+  },
+  {
+    src: `/assets/roster/04-tina-mae.webp`,
+    name: `Tina-Mae`,
+    rot: 6,
+    tx: 93,
+    ty: 8,
+    z: 1,
+  },
+];
+const DOOR_CSS = `
+.door-fan-card {
+  transform: translate(calc(-50% + var(--tx)), var(--ty)) rotate(var(--rot));
+  animation: door-fan-sway 6s ease-in-out infinite alternate;
+}
+@keyframes door-fan-sway {
+  from { transform: translate(calc(-50% + var(--tx)), var(--ty)) rotate(calc(var(--rot) - 1deg)); }
+  to   { transform: translate(calc(-50% + var(--tx)), var(--ty)) rotate(calc(var(--rot) + 1deg)); }
+}
+.door-poster-opening { animation: door-poster-open 650ms ease-out forwards; }
+@keyframes door-poster-open {
+  0% { transform: scale(1); filter: brightness(1); }
+  55% { transform: scale(0.992); filter: brightness(1.06); }
+  100% { transform: scale(1.012); filter: brightness(1.14); }
+}
+.door-reveal-flash {
+  position: absolute; inset: 0; pointer-events: none; z-index: 40; opacity: 0;
+  background: radial-gradient(ellipse at 50% 42%, #fffdf4 0%, #faf3e6 42%, rgba(250,243,230,0) 82%);
+}
+.door-poster-opening .door-reveal-flash { animation: door-reveal-flash 650ms ease-in forwards; }
+@keyframes door-reveal-flash {
+  0%, 35% { opacity: 0; }
+  78% { opacity: 0.55; }
+  100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door-fan-card, .door-poster-opening, .door-poster-opening .door-reveal-flash {
+    animation: none;
+  }
+}
+`;
+const DOOR_ROUND_BUTTON = `gold-seal w-11 h-11 shrink-0 rounded-full text-[#6e1f14] flex items-center justify-center cursor-pointer hover:brightness-105 active:scale-95 transition-[transform,opacity,background-color,border-color,filter] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#c9973f]/70`;
 export const LaunchSplashScreen: React.FC<LaunchSplashScreenProps> = ({
   onEnter,
   soundEnabled = true,
-  onToggleSound
+  onToggleSound,
+  onOpenHelp,
+  returning = false,
+  continueLabel,
+  currentFighterName,
+  currentFighterCardSrc,
+  climbProgress,
 }) => {
   const [phase, setPhase] = useState<'idle' | 'opening'>('idle');
   const [isHighlighted, setIsHighlighted] = useState(false);
   const triggeredRef = useRef(false);
+  const enterTimerRef = useRef<number | null>(null);
   const lastHighlightHapticRef = useRef(0);
-
   const handleHighlight = useCallback(() => {
-    if (triggeredRef.current) return;
+    if (triggeredRef.current) {
+      return;
+    }
     setIsHighlighted(true);
     const now = performance.now();
     if (now - lastHighlightHapticRef.current > 420) {
@@ -28,148 +111,192 @@ export const LaunchSplashScreen: React.FC<LaunchSplashScreenProps> = ({
       sounds.playStallHoverChoir();
     }
   }, []);
-
   const handleClearHighlight = useCallback(() => {
-    if (triggeredRef.current) return;
-    setIsHighlighted(false);
+    if (!triggeredRef.current) {
+      setIsHighlighted(false);
+    }
   }, []);
-
   const handleEnter = useCallback(() => {
-    if (triggeredRef.current) return;
+    if (triggeredRef.current) {
+      return;
+    }
     triggeredRef.current = true;
     setIsHighlighted(true);
-    setPhase('opening');
+    setPhase(`opening`);
     sounds.playStallOpenChoirAndPlonk();
     triggerHaptic([35, 30, 65, 45, 110]);
-    window.setTimeout(() => {
-      onEnter();
-    }, 1220);
+    const reducedMotion = window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;
+    enterTimerRef.current = window.setTimeout(
+      () => {
+        onEnter();
+      },
+      reducedMotion ? 0 : 650,
+    );
   }, [onEnter]);
-
+  useEffect(
+    () => () => {
+      if (enterTimerRef.current !== null) {
+        window.clearTimeout(enterTimerRef.current);
+      }
+    },
+    [],
+  );
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && ['BUTTON', 'A', 'INPUT'].includes(target.tagName)) return;
       if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault();
         handleEnter();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener(`keydown`, onKeyDown);
+    return () => window.removeEventListener(`keydown`, onKeyDown);
   }, [handleEnter]);
-
+  const showFighterCard = returning && !!currentFighterCardSrc;
+  const climbPct =
+    typeof climbProgress == `number` && Number.isFinite(climbProgress) ? Math.max(0, Math.min(1, climbProgress)) * 100 : null;
   return (
-    <div
-      className={`fixed inset-0 z-[70] flex flex-col items-center justify-between overflow-hidden select-none bg-[#476960] ${
-        phase === 'opening' ? 'phase-opening' : ''
-      }`}
-    >
-      {/* Atmospheric blurred tile & golden doorway wings for tall/widescreen aspect ratios */}
-      <img
-        src="/assets/aistudio/download_50_8ed8802f.png"
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-10 w-[calc(100%+80px)] h-[calc(100%+80px)] object-cover blur-2xl opacity-70 brightness-[0.72] saturate-110"
-      />
+    <div className="fixed inset-0 z-[70] tile-grime-surface p-3 select-none overflow-hidden">
+      <style>{DOOR_CSS}</style>
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#39554e]/45 via-transparent to-[#273d38]/78"
-      />
-
-      {/* Top-right pastel utility audio button */}
-      {onToggleSound && (
-        <div className="fixed top-3 right-3 sm:top-4 sm:right-4 z-30">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleSound();
-            }}
-            aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
-            title={soundEnabled ? 'Mute sound' : 'Unmute sound'}
-            className="w-11 h-11 rounded-full bg-[#faf3e6]/90 hover:bg-[#fffbf2] border-2 border-[#5a463a] text-[#2b211c] flex items-center justify-center shadow-md cursor-pointer transition-transform active:scale-95"
-          >
-            {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5 text-[#7c695d]" />}
-          </button>
-        </div>
-      )}
-
-      {/* Centered 2:3 Bathroom Stall Launch Hero with Interactive Swinging Door & Golden Spill */}
-      <div className="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center px-2 pt-2 sm:pt-4">
-        <div className="stall-poster-stage">
-          <div
-            className={`stall-art-plane rounded-2xl sm:rounded-3xl shadow-[0_22px_54px_rgba(20,32,29,0.52)] border border-[#faf3e6]/25 ${
-              isHighlighted ? 'is-highlighted' : ''
-            }`}
-          >
-            {/* Base bathroom stall poster */}
-            <img
-              src="/assets/aistudio/download_50_8ed8802f.png"
-              alt="My Second Asshole — Some meals stay with you."
-              className="stall-poster-art"
-            />
-
-            {/* Golden radiant interior chamber revealed behind the clipped swinging stall door */}
-            <div aria-hidden="true" className="stall-door-interior" />
-
-            {/* Clipped interactive swinging stall door layer */}
-            <img
-              src="/assets/aistudio/download_50_8ed8802f.png"
-              alt=""
-              aria-hidden="true"
-              className="stall-door-layer"
-            />
-
-            {/* Breathing / glowing golden gap seam */}
-            <div aria-hidden="true" className="stall-door-seam" />
-
-            {/* Conic golden rays spilling outward when hovered/highlighted or swinging open */}
-            <div aria-hidden="true" className="stall-light-spill" />
-
-            {/* Primary stall doorway interactive hitbox */}
-            <button
-              type="button"
-              onMouseEnter={handleHighlight}
-              onMouseLeave={handleClearHighlight}
-              onFocus={handleHighlight}
-              onBlur={handleClearHighlight}
-              onPointerDown={handleHighlight}
-              onClick={handleEnter}
-              aria-label="Open glowing bathroom stall door to enter My Second Asshole main menu"
-              className="stall-door-trigger"
-            />
+        className={`card-frame relative flex h-full min-h-0 flex-col overflow-hidden px-4 pt-5 pb-5 sm:px-6 sm:pt-6 ${phase === `opening` ? `door-poster-opening` : ``}`}
+      >
+        <div className="relative z-20 flex items-start justify-between gap-2">
+          <div />
+          <div className="flex items-center gap-2">
+            {onOpenHelp && (
+              <button type="button" onClick={onOpenHelp} aria-label="How to play" title="How to play" className={DOOR_ROUND_BUTTON}>
+                <HelpCircle className="w-5 h-5" />
+              </button>
+            )}
+            {onToggleSound && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleSound();
+                }}
+                aria-label={soundEnabled ? `Mute sound` : `Unmute sound`}
+                title={soundEnabled ? `Mute sound` : `Unmute sound`}
+                className={DOOR_ROUND_BUTTON}
+              >
+                {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5 opacity-60" />}
+              </button>
+            )}
           </div>
         </div>
+        <div className="relative z-10 mt-2 text-center sm:mt-4">
+          <h1
+            className="name-treatment font-black leading-[0.95] tracking-[0.01em] text-[clamp(44px,min(13vw,16vh),96px)]"
+            style={{
+              textShadow: `0 3px 0 #f6e59d, 0 6px 0 rgba(74,46,32,0.22)`,
+            }}
+          >
+            My Second
+            <br />
+            Asshole
+          </h1>
+          <p className="mt-2 font-display text-base font-bold text-[#5c4a40] sm:text-xl">Some meals stay with you.</p>
+        </div>
+        <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center py-3">
+          {showFighterCard ? (
+            <figure className="flex max-h-full flex-col items-center">
+              <div className="card-frame-sm w-[min(58vw,240px,42vh)] p-2">
+                <img
+                  src={currentFighterCardSrc}
+                  alt={currentFighterName ? `${currentFighterName} roster card` : `Your fighter roster card`}
+                  width={512}
+                  height={512}
+                  decoding="async"
+                  draggable={false}
+                  className="aspect-square w-full rounded-[6px] object-cover object-top"
+                />
+                {currentFighterName && (
+                  <figcaption className="name-treatment mt-1.5 truncate text-center text-base leading-tight sm:text-lg">
+                    {currentFighterName}
+                  </figcaption>
+                )}
+              </div>
+              {climbPct !== null && (
+                <div
+                  role="progressbar"
+                  aria-label="Climb progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(climbPct)}
+                  className="mt-3 h-3.5 w-[min(70vw,320px)] overflow-hidden rounded-full border-2 border-[#c9973f] bg-[#fffaf0] shadow-[0_2px_0_rgba(74,46,32,0.22)]"
+                >
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${climbPct}%`,
+                      background: `linear-gradient(90deg, #c9973f 0%, #e97767 62%, #c0392b 100%)`,
+                    }}
+                  />
+                </div>
+              )}
+            </figure>
+          ) : (
+            <div aria-label="Roster preview" className="relative h-full w-full max-w-3xl">
+              {FAN_CARDS.map((card, index) => (
+                <figure
+                  key={card.src}
+                  className="door-fan-card card-frame-sm absolute left-1/2 top-1/2 w-[clamp(88px,min(27vw,34vh),200px)] p-1.5"
+                  style={{
+                    '--tx': `${card.tx}%`,
+                    '--ty': `calc(-50% + ${card.ty}px)`,
+                    '--rot': `${card.rot}deg`,
+                    zIndex: card.z,
+                    animationDelay: `${index * -1.5}s`,
+                  } as React.CSSProperties}
+                >
+                  <img
+                    src={card.src}
+                    alt={`${card.name} roster card`}
+                    width={512}
+                    height={512}
+                    loading={index < 2 ? `eager` : `lazy`}
+                    decoding="async"
+                    draggable={false}
+                    className="aspect-square w-full rounded-[6px] object-cover object-top"
+                  />
+                  <figcaption className="name-treatment mt-1 truncate text-center text-[10px] leading-tight sm:text-xs">
+                    {card.name}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="relative z-20 flex items-center justify-center">
+          <button
+            type="button"
+            onMouseEnter={handleHighlight}
+            onMouseLeave={handleClearHighlight}
+            onFocus={handleHighlight}
+            onBlur={handleClearHighlight}
+            onPointerDown={handleHighlight}
+            onClick={handleEnter}
+            className={`plaque-btn-coral inline-flex min-h-[52px] w-full max-w-md items-center justify-center gap-2.5 rounded-full px-6 py-2.5 font-display font-bold text-[#231714] cursor-pointer transition-[transform,opacity,background-color,border-color,filter] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#c9973f]/70 ${continueLabel ? `text-sm sm:text-lg` : `text-base sm:text-lg`} ${isHighlighted ? `ring-4 ring-[#f6e59d]/80 scale-[1.02]` : ``}`}
+          >
+            <img
+              src="/favicon-32.png"
+              alt=""
+              aria-hidden="true"
+              width={24}
+              height={24}
+              decoding="async"
+              className="h-6 w-6 shrink-0 rounded-md"
+            />
+            <span className="text-center leading-tight">
+              {phase === `opening` ? `Entering...` : (continueLabel ?? (returning ? `PLAY — back to Where` : `PLAY`))}
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
+          </button>
+        </div>
+        <div aria-hidden="true" className="door-reveal-flash" />
       </div>
-
-      {/* Bottom Interactive Stall Prompt CTA (matches soft pastel coral UI cleanly below artwork tagline) */}
-      <div className="relative z-20 w-full py-3.5 sm:py-4 px-4 flex items-center justify-center">
-        <button
-          type="button"
-          onMouseEnter={handleHighlight}
-          onMouseLeave={handleClearHighlight}
-          onFocus={handleHighlight}
-          onBlur={handleClearHighlight}
-          onPointerDown={handleHighlight}
-          onClick={handleEnter}
-          className={`plaque-btn-coral inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full font-display font-bold text-base sm:text-lg text-[#231714] shadow-[0_8px_24px_rgba(20,28,25,0.45)] cursor-pointer transition-all ${
-            isHighlighted
-              ? 'ring-4 ring-[#fae298]/65 shadow-[0_0_28px_rgba(250,226,152,0.7)] scale-[1.03]'
-              : 'animate-bounce'
-          }`}
-        >
-          <img
-            src="/assets/aistudio/download_49_e5e4ffd5.png"
-            alt=""
-            aria-hidden="true"
-            className="w-6 h-6 rounded-md shrink-0"
-          />
-          <span>{phase === 'opening' ? 'Entering Stall...' : 'Enter Stall Door'}</span>
-          <ArrowRight className="w-4 h-4 shrink-0" />
-        </button>
-      </div>
-
-      {/* Warm cream-gold light reveal wash seamlessly bridging into existing pastel Main Menu */}
-      <div aria-hidden="true" className="stall-reveal-flash" />
     </div>
   );
 };

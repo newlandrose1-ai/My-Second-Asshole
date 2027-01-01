@@ -115,46 +115,46 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
     <div className="plaque-panel rounded-2xl p-2.5 sm:p-3 space-y-2">
       {/* Compact 4-Metric Hairline Strip */}
       <div className="grid grid-cols-4 divide-x divide-[#cbb89e] text-center font-mono tabular-nums py-0.5">
-        <div className="px-1">
-          <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">Length</div>
-          <div className="text-sm sm:text-base font-bold text-[#2b211c]">
+        <div className="px-0.5 min-w-0">
+          <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">Length</div>
+          <div className="text-sm sm:text-base font-bold text-[#2b211c] truncate">
             {lengthCm.toFixed(1)}<span className="text-[10px] text-[#a84234] ml-0.5">cm</span>
           </div>
         </div>
 
-        <div className="px-1">
-          <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">Mass</div>
-          <div className="text-sm sm:text-base font-bold text-[#2b211c]">
-            {Math.round(weightGrams)}<span className="text-[10px] text-[#2c6b3f] ml-0.5">g</span>
+        <div className="px-0.5 min-w-0">
+          <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">Mass</div>
+          <div className="text-sm sm:text-base font-bold text-[#2b211c] truncate">
+            {Math.round(weightGrams)}<span className="text-[10px] text-[#9a6a1f] ml-0.5">g</span>
           </div>
         </div>
 
-        <div className="px-1">
-          <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">Quality</div>
-          <div className="text-sm sm:text-base font-bold text-[#2b211c]">
+        <div className="px-0.5 min-w-0">
+          <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">Quality</div>
+          <div className="text-sm sm:text-base font-bold text-[#2b211c] truncate">
             {Math.round(qualityScore)}%<span className="text-[10px] text-[#9a5316] ml-0.5">{tierInfo.multiplier}x</span>
           </div>
         </div>
 
         {isInspecting && measuredScore !== undefined ? (
-          <div className="px-1">
-            <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">Total Pts</div>
-            <div className="text-sm sm:text-base font-bold text-[#a84234]">
+          <div className="px-0.5 min-w-0">
+            <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">Total Pts</div>
+            <div className="text-sm sm:text-base font-bold text-[#a84234] truncate">
               {measuredScore.toLocaleString()}
             </div>
           </div>
         ) : gameMode === 'PRECISION_SNIP' ? (
-          <div className="px-1">
-            <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">
+          <div className="px-0.5 min-w-0">
+            <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">
               Line {precisionTargetCm.toFixed(0)}cm
             </div>
             <div
-              className={`text-sm sm:text-base font-bold ${
+              className={`text-sm sm:text-base font-bold truncate ${
                 absDiff <= 0.8
-                  ? 'text-[#2c6b3f]'
+                  ? 'text-[#9a6a1f]'
                   : diffFromTarget > 0
                   ? 'text-[#b4362a]'
-                  : 'text-[#1d5c7a]'
+                  : 'text-[#b4473a]'
               }`}
             >
               {diffFromTarget >= 0 ? '+' : ''}
@@ -162,11 +162,11 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
             </div>
           </div>
         ) : (
-          <div className="px-1">
-            <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">Water Gap</div>
+          <div className="px-0.5 min-w-0">
+            <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">Water Gap</div>
             <div
-              className={`text-sm sm:text-base font-bold ${
-                waterRemainingCm <= 6 ? 'text-[#b4362a]' : 'text-[#1d5c7a]'
+              className={`text-sm sm:text-base font-bold truncate ${
+                waterRemainingCm <= 6 ? 'text-[#b4362a]' : 'text-[#9a6a1f]'
               }`}
             >
               {Math.max(0, waterRemainingCm).toFixed(1)}<span className="text-[10px] ml-0.5">cm</span>
@@ -188,7 +188,7 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
                       : isGoldenAscended
                       ? 'bg-[#f6e59d] border-[#594726] text-[#2b211c]'
                       : judgeWon
-                      ? 'bg-[#b8dbd0] border-[#2d5744] text-[#173024]'
+                      ? 'bg-[#f6e59d] border-[#c9973f] text-[#6e1f14]'
                       : 'bg-[#f3b3a8] border-[#6e2a23] text-[#3d1612]'
                   }`}
                 >
@@ -212,7 +212,7 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
                   <button
                     type="button"
                     onClick={onCycleInspectZoom}
-                    className="plaque-btn min-h-[38px] px-2.5 rounded-lg text-[11px] font-mono font-bold text-[#2b211c] inline-flex items-center gap-1 cursor-pointer"
+                    className="plaque-btn min-h-[44px] px-2.5 rounded-lg text-[11px] font-mono font-bold text-[#2b211c] inline-flex items-center gap-1 cursor-pointer focus-gold"
                     title="Cycle camera zoom"
                   >
                     <ZoomIn className="w-3.5 h-3.5" />
@@ -223,10 +223,10 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
                   <button
                     type="button"
                     onClick={onToggleRuler}
-                    className={`min-h-[38px] px-2.5 rounded-lg border-2 text-[11px] font-mono font-bold inline-flex items-center gap-1 cursor-pointer ${
+                    className={`min-h-[44px] px-2.5 rounded-lg border-2 text-[11px] font-mono font-bold inline-flex items-center gap-1 cursor-pointer focus-gold ${
                       showRuler
-                        ? 'bg-[#b8e0ed] border-[#315d6e] text-[#15313d]'
-                        : 'bg-[#faf3e6] border-[#6e5849] text-[#5c4a40]'
+                        ? 'gold-seal text-[#6e1f14]'
+                        : 'bg-[#fffaf0] border-[#c9973f] text-[#5c4a40]'
                     }`}
                     title="Toggle caliper ruler"
                   >
@@ -242,10 +242,10 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
             type="button"
             disabled={isFlushing}
             onClick={onFlush}
-            className={`w-full min-h-[54px] px-4 rounded-xl font-display font-extrabold tracking-tight text-[#142733] border-2 flex items-center justify-center gap-2 text-base sm:text-lg transition-all select-none cursor-pointer shadow-[0_3px_0_#2b556b] ${
+            className={`cta-gold-inset w-full min-h-[54px] px-4 rounded-xl font-display font-extrabold tracking-tight text-[#231714] border-2 flex items-center justify-center gap-2 text-base sm:text-lg transition-transform select-none cursor-pointer ${
               isFlushing
-                ? 'bg-[#a4d2e3] border-[#2b556b] opacity-85'
-                : 'bg-[#88cbe2] hover:bg-[#99d5e9] border-[#2b556b] active:translate-y-[1px]'
+                ? 'bg-[#f6e59d] border-[#594726] opacity-90 shadow-[0_3px_0_#594726]'
+                : 'plaque-btn-coral'
             }`}
           >
             <WaterFlushIcon className="w-5 h-5" />
@@ -256,7 +256,7 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
                 ? 'Present to Judges (Flush)'
                 : 'Flush Down Toilet'}
             </span>
-            <span className="hidden sm:inline text-[11px] bg-white/45 border border-[#2b556b]/30 px-2 py-0.5 rounded font-mono">
+            <span className="hidden sm:inline text-[11px] bg-[#fffaf0]/55 border border-[#6e1f14]/40 px-2 py-0.5 rounded font-mono">
               Enter
             </span>
           </button>
@@ -268,7 +268,7 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
             type="button"
             disabled={!isPlaying}
             {...bindHoldPointer(onPushStart, onPushEnd, isPlaying)}
-            className={`relative overflow-hidden w-full min-h-[62px] sm:min-h-[58px] px-4 rounded-xl font-display font-extrabold tracking-tight border-2 transition-transform cursor-pointer select-none touch-none flex items-center justify-between gap-3 ${
+            className={`cta-gold-inset relative overflow-hidden w-full min-h-[62px] sm:min-h-[58px] px-4 rounded-xl font-display font-extrabold tracking-tight border-2 transition-transform cursor-pointer select-none touch-none flex items-center justify-between gap-3 ${
               !isPlaying
                 ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'
                 : isPushing
@@ -287,7 +287,7 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
               style={{ width: `${clampedTension}%` }}
             />
 
-            <span className="flex items-center gap-2 text-base sm:text-lg whitespace-nowrap">
+            <span className="flex items-center gap-2 text-[15px] sm:text-lg whitespace-nowrap min-w-0">
               <Zap className={`w-5 h-5 ${isPushing ? 'fill-current' : ''}`} />
               <span>
                 {isPushing
@@ -298,7 +298,7 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
               </span>
             </span>
 
-            <span className="text-[11px] font-mono font-bold opacity-90 whitespace-nowrap">
+            <span className="text-[10px] sm:text-[11px] font-mono font-bold opacity-90 whitespace-nowrap shrink-0">
               {isPushing ? `${Math.round(clampedTension)}% strain` : 'Hold · Space'}
             </span>
           </button>
@@ -310,12 +310,12 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
               type="button"
               disabled={!isPlaying || lengthCm < 1}
               {...bindHoldPointer(onFartStart, onFartEnd, isPlaying && lengthCm >= 1)}
-              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-all cursor-pointer select-none touch-none ${
+              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-transform cursor-pointer focus-gold select-none touch-none ${
                 !isPlaying || lengthCm < 1
                   ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'
                   : isFarting
-                  ? 'bg-[#94d4be] border-[#254d3f] text-[#142e25] shadow-inner'
-                  : 'bg-[#cde6dd] hover:bg-[#bee0d4] border-[#3d6658] text-[#1a382e] shadow-[0_2px_0_#3d6658]'
+                  ? 'bg-[#f6e59d] border-[#594726] text-[#4a3405] shadow-inner'
+                  : 'plaque-btn text-[#2b211c]'
               }`}
             >
               <div className="flex items-center gap-1 text-xs sm:text-sm whitespace-nowrap">
@@ -331,10 +331,10 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
               disabled={!canSmack}
               onClick={onSmackBum}
               title="Risk-reward cheek slap"
-              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-all cursor-pointer select-none touch-manipulation ${
+              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-transform cursor-pointer focus-gold select-none touch-manipulation ${
                 !canSmack
                   ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'
-                  : 'bg-[#f6c5af] hover:bg-[#f9d1bf] border-[#663b2d] text-[#2b1812] shadow-[0_2px_0_#663b2d]'
+                  : 'plaque-btn text-[#2b211c]'
               }`}
             >
               <div className="flex items-center gap-1 text-xs sm:text-sm whitespace-nowrap">
@@ -355,7 +355,7 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
               type="button"
               disabled={!isPlaying || lengthCm < 2}
               onClick={onSnip}
-              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-all cursor-pointer select-none touch-manipulation ${
+              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-transform cursor-pointer focus-gold select-none touch-manipulation ${
                 !isPlaying || lengthCm < 2
                   ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'
                   : 'bg-[#f09285] hover:bg-[#f5a195] border-[#452923] text-[#231714] shadow-[0_2px_0_#452923]'

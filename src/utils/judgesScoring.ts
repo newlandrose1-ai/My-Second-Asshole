@@ -11,8 +11,9 @@ import { composeMealProfile } from './gameData';
  * Provisional values — intended for playtest balancing without altering core poop physics.
  */
 export const JUDGES_SCORING_CONFIG = {
-  /** Cumulative score out of 30 required to win a Champion Bout (>= threshold wins) */
-  winThreshold: 18,
+  /** Score out of 30 needed to win a Champion Bout (>= threshold wins). */
+  /** Judges get fussier as you climb: food court strip, kitchens, market, atrium */
+  winThresholdByTier: [17, 18, 18, 19] as const,
   minPerJudge: 1,
   maxPerJudge: 10,
   maxTotal: 30 as const,
@@ -34,15 +35,15 @@ export const JUDGES_SCORING_CONFIG = {
   /** Minimum benchmark floor when rival finished slightly under their nominal target */
   rivalActiveBenchmarkFloorFactor: 0.9,
 
-  /** Judge 2 (Madame Form): Existing 0–100% qualityScore thresholds (10 requires >=92% + cleanCut) */
+  /** Judge 2 (Madame Form): Existing 0–100% qualityScore thresholds (10 requires >=94% + cleanCut) */
   formQualityBands: [
-    { minQuality: 92, score: 10 },
-    { minQuality: 82, score: 9 },
-    { minQuality: 72, score: 8 },
-    { minQuality: 60, score: 7 },
-    { minQuality: 48, score: 6 },
-    { minQuality: 35, score: 5 },
-    { minQuality: 24, score: 4 }
+    { minQuality: 94, score: 10 },
+    { minQuality: 84, score: 9 },
+    { minQuality: 74, score: 8 },
+    { minQuality: 62, score: 7 },
+    { minQuality: 50, score: 6 },
+    { minQuality: 36, score: 5 },
+    { minQuality: 25, score: 4 }
   ] as const,
   droppedEarlyFormPenalty: 2,
 
@@ -56,9 +57,9 @@ export const JUDGES_SCORING_CONFIG = {
   ] as const,
   nerveMinFillFallbackBonus: 0.2,
   nerveSmackBonuses: {
-    threePlusClean: 2.5,
-    twoClean: 1.8,
-    oneClean: 1.0,
+    threePlusClean: 3.0,
+    twoClean: 2.2,
+    oneClean: 1.4,
     slappedThenDropped: 0.5
   },
   nerveRivalSnappedBonus: 0.5,
@@ -268,14 +269,16 @@ function scoreNerveJudge(
 export function evaluateChampionBoutWithJudges(
   record: SnipRecord,
   opponent: Competitor | undefined,
-  waterDepthCm: number
+  waterDepthCm: number,
+  tier: number = 1
 ): JudgesEvaluationResult {
   const j1 = scoreCaliperJudge(record, opponent);
   const j2 = scoreFormJudge(record);
   const j3 = scoreNerveJudge(record, opponent, waterDepthCm);
 
   const totalScore = j1.score + j2.score + j3.score;
-  const winThreshold = JUDGES_SCORING_CONFIG.winThreshold;
+  const thresholds = JUDGES_SCORING_CONFIG.winThresholdByTier;
+  const winThreshold = thresholds[Math.max(0, Math.min(thresholds.length - 1, Math.round(tier)))];
   const won = totalScore >= winThreshold;
 
   return {

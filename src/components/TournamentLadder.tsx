@@ -243,14 +243,14 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             <button
               type="button"
               onClick={onBack}
-              aria-label="Back to Fast Food Menu"
-              className="plaque-btn w-11 h-11 rounded-2xl flex items-center justify-center text-[#2b211c] cursor-pointer shrink-0"
+              aria-label="Back to Eat"
+              className="plaque-btn w-11 h-11 rounded-2xl flex items-center justify-center text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] shrink-0"
             >
               <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
             </button>
 
             <div className="min-w-0">
-              <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#2b211c] leading-none truncate">
+              <h2 className="text-xl sm:text-2xl name-treatment leading-none truncate">
                 Food Court Map
               </h2>
               <p className="text-[11px] font-mono text-[#5c4a40] truncate mt-0.5">
@@ -271,7 +271,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                 onClick={onResetLadder}
                 title="Reset Food Court Run"
                 aria-label="Reset Food Court Run"
-                className="plaque-btn w-10 h-10 rounded-xl text-[#9e372b] cursor-pointer inline-flex items-center justify-center shrink-0"
+                className="plaque-btn w-11 h-11 rounded-xl text-[#9e372b] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] inline-flex items-center justify-center shrink-0"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -281,17 +281,17 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
 
         {/* Compact Horizontal Mint Stats Strip + Optional Last Bout Strip */}
         <div
-          className="rounded-2xl border-2 border-[#4d7560] px-3.5 py-2 shadow-[0_4px_12px_rgba(61,110,82,0.12)] flex flex-wrap items-center justify-center sm:justify-between gap-x-3 gap-y-1 text-xs sm:text-sm font-mono font-bold text-[#1f3b2c] tabular-nums"
+          className="rounded-2xl border-2 border-[#c9973f] px-3.5 py-2 shadow-[inset_0_3px_0_#c0392b,0_4px_0_rgba(74,46,32,0.22)] flex flex-wrap items-center justify-center sm:justify-between gap-x-3 gap-y-1 text-xs sm:text-sm font-mono font-bold text-[#6e1f14] tabular-nums"
           style={{
-            background: 'linear-gradient(90deg, #d7eee2 0%, #e4f4ec 52%, #d5ece0 100%)'
+            background: 'linear-gradient(90deg, #fffaf0 0%, #f7ecd2 52%, #f1e4ce 100%)'
           }}
         >
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <Ruler className="w-4 h-4 text-[#2b6b4c] shrink-0" />
+            <Ruler className="w-4 h-4 text-[#c0392b] shrink-0" />
             <span>{displayLengthCm.toFixed(1)} cm</span>
           </span>
 
-          <span aria-hidden="true" className="text-[#4d7560]/60">
+          <span aria-hidden="true" className="text-[#c0392b] text-[9px]">
             ·
           </span>
 
@@ -300,7 +300,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             <span>{displayPoints.toLocaleString()} pts</span>
           </span>
 
-          <span aria-hidden="true" className="text-[#4d7560]/60">
+          <span aria-hidden="true" className="text-[#c0392b] text-[9px]">
             ·
           </span>
 
@@ -313,7 +313,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             <span
               className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-lg border whitespace-nowrap ${
                 lastBoutBanner.won
-                  ? 'bg-[#cde8d9] border-[#3d6e52] text-[#1d4f35]'
+                  ? 'bg-[#f6e59d] border-[#c9973f] text-[#6e1f14]'
                   : 'bg-[#fad8d3] border-[#c45646] text-[#8f2e22]'
               }`}
             >
@@ -327,10 +327,10 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
         </div>
 
         {/* Route brief: make the next decision legible before the player reads the full floorplan. */}
-        <div className="venue-cream-card rounded-2xl border-2 border-[#8c7665]/70 px-3 py-2.5 flex flex-wrap items-center gap-2.5 sm:gap-4 text-[11px] font-mono text-[#4a3931]">
+        <div className="card-frame px-5 py-4 flex flex-wrap items-center gap-2.5 sm:gap-4 text-[11px] font-mono text-[#4a3931]">
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-xl bg-[#fde0d4] border-2 border-[#d95848] flex items-center justify-center shrink-0">
-              <MapPin className="w-4 h-4 text-[#a84234]" />
+            <div className="gold-seal w-8 h-8 rounded-full flex items-center justify-center shrink-0">
+              <MapPin className="w-4 h-4 text-[#a93226]" />
             </div>
             <div className="min-w-0">
               <div className="text-[10px] uppercase tracking-wider font-bold text-[#8f3828]">Next route decision</div>
@@ -344,13 +344,13 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               <span className="w-2 h-2 rounded-full bg-[#d95848] shadow-[0_0_0_3px_rgba(217,88,72,0.14)]" />
               {openCount} open
             </span>
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[#256f49]">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[#a93226] font-bold">
               <Check className="w-3.5 h-3.5" />
               {clearedCount} clear
             </span>
           </div>
           <div className="w-full h-1.5 rounded-full bg-[#ded2bd] overflow-hidden" aria-label={`${Math.round(routeProgress)} percent route progress`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(routeProgress)}>
-            <div className="h-full rounded-full bg-gradient-to-r from-[#568473] to-[#e97767] transition-[width] duration-500" style={{ width: `${routeProgress}%` }} />
+            <div className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#c9973f] to-[#c0392b] transition-transform duration-500" style={{ width: `${routeProgress}%` }} />
           </div>
         </div>
       </div>
@@ -360,11 +360,11 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
         {/* LEFT: Stylized Branching Mall Food Court Floorplan */}
         <section
           aria-label="Food court branching toilet map"
-          className="lg:col-span-7 relative rounded-3xl border-2 border-[#5a463a] overflow-hidden shadow-[0_14px_32px_rgba(59,44,34,0.16),inset_0_2px_0_rgba(255,255,255,0.7)] bg-[#efe5d4] flex flex-col"
+          className="lg:col-span-7 card-frame relative overflow-hidden p-3 sm:p-3.5 flex flex-col gap-2"
         >
           {/* Directory Header Bar */}
-          <div className="relative z-20 flex items-center justify-between gap-2 px-3.5 py-2 bg-[#faf3e6]/96 border-b-2 border-[#cbb79b] text-[11px] font-mono">
-            <span className="inline-flex items-center gap-1.5 font-bold text-[#2b211c]">
+          <div className="relative z-20 flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] bg-[#fffaf0] border-2 border-[#c9973f] shadow-[inset_0_-3px_0_#c0392b] text-[11px] font-mono">
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#2b211c] min-w-0">
               <Compass className="w-3.5 h-3.5 text-[#a84234]" />
               <span>Westfield Food Court Floorplan · Level 2 Restrooms</span>
             </span>
@@ -374,15 +374,15 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
           </div>
 
           {/* Interactive Architectural Mall Food Court Map Canvas */}
-          <div className="relative w-full min-h-[505px] sm:min-h-[580px] flex-1 select-none overflow-hidden">
+          <div className="relative w-full min-h-[505px] sm:min-h-[580px] flex-1 select-none overflow-hidden rounded-lg border-2 border-[#c9973f] shadow-[inset_0_0_0_2px_#fffaf0]">
             {/* Terrazzo Mall Tile Grid + Subtle Wing Floor Tints */}
             <div
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none"
               style={{
-                backgroundColor: '#f3ead8',
+                backgroundColor: '#f7ecd2',
                 backgroundImage:
-                  'linear-gradient(to bottom, rgba(246,229,157,0.32) 0%, rgba(246,229,157,0.10) 22%, rgba(217,238,229,0.28) 23%, rgba(217,238,229,0.12) 47%, rgba(253,230,218,0.28) 48%, rgba(253,230,218,0.12) 73%, rgba(235,226,244,0.24) 74%, rgba(235,226,244,0.10) 100%), linear-gradient(to right, rgba(114,90,68,0.075) 1px, transparent 1px), linear-gradient(to bottom, rgba(114,90,68,0.075) 1px, transparent 1px)',
+                  'radial-gradient(ellipse at 50% 42%, transparent 55%, rgba(138,107,74,0.16) 100%), radial-gradient(rgba(110,31,20,0.10) 0.7px, transparent 0.8px), radial-gradient(rgba(201,151,63,0.14) 0.6px, transparent 0.7px), linear-gradient(to bottom, rgba(246,229,157,0.30) 0%, rgba(246,229,157,0.08) 22%, rgba(255,250,240,0.20) 23%, rgba(255,250,240,0.06) 47%, rgba(241,228,206,0.26) 48%, rgba(241,228,206,0.08) 73%, rgba(246,229,157,0.18) 74%, rgba(246,229,157,0.06) 100%), linear-gradient(to right, rgba(114,90,68,0.075) 1px, transparent 1px), linear-gradient(to bottom, rgba(114,90,68,0.075) 1px, transparent 1px)',
                 backgroundSize: '100% 100%, 28px 28px, 28px 28px'
               }}
             />
@@ -438,19 +438,19 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                 <ellipse cx="28" cy="13" rx="16" ry="6.8" fill="none" stroke="#d8b962" strokeWidth="0.35" strokeDasharray="1.2 1" />
                 <line x1="10" y1="13" x2="46" y2="13" stroke="#d8b962" strokeWidth="0.28" strokeOpacity="0.6" />
                 <line x1="28" y1="4.2" x2="28" y2="21.8" stroke="#d8b962" strokeWidth="0.28" strokeOpacity="0.6" />
-                <circle cx="9.5" cy="13" r="1.9" fill="#b7dec7" stroke="#4f7c61" strokeWidth="0.38" />
-                <circle cx="9.5" cy="13" r="0.9" fill="#68a37f" />
-                <circle cx="46.5" cy="13" r="1.9" fill="#b7dec7" stroke="#4f7c61" strokeWidth="0.38" />
-                <circle cx="46.5" cy="13" r="0.9" fill="#68a37f" />
+                <circle cx="9.5" cy="13" r="1.9" fill="#f6e59d" stroke="#a88227" strokeWidth="0.38" />
+                <circle cx="9.5" cy="13" r="0.9" fill="#c9973f" />
+                <circle cx="46.5" cy="13" r="1.9" fill="#f6e59d" stroke="#a88227" strokeWidth="0.38" />
+                <circle cx="46.5" cy="13" r="0.9" fill="#c9973f" />
               </g>
 
               {/* TOP-RIGHT ATRIUM FOUNTAIN & DINING TERRACE (balances asymmetrical upper-left climax) */}
               <g>
-                <rect x="52" y="3.5" width="44" height="17" rx="2.5" fill="#e9f2ed" fillOpacity="0.65" stroke="#759b8d" strokeWidth="0.45" />
-                <circle cx="71" cy="12" r="4.6" fill="#d9f0ec" stroke="#5b9188" strokeWidth="0.48" />
-                <circle cx="71" cy="12" r="2.8" fill="#b8e2dc" stroke="#5b9188" strokeWidth="0.32" />
+                <rect x="52" y="3.5" width="44" height="17" rx="2.5" fill="#f7ecd2" fillOpacity="0.65" stroke="#c9973f" strokeWidth="0.45" />
+                <circle cx="71" cy="12" r="4.6" fill="#fffaf0" stroke="#a88227" strokeWidth="0.48" />
+                <circle cx="71" cy="12" r="2.8" fill="#f6e59d" stroke="#a88227" strokeWidth="0.32" />
                 <circle cx="71" cy="12" r="1.05" fill="#ffffff" fillOpacity="0.9" />
-                <text x="71" y="18.8" textAnchor="middle" fontSize="1.65" fontWeight="700" fontFamily="monospace" fill="#2f6351">
+                <text x="71" y="18.8" textAnchor="middle" fontSize="1.65" fontWeight="700" fontFamily="monospace" fill="#6e1f14">
                   ATRIUM FOUNTAIN TERRACE
                 </text>
                 {[
@@ -468,10 +468,10 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
 
               {/* NORTH-LEFT FINAL FOOD STANDS STRIP (tightened above R3 at x=13, 34, 55, 76) */}
               {[
-                { x: 6, w: 14, label: 'BOBA TEA', awning: '#f7c8dc' },
-                { x: 27, w: 14, label: 'DETOX BAR', awning: '#c8ead7' },
+                { x: 6, w: 14, label: 'BOBA TEA', awning: '#c0392b' },
+                { x: 27, w: 14, label: 'DETOX BAR', awning: '#f6e59d' },
                 { x: 48, w: 14, label: 'ESPRESSO', awning: '#e2d2c3' },
-                { x: 69, w: 14, label: 'WING PIT', awning: '#fad2c7' }
+                { x: 69, w: 14, label: 'WING PIT', awning: '#e97767' }
               ].map((kiosk) => (
                 <g key={kiosk.label}>
                   <rect
@@ -502,7 +502,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               {/* MIDTOWN SIDE SHOPFRONTS (Left Pizza Corner, Right Lantern Wok) */}
               <g>
                 <rect x="2.5" y="53.5" width="6.5" height="14.5" rx="1" fill="#faf3e6" stroke="#7c6556" strokeWidth="0.45" />
-                <rect x="2.9" y="54" width="2.1" height="13.5" rx="0.4" fill="#e6d6f0" />
+                <rect x="2.9" y="54" width="2.1" height="13.5" rx="0.4" fill="#c0392b" />
                 <text
                   x="6.9"
                   y="60.8"
@@ -510,14 +510,14 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   fontSize="1.75"
                   fontWeight="700"
                   fontFamily="monospace"
-                  fill="#524063"
+                  fill="#6e1f14"
                   transform="rotate(-90 6.9 60.8)"
                 >
                   PIZZA PLAZA
                 </text>
 
                 <rect x="91" y="53.5" width="6.5" height="14.5" rx="1" fill="#faf3e6" stroke="#7c6556" strokeWidth="0.45" />
-                <rect x="95" y="54" width="2.1" height="13.5" rx="0.4" fill="#cde8d9" />
+                <rect x="95" y="54" width="2.1" height="13.5" rx="0.4" fill="#f6e59d" />
                 <text
                   x="93.1"
                   y="60.8"
@@ -525,7 +525,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   fontSize="1.75"
                   fontWeight="700"
                   fontFamily="monospace"
-                  fill="#265445"
+                  fill="#6e1f14"
                   transform="rotate(90 93.1 60.8)"
                 >
                   LANTERN WOK
@@ -536,10 +536,10 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               <g>
                 <rect x="34" y="75.2" width="62.5" height="17.8" rx="2" fill="#f7ecda" fillOpacity="0.82" stroke="#b39a7c" strokeWidth="0.45" />
                 {[
-                  { x: 35.5, w: 14, label: 'BURGERS', awning: '#f6c5af' },
-                  { x: 50.5, w: 14, label: 'FRY SHACK', awning: '#fae1b6' },
+                  { x: 35.5, w: 14, label: 'BURGERS', awning: '#e97767' },
+                  { x: 50.5, w: 14, label: 'FRY SHACK', awning: '#f6e59d' },
                   { x: 65.5, w: 14, label: 'TACO ALLEY', awning: '#f6e59d' },
-                  { x: 80.5, w: 14.5, label: 'SLUSH BAR', awning: '#cde8ef' }
+                  { x: 80.5, w: 14.5, label: 'SLUSH BAR', awning: '#fffaf0' }
                 ].map((shop) => (
                   <g key={shop.label}>
                     <rect
@@ -588,8 +588,8 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               ))}
 
               {/* Tray Return Carts */}
-              <rect x="33.5" y="68.8" width="1.6" height="2.6" rx="0.3" fill="#b8dbd0" stroke="#4c6b5f" strokeWidth="0.28" />
-              <rect x="70.5" y="68.8" width="1.6" height="2.6" rx="0.3" fill="#b8dbd0" stroke="#4c6b5f" strokeWidth="0.28" />
+              <rect x="33.5" y="68.8" width="1.6" height="2.6" rx="0.3" fill="#f1e4ce" stroke="#8a6d56" strokeWidth="0.28" />
+              <rect x="70.5" y="68.8" width="1.6" height="2.6" rx="0.3" fill="#f1e4ce" stroke="#8a6d56" strokeWidth="0.28" />
 
               {/* Bottom-Left Mall Entrance Escalators & Potted Planters */}
               <g>
@@ -601,8 +601,8 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   ESCALATORS
                 </text>
 
-                <rect x="29.5" y="93" width="4.5" height="2.5" rx="1" fill="#cde5d6" stroke="#4f7c61" strokeWidth="0.32" />
-                <circle cx="31" cy="94.2" r="0.75" fill="#68a37f" />
+                <rect x="29.5" y="93" width="4.5" height="2.5" rx="1" fill="#f1e4ce" stroke="#a88227" strokeWidth="0.32" />
+                <circle cx="31" cy="94.2" r="0.75" fill="#c9973f" />
                 <circle cx="32.6" cy="94.2" r="0.75" fill="#7ebd95" />
               </g>
 
@@ -622,13 +622,13 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               <div className="absolute left-2.5 top-[2.5%] px-1.5 py-0.5 rounded bg-[#faf3e6]/85 border border-[#d6be7a] text-[9px] font-mono font-bold uppercase tracking-wider text-[#78540f]">
                 VIP Crown Rotunda
               </div>
-              <div className="absolute left-2.5 top-[22.5%] px-1.5 py-0.5 rounded bg-[#faf3e6]/85 border border-[#8ab8a6] text-[9px] font-mono font-bold uppercase tracking-wider text-[#265445]">
+              <div className="absolute left-2.5 top-[22.5%] px-1.5 py-0.5 rounded bg-[#faf3e6]/85 border border-[#c9973f] text-[9px] font-mono font-bold uppercase tracking-wider text-[#6e1f14]">
                 Final Food Stands
               </div>
-              <div className="absolute left-2.5 top-[48.5%] px-1.5 py-0.5 rounded bg-[#faf3e6]/85 border border-[#d99d91] text-[9px] font-mono font-bold uppercase tracking-wider text-[#8c3b2c]">
+              <div className="absolute left-2.5 top-[48.5%] px-1.5 py-0.5 rounded bg-[#faf3e6]/85 border border-[#c9973f] text-[9px] font-mono font-bold uppercase tracking-wider text-[#a93226]">
                 Midtown Promenade
               </div>
-              <div className="absolute right-3 top-[72%] px-1.5 py-0.5 rounded bg-[#faf3e6]/88 border border-[#c99b7b] text-[9px] font-mono font-bold uppercase tracking-wider text-[#73422c]">
+              <div className="absolute right-3 top-[72%] px-1.5 py-0.5 rounded bg-[#faf3e6]/88 border border-[#c9973f] text-[9px] font-mono font-bold uppercase tracking-wider text-[#6e1f14]">
                 Fast Food Mall Strip
               </div>
             </div>
@@ -654,7 +654,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                       <path
                         d={seg.d}
                         fill="none"
-                        stroke="#b9e0ca"
+                        stroke="#fff7d6"
                         strokeWidth={2.4}
                         strokeLinecap="round"
                       />
@@ -689,9 +689,9 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                       <path
                         d={seg.d}
                         fill="none"
-                        stroke="#d95848"
+                        stroke="#c9973f"
                         strokeWidth={1.35}
-                        strokeDasharray="2.3 1.5"
+                        strokeDasharray="2.3 1.4"
                         strokeLinecap="round"
                       />
                     </g>
@@ -711,14 +711,14 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                       <path
                         d={seg.d}
                         fill="none"
-                        stroke="#f6e7c5"
+                        stroke="#f6e59d"
                         strokeWidth={2.1}
                         strokeLinecap="round"
                       />
                       <path
                         d={seg.d}
                         fill="none"
-                        stroke="#c98932"
+                        stroke="#c9973f"
                         strokeWidth={1.0}
                         strokeDasharray="2 1.8"
                         strokeLinecap="round"
@@ -732,7 +732,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                     <path
                       d={seg.d}
                       fill="none"
-                      stroke="#faf3e6"
+                      stroke="#fffaf0"
                       strokeOpacity={0.7}
                       strokeWidth={1.9}
                       strokeLinecap="round"
@@ -740,7 +740,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                     <path
                       d={seg.d}
                       fill="none"
-                      stroke="#a7947d"
+                      stroke="#b3a58d"
                       strokeOpacity={0.68}
                       strokeWidth={0.85}
                       strokeDasharray="1.4 1.8"
@@ -754,7 +754,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             {/* Mall Entry Marker Bottom-Left Launching Right Over Fast-Food Strip */}
             <div
               aria-hidden="true"
-              className="absolute bottom-2 left-[20%] -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-[#faf3e6]/96 border border-[#7c6556] text-[9px] sm:text-[9.5px] font-mono font-bold text-[#4a3931] whitespace-nowrap shadow-xs inline-flex items-center gap-1"
+              className="absolute bottom-2 left-[20%] -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-[#faf3e6]/96 border border-[#7c6556] text-[9px] sm:text-[9.5px] font-mono font-bold text-[#4a3931] whitespace-nowrap shadow-[0_2px_0_rgba(74,46,32,0.22)] inline-flex items-center gap-1"
             >
               <MapPin className="w-3 h-3 text-[#d96152]" />
               <span>Mall Entry</span>
@@ -782,17 +782,17 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   className={`map-stop absolute -translate-x-1/2 -translate-y-1/2 z-20 w-[68px] sm:w-[98px] md:w-[110px] rounded-2xl border-2 px-1 py-1.5 sm:px-2 sm:py-2 text-center transition-all cursor-pointer active:scale-95 ${
                     isDefeated
                       ? isScouted
-                        ? 'bg-[#d4eedf] border-[#265c40] ring-3 ring-[#4ba372]/35 shadow-md'
-                        : 'bg-[#dff2e8] border-[#3d6e52] shadow-sm'
+                        ? 'bg-[#f6e59d] border-[#c9973f] ring-3 ring-[#c0392b]/50 shadow-[inset_0_0_0_2px_#fffaf0,0_4px_0_rgba(74,46,32,0.22)]'
+                        : 'bg-[#f6e59d]/80 border-[#c9973f] shadow-[0_4px_0_rgba(74,46,32,0.22)]'
                       : isActiveBranch
-                      ? 'venue-cream-card border-[#d95848] ring-4 ring-[#e97767]/38 shadow-[0_8px_18px_rgba(217,88,72,0.34)] -translate-y-[53%]'
+                      ? 'venue-cream-card border-[#c0392b] ring-4 ring-[#c9973f]/55 shadow-[inset_0_0_0_2px_#c9973f,0_8px_18px_rgba(74,46,32,0.30)]'
                       : isAvailable
                       ? isScouted
-                        ? 'venue-cream-card border-[#c98932] ring-3 ring-[#e5a94c]/35 shadow-md'
-                        : 'venue-cream-card border-[#6e5849] hover:border-[#d95848] shadow-sm'
+                        ? 'venue-cream-card border-[#c9973f] ring-3 ring-[#c0392b]/45 shadow-[0_4px_0_rgba(74,46,32,0.22)]'
+                        : 'venue-cream-card border-[#c9973f] hover:border-[#c0392b] shadow-[0_4px_0_rgba(74,46,32,0.22)]'
                       : isScouted
                       ? 'bg-[#f4ebdc] border-[#6e5849] ring-3 ring-[#8c7662]/35 shadow-md'
-                      : 'bg-[#ebe1cf]/92 border-[#a89784] opacity-80 hover:opacity-100 hover:border-[#6e5849]'
+                      : '-translate-y-1/2'
                   }`}
                 >
                   {/* Top Icon Pair: Toilet Stop + Challenger Avatar */}
@@ -806,7 +806,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                       <StallIcon nodeId={node.id} className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
 
-                    <div className="absolute -bottom-1 right-1 sm:right-2 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#faf3e6] border border-[#5a463a] flex items-center justify-center shadow-xs">
+                    <div className="absolute -bottom-1 right-1 sm:right-2 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#faf3e6] border border-[#5a463a] flex items-center justify-center shadow-[0_2px_0_rgba(74,46,32,0.22)]">
                       <RivalAvatar competitorId={opp.id} className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
 
@@ -826,21 +826,21 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   {/* Crisp State Pill */}
                   <div className="mt-1 flex justify-center">
                     {isDefeated ? (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#c5e5d3] border border-[#3d6e52] text-[9px] font-mono font-bold text-[#1d4f35]">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#f6e59d] border-2 border-[#c9973f] text-[9px] font-mono font-bold text-[#6e1f14]">
                         <Check className="w-2.5 h-2.5 stroke-[3]" />
                         <span>Clear</span>
                       </span>
                     ) : isActiveBranch ? (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#fde0d4] border border-[#d95848] text-[9px] font-mono font-extrabold text-[#9e3124]">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#c0392b] border-2 border-[#c9973f] text-[9px] font-mono font-extrabold text-[#fffaf0]">
                         <Sparkles className="w-2.5 h-2.5" />
                         <span>Next</span>
                       </span>
                     ) : isAvailable ? (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#fcf4ce] border border-[#b5973b] text-[9px] font-mono font-bold text-[#6b5514]">
+                      <span className="gold-seal inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold">
                         Open
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#dfd3bf] border border-[#9e8d7c] text-[9px] font-mono font-semibold text-[#5e4e44]">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#e9e0cd] border border-[#b3a58d] text-[9px] font-mono font-semibold text-[#6b5d4c]">
                         <Lock className="w-2.5 h-2.5" />
                         <span className="hidden sm:inline">Locked</span>
                       </span>
@@ -852,18 +852,18 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
           </div>
 
           {/* Architectural Directory Map Key */}
-          <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-[#faf3e6]/95 border-t-2 border-[#cbb79b] text-[10px] font-mono text-[#4a3931]">
+          <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[10px] bg-[#fffaf0] border-2 border-[#c9973f] shadow-[inset_0_3px_0_#c0392b] text-[10px] font-mono text-[#4a3931]">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="inline-flex items-center gap-1.5 font-bold">
-                <span className="w-4 h-1 rounded-full bg-[#256f49] inline-block" />
+                <span className="w-4 h-1 rounded-full bg-[#c0392b] inline-block" />
                 <span>Cleared Route</span>
               </span>
               <span className="inline-flex items-center gap-1.5 font-bold">
-                <span className="w-4 border-t-2 border-dashed border-[#d95848] inline-block" />
+                <span className="w-4 border-t-[3px] border-dashed border-[#c9973f] inline-block" />
                 <span>Active Branch</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-4 border-t-2 border-dashed border-[#c98932] inline-block" />
+                <span className="w-4 border-t-2 border-dashed border-[#c9973f]/70 inline-block" />
                 <span>Open Choice</span>
               </span>
             </div>
@@ -876,7 +876,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
         {/* RIGHT: Challenger Poo Build Scouting Dossier */}
         <aside
           aria-label="Challenger poo build dossier"
-          className="lg:col-span-5 venue-cream-card rounded-3xl border-2 border-[#5a463a] p-3.5 sm:p-4 shadow-[0_14px_30px_rgba(59,44,34,0.14)] flex flex-col justify-between gap-3"
+          className="lg:col-span-5 card-frame p-5 sm:p-6 flex flex-col justify-between gap-3"
         >
           <div className="space-y-3">
             {/* Stop Header & Status */}
@@ -892,7 +892,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   <div className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#8f3828] truncate">
                     Stop {scoutedNode.tier + 1} · {scoutedNode.district}
                   </div>
-                  <h3 className="text-base sm:text-lg font-display font-bold text-[#2b211c] leading-tight truncate">
+                  <h3 className="text-base sm:text-lg name-treatment leading-tight truncate">
                     {scoutedNode.toiletStopName}
                   </h3>
                   <div className="text-[11px] font-mono text-[#5c4a40] truncate">
@@ -902,12 +902,12 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               </div>
 
               <span
-                className={`px-2.5 py-1 rounded-xl border text-[11px] font-mono font-bold shrink-0 ${
+                className={`px-2.5 py-1 rounded-full border-2 text-[11px] font-mono font-bold shrink-0 shadow-[0_2px_0_rgba(74,46,32,0.22)] ${
                   isScoutedDefeated
-                    ? 'bg-[#d5ecdf] border-[#3d6e52] text-[#1f4d34]'
+                    ? 'bg-[#f6e59d] border-[#c9973f] text-[#6e1f14]'
                     : isScoutedAvailable
-                    ? 'bg-[#fde0d4] border-[#d95848] text-[#9e3124]'
-                    : 'bg-[#ebe1cf] border-[#9e8d7c] text-[#5e4e44]'
+                    ? 'bg-[#c0392b] border-[#c9973f] text-[#fffaf0]'
+                    : 'bg-[#e9e0cd] border-[#b3a58d] text-[#6b5d4c]'
                 }`}
               >
                 {isScoutedDefeated ? 'Cleared' : isScoutedAvailable ? 'Open Now' : 'Locked'}
@@ -919,10 +919,10 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               <RivalAvatar competitorId={scoutedOpponent.id} className="w-11 h-11 shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-display font-bold text-[#2b211c] truncate">
+                  <span className="text-sm name-treatment truncate">
                     {scoutedOpponent.name}
                   </span>
-                  <span className="text-[10.5px] font-mono font-bold text-[#6b5514] bg-[#fcf4ce] border border-[#c7ab4e] px-2 py-0.5 rounded-lg shrink-0">
+                  <span className="text-[10.5px] font-mono font-bold text-[#6b5514] bg-[#fcf4ce] border border-[#c7ab4e] px-2 py-0.5 rounded-lg shrink-0 max-w-[45%] truncate">
                     {scoutedOppProfile.rpgArchetype}
                   </span>
                 </div>
@@ -947,7 +947,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   <span className="text-xs font-mono font-bold text-[#8f3828] uppercase tracking-wider">
                     Rival Poo Build
                   </span>
-                  <span className="text-sm font-display font-bold text-[#2b211c]">
+                  <span className="text-sm font-display font-bold text-[#2b211c] min-w-0 truncate text-right">
                     {scoutedOpponent.poopBuildName}
                   </span>
                 </div>
@@ -997,7 +997,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               </div>
               <div className="rounded-xl bg-[#faf3e6] border border-[#cbb79b] px-2 py-1.5">
                 <div className="text-[9.5px] text-[#6e5849] uppercase font-bold">Snap Limit</div>
-                <div className="text-sm font-extrabold text-[#2b6b4c]">
+                <div className="text-sm font-extrabold text-[#c0392b]">
                   {scoutedOpponent.tensileLimit} cm
                 </div>
               </div>
@@ -1020,9 +1020,9 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             <button
               type="button"
               onClick={onCustomizeFighter}
-              className="plaque-btn w-full min-h-[44px] px-3 rounded-xl flex items-center justify-between gap-2 text-xs font-bold text-[#2b211c] cursor-pointer"
+              className="plaque-btn min-h-[44px] px-2.5 rounded-xl flex items-center justify-between gap-1.5 text-xs font-bold text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] min-w-0"
             >
-              <span className="inline-flex items-center gap-2 min-w-0">
+              <span className="inline-flex items-center gap-1.5 min-w-0">
                 <PlayerSkinAvatar skinId={playerSkinId} className="w-6 h-6 shrink-0" />
                 <span className="truncate">
                   Your Build: {mealProfile.rpgArchetype} ({mealProfile.main.shortName})
@@ -1050,9 +1050,9 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   sounds.playClick();
                   setScoutedNodeId(activeNode.id);
                 }}
-                className="plaque-btn-butter w-full min-h-[50px] px-5 rounded-2xl font-display font-bold tracking-wide text-[#2b211c] text-base active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="lg:hidden sticky z-30 rounded-2xl border-2 border-[#c9973f] bg-[#fffaf0] p-2 shadow-[inset_0_3px_0_#c0392b,0_-6px_20px_rgba(74,46,32,0.22)]"
               >
-                <Compass className="w-5 h-5" />
+                <Compass className="calc(4rem + env(safe-area-inset-bottom) + 0.5rem)" />
                 <span>Jump to Open Stop ({activeNode.shortStopLabel})</span>
               </button>
             )}

@@ -1178,7 +1178,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
                 onClick={() => setZoomLevel((z) => (z > 1.1 ? 1.0 : 1.38))}
                 aria-label={zoomLevel > 1.1 ? 'Zoom out specimen' : 'Zoom in specimen'}
                 title={zoomLevel > 1.1 ? 'Reset Zoom' : 'Zoom In'}
-                className="min-w-[38px] min-h-[38px] px-2.5 rounded-xl bg-[#faf3e6]/92 hover:bg-[#fffaf0] border border-[#b49e82] flex items-center justify-center gap-1 text-xs font-bold text-[#3f3027] shadow-xs transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#faf3e6]/92 hover:bg-[#fffaf0] border border-[#b49e82] flex items-center justify-center gap-1 text-xs font-bold text-[#3f3027] shadow-xs transition-colors cursor-pointer"
               >
                 {zoomLevel > 1.1 ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
                 <span className="hidden sm:inline tabular-nums">{zoomLevel > 1.1 ? '1×' : '1.4×'}</span>
@@ -1189,7 +1189,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
                 onClick={() => setAutoSpin((s) => !s)}
                 aria-label={autoSpin ? 'Pause turntable spin' : 'Auto-spin turntable'}
                 title={autoSpin ? 'Pause Spin' : 'Auto Spin'}
-                className={`min-w-[38px] min-h-[38px] px-2.5 rounded-xl border flex items-center justify-center gap-1 text-xs font-bold shadow-xs transition-colors cursor-pointer ${
+                className={`min-w-[44px] min-h-[44px] px-2.5 rounded-xl border flex items-center justify-center gap-1 text-xs font-bold shadow-xs transition-colors cursor-pointer ${
                   autoSpin
                     ? 'bg-[#e97767] border-[#452923] text-[#231714]'
                     : 'bg-[#faf3e6]/92 hover:bg-[#fffaf0] border-[#b49e82] text-[#3f3027]'
@@ -1208,7 +1208,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
             }}
             aria-label="Spin specimen"
             title="Give a Spin"
-            className="min-w-[36px] min-h-[36px] px-2 rounded-xl bg-[#faf3e6]/92 hover:bg-[#fffaf0] border border-[#b49e82] flex items-center justify-center gap-1 text-xs font-bold text-[#3f3027] shadow-xs transition-colors cursor-pointer"
+            className="min-w-[44px] min-h-[44px] px-2 rounded-xl bg-[#faf3e6]/92 hover:bg-[#fffaf0] border border-[#b49e82] flex items-center justify-center gap-1 text-xs font-bold text-[#3f3027] shadow-xs transition-colors cursor-pointer"
           >
             <RotateCw className="w-3.5 h-3.5" />
             {variant !== 'compact' && <span className="hidden sm:inline">Spin</span>}
@@ -1220,7 +1220,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
               onClick={onOpenFullscreen}
               aria-label="Open full inspect mode"
               title="Inspect Mode"
-              className="min-w-[36px] min-h-[36px] px-2.5 rounded-xl bg-[#fbbf24] hover:bg-[#fcd34d] border border-[#594726] flex items-center justify-center gap-1 text-xs font-display font-bold text-[#231714] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#fbbf24] hover:bg-[#fcd34d] border border-[#594726] flex items-center justify-center gap-1 text-xs font-display font-bold text-[#231714] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <Maximize2 className="w-3.5 h-3.5" />
               <span>Inspect</span>
@@ -1328,7 +1328,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
             variant === 'fullscreen' ? 'max-w-xl' : 'max-w-full'
           }`}
         >
-          <div className="rounded-2xl bg-[#faf3e6]/94 backdrop-blur-sm border border-[#b49e82] p-2.5 sm:p-3 shadow-[0_6px_18px_rgba(59,44,34,0.14)] space-y-2">
+          <div className="rounded-2xl bg-[#faf3e6]/94 border border-[#b49e82] p-2.5 sm:p-3 shadow-[0_6px_18px_rgba(59,44,34,0.14)] space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-8 h-8 rounded-xl bg-[#efe3cf] border border-[#b49e82] flex items-center justify-center shrink-0">
@@ -1395,7 +1395,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
                           : `Tap to equip ${chip.dishTitle}`
                         : chip.dishTitle
                     }
-                    className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-display font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 truncate ${
+                    className={`min-h-[44px] px-2.5 py-1 rounded-xl border text-[11px] font-display font-bold transition-[transform,opacity,background-color,border-color,filter] cursor-pointer flex items-center justify-center gap-1.5 truncate ${
                       isEquipped
                         ? 'bg-[#dfeee8] border-[#3d6b57] text-[#1a3328]'
                         : isSel

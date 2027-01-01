@@ -540,11 +540,11 @@ export function composeMealProfile(selection: MealSelection): ComposedMealProfil
   const pushSpeedMult = clampStat(mult('pushSpeedMult'), 0.78, 1.62);
   const tensileStrengthMult = clampStat(mult('tensileStrengthMult'), 0.75, 1.78);
   const tensionRiseMult = clampStat(mult('tensionRiseMult'), 0.65, 1.52);
-  const cooldownMult = clampStat(mult('cooldownMult'), 0.85, 2.05);
-  const fartVentMult = clampStat(mult('fartVentMult'), 0.9, 1.85);
+  const cooldownMult = clampStat(mult('cooldownMult'), 0.6, 2.05);
+  const fartVentMult = clampStat(mult('fartVentMult'), 0.72, 2);
   const bonusWeightMult = clampStat(mult('bonusWeightMult'), 0.85, 1.82);
   const girthScale = clampStat(mult('girthScale'), 0.9, 1.32);
-  const qualityGainMult = clampStat(mult('qualityGainMult'), 0.9, 1.65);
+  const qualityGainMult = clampStat(mult('qualityGainMult'), 0.72, 1.65);
   const slapRiskMod = Math.max(
     -18,
     Math.min(26, Math.round((main.effects.slapRiskMod ?? 0) + (drink.effects.slapRiskMod ?? 0) + (side.effects.slapRiskMod ?? 0)))
@@ -1168,3 +1168,18 @@ export function getGoldenScoreThreshold(mode: GameMode, records: SnipRecord[]): 
   return Math.max(baseFloor, modeScores[top10Idx]);
 }
 
+/** Collector-card art for the door, the judges' verdict and the roster. */
+export const ROSTER_CARD_ART: Record<PlayerSkinId, string> = {
+  big_pete: '/assets/roster/01-big-pete.webp',
+  ol_nancy: '/assets/roster/02-ol-nancy.webp',
+  bubba_joe: '/assets/roster/03-bubba-joe.webp',
+  tina_mae: '/assets/roster/04-tina-mae.webp',
+  pride_percy: '/assets/roster/05-percy.webp',
+  norman_nomad: '/assets/roster/06-norman.webp',
+  jen_and_jan: '/assets/roster/07-jen-jan.webp',
+  fat_jackson: '/assets/roster/08-fat-jackson.webp',
+  guy_manson: '/assets/roster/09-guy-manson.webp',
+  br0d1e: '/assets/roster/10-brod1e.webp',
+  jace: '/assets/roster/11-jace.webp',
+  nigel: '/assets/roster/12-nigel.webp'
+};
