@@ -220,7 +220,11 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   const [selectedKind, setSelectedKind] = useState<InspectIngredientKind>(starterKind);
   const [selectedChunkId, setSelectedChunkId] = useState<number | null>(null);
   const [angleDeg, setAngleDeg] = useState<number>(24);
-  const [autoSpin, setAutoSpin] = useState<boolean>(variant === 'compact');
+  const [autoSpin, setAutoSpin] = useState<boolean>(
+    () =>
+      variant === 'compact' &&
+      !(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  );
   const [zoomLevel, setZoomLevel] = useState<number>(1.0);
 
   const selectedKindRef = useRef<InspectIngredientKind>(selectedKind);
@@ -256,53 +260,54 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
 
     let rafId = 0;
     let running = true;
-    const startTime = performance.now();
+    let startTime = performance.now();
     let lastDegEmit = 0;
+    let lastDeg = -1;
+    let chunksForSide: string | null = null;
+    let surfaceChunks: SurfaceChunk[] = [];
+    let backdrop: { canvas: HTMLCanvasElement; width: number; height: number; dpr: number } | null = null;
 
-    const drawFrame = (now: number) => {
-      if (!running) return;
-      const elapsed = (now - startTime) * 0.001;
-      const p = profileRef.current;
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
-      if (width === 0 || height === 0) {
+    // Stop drawing while the tab is hidden or the stage is scrolled away
+    let frameQueued = false;
+    let onScreen = true;
+    let pausedAt: number | null = null;
+    const canDraw = () => running && onScreen && !document.hidden;
+    const queueFrame = () => {
+      if (!frameQueued && canDraw()) {
+        frameQueued = true;
         rafId = requestAnimationFrame(drawFrame);
-        return;
       }
-
-      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
+    };
+    const pause = () => {
+      if (pausedAt === null) pausedAt = performance.now();
+      if (frameQueued) cancelAnimationFrame(rafId);
+      frameQueued = false;
+    };
+    const resume = () => {
+      if (pausedAt !== null && canDraw()) {
+        startTime += performance.now() - pausedAt;
+        pausedAt = null;
       }
+      queueFrame();
+    };
+    const onVisibilityChange = () => (document.hidden ? pause() : resume());
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
-      if (!dragStateRef.current.active) {
-        if (Math.abs(velocityRef.current) > 0.0004) {
-          rotationRef.current += velocityRef.current;
-          velocityRef.current *= 0.92;
-        } else if (autoSpinRef.current) {
-          rotationRef.current += 0.0055;
-        }
-      }
-      pokeRef.current *= 0.9;
-      zoomAnimRef.current += (zoomTargetRef.current - zoomAnimRef.current) * 0.14;
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          onScreen = entries[0]?.isIntersecting ?? true;
+          if (onScreen) resume();
+          else pause();
+        },
+        { rootMargin: '80px' }
+      );
+      observer.observe(canvas);
+    }
 
-      if (now - lastDegEmit > 140 && (autoSpinRef.current || Math.abs(velocityRef.current) > 0.003)) {
-        const deg = ((Math.round((rotationRef.current * 180) / Math.PI) % 360) + 360) % 360;
-        setAngleDeg(deg);
-        lastDegEmit = now;
-      }
-
-      const rot = rotationRef.current;
-      const poke = pokeRef.current;
-      const zoom = zoomAnimRef.current;
-
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, width, height);
-
-      // 1. Studio Ceramic Tile Inspection Backdrop
+    // Studio ceramic tile inspection backdrop
+    const drawStudioBackdrop = (ctx: CanvasRenderingContext2D, width: number, height: number) => {
       const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
       bgGrad.addColorStop(0, '#eef1eb');
       bgGrad.addColorStop(0.58, '#dde5dd');
@@ -359,6 +364,71 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       spot.addColorStop(1, 'rgba(54, 45, 38, 0.28)');
       ctx.fillStyle = spot;
       ctx.fillRect(0, 0, width, height);
+    };
+
+    const drawFrame = (now: number) => {
+      frameQueued = false;
+      if (!canDraw()) {
+        if (pausedAt === null) pausedAt = performance.now();
+        return;
+      }
+      const elapsed = (now - startTime) * 0.001;
+      const p = profileRef.current;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, variant === 'fullscreen' ? 2 : 1.5);
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (width === 0 || height === 0) {
+        queueFrame();
+        return;
+      }
+
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
+
+      if (!dragStateRef.current.active) {
+        if (Math.abs(velocityRef.current) > 0.0004) {
+          rotationRef.current += velocityRef.current;
+          velocityRef.current *= 0.92;
+        } else if (autoSpinRef.current) {
+          rotationRef.current += 0.0055;
+        }
+      }
+      pokeRef.current *= 0.9;
+      zoomAnimRef.current += (zoomTargetRef.current - zoomAnimRef.current) * 0.14;
+
+      if (now - lastDegEmit > 140 && (autoSpinRef.current || Math.abs(velocityRef.current) > 0.003)) {
+        const deg = ((Math.round((rotationRef.current * 180) / Math.PI) % 360) + 360) % 360;
+        if (deg !== lastDeg) {
+          lastDeg = deg;
+          setAngleDeg(deg);
+        }
+        lastDegEmit = now;
+      }
+
+      const rot = rotationRef.current;
+      const poke = pokeRef.current;
+      const zoom = zoomAnimRef.current;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      // 1. Blit the cached tile backdrop (repainted only when the size changes)
+      if (!backdrop || backdrop.width !== width || backdrop.height !== height || backdrop.dpr !== dpr) {
+        const offscreen = backdrop?.canvas ?? document.createElement('canvas');
+        offscreen.width = Math.round(width * dpr);
+        offscreen.height = Math.round(height * dpr);
+        const octx = offscreen.getContext('2d');
+        if (octx) {
+          octx.scale(dpr, dpr);
+          drawStudioBackdrop(octx, width, height);
+        }
+        backdrop = { canvas: offscreen, width, height, dpr };
+      }
+      ctx.drawImage(backdrop.canvas, 0, 0, width, height);
 
       // 2. Stage Bounds & Turntable Platter
       const isCompactMode = variant === 'compact';
@@ -834,7 +904,10 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
         };
       };
 
-      const surfaceChunks = buildSurfaceChunks(p.side.id);
+      if (chunksForSide !== p.side.id) {
+        chunksForSide = p.side.id;
+        surfaceChunks = buildSurfaceChunks(p.side.id);
+      }
       const projected = surfaceChunks
         .map((chunk) => {
           const rel = chunk.theta + rot;
@@ -1047,12 +1120,14 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
 
       ctx.restore(); // End zoom transform
       ctx.restore(); // End DPR scale
-      rafId = requestAnimationFrame(drawFrame);
+      queueFrame();
     };
 
-    rafId = requestAnimationFrame(drawFrame);
+    queueFrame();
     return () => {
       running = false;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      observer?.disconnect();
       cancelAnimationFrame(rafId);
     };
   }, [active, variant, showMultipliers]);
@@ -1178,7 +1253,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
                 onClick={() => setZoomLevel((z) => (z > 1.1 ? 1.0 : 1.38))}
                 aria-label={zoomLevel > 1.1 ? 'Zoom out specimen' : 'Zoom in specimen'}
                 title={zoomLevel > 1.1 ? 'Reset Zoom' : 'Zoom In'}
-                className="min-w-[38px] min-h-[38px] px-2.5 rounded-xl bg-[#faf3e6]/92 hover:bg-[#fffaf0] border border-[#b49e82] flex items-center justify-center gap-1 text-xs font-bold text-[#3f3027] shadow-xs transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#faf3e6]/92 hover:bg-[#fffaf0] border border-[#b49e82] flex items-center justify-center gap-1 text-xs font-bold text-[#3f3027] shadow-xs transition-colors cursor-pointer"
               >
                 {zoomLevel > 1.1 ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
                 <span className="hidden sm:inline tabular-nums">{zoomLevel > 1.1 ? '1×' : '1.4×'}</span>
@@ -1189,7 +1264,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
                 onClick={() => setAutoSpin((s) => !s)}
                 aria-label={autoSpin ? 'Pause turntable spin' : 'Auto-spin turntable'}
                 title={autoSpin ? 'Pause Spin' : 'Auto Spin'}
-                className={`min-w-[38px] min-h-[38px] px-2.5 rounded-xl border flex items-center justify-center gap-1 text-xs font-bold shadow-xs transition-colors cursor-pointer ${
+                className={`min-w-[44px] min-h-[44px] px-2.5 rounded-xl border flex items-center justify-center gap-1 text-xs font-bold shadow-xs transition-colors cursor-pointer ${
                   autoSpin
                     ? 'bg-[#e97767] border-[#452923] text-[#231714]'
                     : 'bg-[#faf3e6]/92 hover:bg-[#fffaf0] border-[#b49e82] text-[#3f3027]'
@@ -1208,7 +1283,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
             }}
             aria-label="Spin specimen"
             title="Give a Spin"
-            className="min-w-[36px] min-h-[36px] px-2 rounded-xl bg-[#faf3e6]/92 hover:bg-[#fffaf0] border border-[#b49e82] flex items-center justify-center gap-1 text-xs font-bold text-[#3f3027] shadow-xs transition-colors cursor-pointer"
+            className="min-w-[44px] min-h-[44px] px-2 rounded-xl bg-[#faf3e6]/92 hover:bg-[#fffaf0] border border-[#b49e82] flex items-center justify-center gap-1 text-xs font-bold text-[#3f3027] shadow-xs transition-colors cursor-pointer"
           >
             <RotateCw className="w-3.5 h-3.5" />
             {variant !== 'compact' && <span className="hidden sm:inline">Spin</span>}
@@ -1220,7 +1295,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
               onClick={onOpenFullscreen}
               aria-label="Open full inspect mode"
               title="Inspect Mode"
-              className="min-w-[36px] min-h-[36px] px-2.5 rounded-xl bg-[#fbbf24] hover:bg-[#fcd34d] border border-[#594726] flex items-center justify-center gap-1 text-xs font-display font-bold text-[#231714] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#fbbf24] hover:bg-[#fcd34d] border border-[#594726] flex items-center justify-center gap-1 text-xs font-display font-bold text-[#231714] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <Maximize2 className="w-3.5 h-3.5" />
               <span>Inspect</span>
@@ -1328,7 +1403,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
             variant === 'fullscreen' ? 'max-w-xl' : 'max-w-full'
           }`}
         >
-          <div className="rounded-2xl bg-[#faf3e6]/94 backdrop-blur-sm border border-[#b49e82] p-2.5 sm:p-3 shadow-[0_6px_18px_rgba(59,44,34,0.14)] space-y-2">
+          <div className="rounded-2xl bg-[#faf3e6]/94 border border-[#b49e82] p-2.5 sm:p-3 shadow-[0_6px_18px_rgba(59,44,34,0.14)] space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-8 h-8 rounded-xl bg-[#efe3cf] border border-[#b49e82] flex items-center justify-center shrink-0">
@@ -1395,7 +1470,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
                           : `Tap to equip ${chip.dishTitle}`
                         : chip.dishTitle
                     }
-                    className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-display font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 truncate ${
+                    className={`min-h-[44px] px-2.5 py-1 rounded-xl border text-[11px] font-display font-bold transition-[transform,opacity,background-color,border-color,filter] cursor-pointer flex items-center justify-center gap-1.5 truncate ${
                       isEquipped
                         ? 'bg-[#dfeee8] border-[#3d6b57] text-[#1a3328]'
                         : isSel

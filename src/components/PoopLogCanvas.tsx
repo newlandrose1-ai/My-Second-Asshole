@@ -23,6 +23,7 @@ interface PoopLogCanvasProps {
   isGoldenAscended?: boolean;
   isPushing: boolean;
   isFarting?: boolean;
+  goldenToilet?: boolean; // NGX golden stops
   isSnipping: boolean;
   isQuickSnipping?: boolean;
   isSnapped: boolean;
@@ -148,7 +149,12 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
   } = props;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const backdropCacheRef = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
+  const backdropCacheRef = useRef<{
+    canvas: HTMLCanvasElement;
+    width: number;
+    height: number;
+    dpr: number;
+  } | null>(null);
   const animFrameRef = useRef<number | null>(null);
 
   // Sync latest props to ref so RAF never resets every 50ms game tick!
@@ -382,6 +388,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
     if (!isFarting) return;
 
     const emitFartBurst = (volumeScale: number) => {
+      if (document.hidden) return;
       const skinId = propsRef.current.playerSkinId ?? 'big_pete';
       sounds.playFartBoost(volumeScale, skinId);
       const canvas = canvasRef.current;
@@ -427,8 +434,52 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
     let running = true;
     let lastTime = performance.now();
 
+    // Stop drawing while the tab is hidden or the canvas is scrolled away
+    let frameQueued = false;
+    let onScreen = true;
+    let pausedAt: number | null = null;
+    const canDraw = () => running && onScreen && !document.hidden;
+    const queueFrame = () => {
+      if (!frameQueued && canDraw()) {
+        frameQueued = true;
+        animFrameRef.current = requestAnimationFrame(render);
+      }
+    };
+    const pause = () => {
+      if (pausedAt === null) pausedAt = performance.now();
+      if (frameQueued && animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      frameQueued = false;
+    };
+    const resume = () => {
+      if (pausedAt !== null && canDraw()) {
+        pausedAt = null;
+        lastTime = performance.now();
+        audioVizStateRef.current.lastRingAt = lastTime;
+      }
+      queueFrame();
+    };
+    const onVisibilityChange = () => (document.hidden ? pause() : resume());
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          onScreen = entries[0]?.isIntersecting ?? true;
+          if (onScreen) resume();
+          else pause();
+        },
+        { rootMargin: '80px' }
+      );
+      observer.observe(canvas);
+    }
+
     const render = (now: number) => {
-      if (!running) return;
+      frameQueued = false;
+      if (!canDraw()) {
+        if (pausedAt === null) pausedAt = performance.now();
+        return;
+      }
       const dtSec = Math.min(0.05, Math.max(0.004, (now - lastTime) / 1000));
       lastTime = now;
       const dtScale = dtSec * 60;
@@ -438,7 +489,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       if (width === 0 || height === 0) {
-        animFrameRef.current = requestAnimationFrame(render);
+        queueFrame();
         return;
       }
 
@@ -448,8 +499,8 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       }
 
       // Regenerate offscreen static backdrop only when dimensions or DPR change
-      const cacheKey = `${width}x${height}@${dpr}`;
-      if (!backdropCacheRef.current || backdropCacheRef.current.key !== cacheKey) {
+      const cached = backdropCacheRef.current;
+      if (!cached || cached.width !== width || cached.height !== height || cached.dpr !== dpr) {
         const offscreen = document.createElement('canvas');
         offscreen.width = Math.round(width * dpr);
         offscreen.height = Math.round(height * dpr);
@@ -458,7 +509,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
           octx.scale(dpr, dpr);
           drawRestroomBackdrop(octx, width, height);
         }
-        backdropCacheRef.current = { canvas: offscreen, key: cacheKey };
+        backdropCacheRef.current = { canvas: offscreen, width, height, dpr };
       }
 
       ctx.save();
@@ -552,7 +603,16 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       }
 
       // 1. Draw Comic-Inked 3D Porcelain Toilet Bowl & Swirling Water
-      drawPorcelainBowl(ctx, width, height, waterY, ripplesRef.current, flushAnimRef, dtScale);
+      drawPorcelainBowl(
+        ctx,
+        width,
+        height,
+        waterY,
+        ripplesRef.current,
+        flushAnimRef,
+        dtScale,
+        Boolean(p.goldenToilet)
+      );
 
       // 1a-rim. Draw any shart poop splatters that landed on the lower porcelain bowl rim
       drawSeatPoopSplatters(ctx, centerX, height - 62, seatPoopSplattersRef.current, 'bowlRim');
@@ -678,7 +738,8 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
         p.lengthCm,
         severedAtRef.current,
         p.mealDrinkId ?? 'prune_fizz',
-        seatPoopSplattersRef.current
+        seatPoopSplattersRef.current,
+        Boolean(p.goldenToilet)
       );
 
       // 7b. Draw Airborne Shart Spray Droplets shooting outward onto the toilet seat
@@ -708,13 +769,15 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       }
 
       ctx.restore();
-      animFrameRef.current = requestAnimationFrame(render);
+      queueFrame();
     };
 
-    animFrameRef.current = requestAnimationFrame(render);
+    queueFrame();
 
     return () => {
       running = false;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      observer?.disconnect();
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
   }, []);
@@ -1425,6 +1488,13 @@ function drawBackgroundAudioVisualizer(
 }
 
 // Upgraded Comic-Inked 3D Porcelain Toilet Bowl, Pedestal Base, Siphon Drain & Water
+let prefersReducedMotion: boolean | null = null;
+function reducedMotion(): boolean {
+  prefersReducedMotion ??=
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return prefersReducedMotion;
+}
+
 function drawPorcelainBowl(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -1432,7 +1502,8 @@ function drawPorcelainBowl(
   waterY: number,
   ripples: Ripple[],
   flushAnimRef: React.MutableRefObject<number>,
-  dtScale: number = 1
+  dtScale: number = 1,
+  goldenToilet: boolean = false
 ) {
   const centerX = width / 2;
   const bowlCY = height - 62;
@@ -1445,11 +1516,11 @@ function drawPorcelainBowl(
 
   // Outer Ceramic Pedestal Base & Bowl Taper (warm tungsten top light -> cool slate shadow)
   const pedestalGrad = ctx.createLinearGradient(centerX - 150, bowlCY, centerX + 150, bowlCY);
-  pedestalGrad.addColorStop(0, '#78716c');
-  pedestalGrad.addColorStop(0.2, '#e7e5e4');
-  pedestalGrad.addColorStop(0.5, '#fefce8');
-  pedestalGrad.addColorStop(0.8, '#d6d3d1');
-  pedestalGrad.addColorStop(1, '#78716c');
+  pedestalGrad.addColorStop(0, goldenToilet ? '#92600a' : '#78716c');
+  pedestalGrad.addColorStop(0.2, goldenToilet ? '#f6c453' : '#e7e5e4');
+  pedestalGrad.addColorStop(0.5, goldenToilet ? '#fff3c4' : '#fefce8');
+  pedestalGrad.addColorStop(0.8, goldenToilet ? '#e8a91c' : '#d6d3d1');
+  pedestalGrad.addColorStop(1, goldenToilet ? '#92600a' : '#78716c');
   ctx.fillStyle = pedestalGrad;
   ctx.strokeStyle = '#1c1917';
   ctx.lineWidth = 2.8;
@@ -1464,10 +1535,10 @@ function drawPorcelainBowl(
 
   // Outer Porcelain Bowl Rim Lip
   const outerRimGrad = ctx.createLinearGradient(centerX - 168, bowlCY - 82, centerX + 168, bowlCY + 82);
-  outerRimGrad.addColorStop(0, '#d6d3d1');
-  outerRimGrad.addColorStop(0.32, '#fffbeb');
-  outerRimGrad.addColorStop(0.7, '#f5f5f4');
-  outerRimGrad.addColorStop(1, '#a8a29e');
+  outerRimGrad.addColorStop(0, goldenToilet ? '#e8a91c' : '#d6d3d1');
+  outerRimGrad.addColorStop(0.32, goldenToilet ? '#fff7d6' : '#fffbeb');
+  outerRimGrad.addColorStop(0.7, goldenToilet ? '#f6c453' : '#f5f5f4');
+  outerRimGrad.addColorStop(1, goldenToilet ? '#92600a' : '#a8a29e');
   ctx.fillStyle = outerRimGrad;
   ctx.strokeStyle = '#1c1917';
   ctx.lineWidth = 3;
@@ -1478,10 +1549,10 @@ function drawPorcelainBowl(
 
   // Porcelain Glossy Curved Interior Basin
   const bowlGrad = ctx.createRadialGradient(centerX, bowlCY - 14, 24, centerX, bowlCY, 162);
-  bowlGrad.addColorStop(0, '#ffffff');
-  bowlGrad.addColorStop(0.55, '#f5f5f4');
-  bowlGrad.addColorStop(0.82, '#e7e5e4');
-  bowlGrad.addColorStop(1, '#a8a29e');
+  bowlGrad.addColorStop(0, goldenToilet ? '#fffbe8' : '#ffffff');
+  bowlGrad.addColorStop(0.55, goldenToilet ? '#f9dc7a' : '#f5f5f4');
+  bowlGrad.addColorStop(0.82, goldenToilet ? '#e8a91c' : '#e7e5e4');
+  bowlGrad.addColorStop(1, goldenToilet ? '#92600a' : '#a8a29e');
 
   ctx.fillStyle = bowlGrad;
   ctx.strokeStyle = '#57534e';
@@ -1497,6 +1568,50 @@ function drawPorcelainBowl(
   ctx.beginPath();
   ctx.ellipse(centerX, bowlCY + 1, 158, 78, 0, Math.PI * 0.1, Math.PI * 0.9);
   ctx.stroke();
+
+  // Golden toilet: sweeping glint, warm halo and orbiting sparkles (still when reduced motion is on)
+  if (goldenToilet) {
+    const sweep = reducedMotion() ? 0 : ((Date.now() % 2600) / 2600) * 2 - 0.5;
+    const glint = ctx.createLinearGradient(
+      centerX - 170 + sweep * 340,
+      bowlCY - 80,
+      centerX - 90 + sweep * 340,
+      bowlCY + 80
+    );
+    glint.addColorStop(0, 'rgba(255,255,255,0)');
+    glint.addColorStop(0.5, reducedMotion() ? 'rgba(255,255,240,0)' : 'rgba(255,255,240,0.55)');
+    glint.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glint;
+    ctx.beginPath();
+    ctx.ellipse(centerX, bowlCY, 166, 82, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 214, 90, 0.10)';
+    ctx.beginPath();
+    ctx.ellipse(centerX, bowlCY - 30, 210, 130, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const sparkles = reducedMotion() ? 0 : 8;
+    for (let i = 0; i < sparkles; i++) {
+      const angle = (i / 8) * Math.PI * 2 + Date.now() * 0.0006;
+      const sx = centerX + Math.cos(angle) * (120 + (i % 4) * 16);
+      const sy = bowlCY + Math.sin(angle) * 58 - 18;
+      const twinkle = 0.5 + 0.5 * Math.sin(Date.now() * 0.008 + i * 1.7);
+      ctx.fillStyle = `rgba(255, 240, 180, ${0.35 + twinkle * 0.6})`;
+      const r = 2 + twinkle * 3;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - r);
+      ctx.lineTo(sx + r * 0.35, sy - r * 0.35);
+      ctx.lineTo(sx + r, sy);
+      ctx.lineTo(sx + r * 0.35, sy + r * 0.35);
+      ctx.lineTo(sx, sy + r);
+      ctx.lineTo(sx - r * 0.35, sy + r * 0.35);
+      ctx.lineTo(sx - r, sy);
+      ctx.lineTo(sx - r * 0.35, sy - r * 0.35);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
 
   // Water Surface Pool
   const isFlushingNow = flushAnimRef.current > 0;
@@ -2399,7 +2514,8 @@ function drawAsscheeksAndPorcelainSeat(
   lengthCm: number = 0,
   severedAt: number = 0,
   mealDrinkId: string = 'prune_fizz',
-  seatSplatters: SeatPoopSplatter[] = []
+  seatSplatters: SeatPoopSplatter[] = [],
+  goldenToilet: boolean = false
 ) {
   ctx.save();
   const now = Date.now();
@@ -2433,11 +2549,11 @@ function drawAsscheeksAndPorcelainSeat(
 
   // 1. Porcelain Toilet Tank with Beveled Lid & Chrome Seat Hinges (comic-inked for crisp depth)
   const tankGrad = ctx.createLinearGradient(centerX - 122, startY - 86, centerX + 122, startY - 40);
-  tankGrad.addColorStop(0, '#a8a29e');
-  tankGrad.addColorStop(0.18, '#fffbeb');
-  tankGrad.addColorStop(0.5, '#f5f5f4');
-  tankGrad.addColorStop(0.82, '#fffbeb');
-  tankGrad.addColorStop(1, '#a8a29e');
+  tankGrad.addColorStop(0, goldenToilet ? '#92600a' : '#a8a29e');
+  tankGrad.addColorStop(0.18, goldenToilet ? '#fff3c4' : '#fffbeb');
+  tankGrad.addColorStop(0.5, goldenToilet ? '#f6c453' : '#f5f5f4');
+  tankGrad.addColorStop(0.82, goldenToilet ? '#fff7d6' : '#fffbeb');
+  tankGrad.addColorStop(1, goldenToilet ? '#92600a' : '#a8a29e');
   ctx.fillStyle = tankGrad;
   ctx.strokeStyle = '#1c1917';
   ctx.lineWidth = 2.6;
@@ -2447,7 +2563,7 @@ function drawAsscheeksAndPorcelainSeat(
   ctx.stroke();
 
   // Tank lid overhang lip
-  ctx.fillStyle = '#fffbeb';
+  ctx.fillStyle = goldenToilet ? '#f9dc7a' : '#fffbeb';
   ctx.strokeStyle = '#292524';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
@@ -2472,11 +2588,11 @@ function drawAsscheeksAndPorcelainSeat(
 
   // Contoured Toilet Seat Ring (3D beveled porcelain)
   const seatGrad = ctx.createLinearGradient(centerX - 122, startY - 46, centerX + 122, startY + 12);
-  seatGrad.addColorStop(0, '#d6d3d1');
-  seatGrad.addColorStop(0.16, '#fffbeb');
-  seatGrad.addColorStop(0.5, '#fafaf9');
-  seatGrad.addColorStop(0.84, '#fffbeb');
-  seatGrad.addColorStop(1, '#a8a29e');
+  seatGrad.addColorStop(0, goldenToilet ? '#e8a91c' : '#d6d3d1');
+  seatGrad.addColorStop(0.16, goldenToilet ? '#fff7d6' : '#fffbeb');
+  seatGrad.addColorStop(0.5, goldenToilet ? '#f6c453' : '#fafaf9');
+  seatGrad.addColorStop(0.84, goldenToilet ? '#fff3c4' : '#fffbeb');
+  seatGrad.addColorStop(1, goldenToilet ? '#92600a' : '#a8a29e');
 
   ctx.fillStyle = seatGrad;
   ctx.strokeStyle = '#1c1917';
@@ -5807,6 +5923,66 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.beginPath();
     ctx.arc(buttCX, buttCY + 8 + waveOffset, 28 + waveOffset, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
+  }
+
+  // 8. Nurse Brenda: blue scrubs waistband and a gloved hand on the cheek
+  if (playerSkinId === 'midwife') {
+    const handX = buttCX + 58 + cheekSpreadShift * 0.45 + rightSlapBounce * 0.35;
+    const handY = buttCY - 6 + rightSlapBounce * 0.55 + fartFlutter * 2;
+    ctx.save();
+    ctx.fillStyle = '#2563eb';
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(buttCX - 118, buttCY - 118);
+    ctx.quadraticCurveTo(buttCX, buttCY - 78, buttCX + 118, buttCY - 118);
+    ctx.lineTo(buttCX + 104, buttCY - 66);
+    ctx.quadraticCurveTo(buttCX, buttCY - 96, buttCX - 104, buttCY - 66);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(30,58,138,0.55)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(buttCX - 102, buttCY - 62);
+    ctx.quadraticCurveTo(buttCX, buttCY - 92, buttCX + 102, buttCY - 62);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#bfdbfe';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(buttCX - 104, buttCY - 68);
+    ctx.quadraticCurveTo(buttCX, buttCY - 98, buttCX + 104, buttCY - 68);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(191,219,254,0.7)';
+    ctx.lineWidth = 2;
+    for (const fold of [-56, 44]) {
+      ctx.beginPath();
+      ctx.moveTo(buttCX + fold, buttCY - 92);
+      ctx.quadraticCurveTo(buttCX + fold + 6, buttCY - 80, buttCX + fold + 2, buttCY - 68);
+      ctx.stroke();
+    }
+
+    const strokeGlove = (color: string, extraWidth: number) => {
+      ctx.strokeStyle = color;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 7 + extraWidth;
+      ctx.beginPath();
+      ctx.ellipse(handX, handY, 50, 40, 0.35, Math.PI * 0.15, Math.PI * 1.25);
+      ctx.stroke();
+      ctx.lineWidth = 5 + extraWidth;
+      for (let f = 0; f < 4; f++) {
+        ctx.beginPath();
+        ctx.moveTo(handX + 34 + f * 6, handY + 26);
+        ctx.quadraticCurveTo(handX + 37 + f * 6, handY + 42, handX + 32 + f * 6, handY + 52 - f * 3);
+        ctx.stroke();
+      }
+    };
+    strokeGlove('#075985', 3);
+    strokeGlove('#e0f2fe', 0);
+    ctx.restore();
   }
 
   ctx.restore();

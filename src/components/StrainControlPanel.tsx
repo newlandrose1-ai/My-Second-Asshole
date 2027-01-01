@@ -1,8 +1,8 @@
 import React from 'react';
-import { Scissors, Zap, Wind, Hand, ZoomIn, Ruler } from 'lucide-react';
-import { GameMode, PoopExpression, PoopQualityTier } from '../types/game';
+import { HandIcon, RulerIcon, ScissorsIcon, WindIcon, ZapIcon, ZoomInIcon } from 'lucide-react';
+import type { GameMode, PoopExpression, PoopQualityTier } from '../types/game';
 import { QUALITY_TIERS } from '../utils/gameData';
-import { WaterFlushIcon, CrownGoldIcon } from './GameIcons';
+import { CrownGoldIcon, WaterFlushIcon } from './GameIcons';
 
 interface StrainControlPanelProps {
   gameMode: GameMode;
@@ -85,112 +85,112 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
   const diffFromTarget = lengthCm - precisionTargetCm;
   const absDiff = Math.abs(diffFromTarget);
   const clampedTension = Math.max(0, Math.min(100, tension));
-
+  const tensionColour =
+    clampedTension >= 90
+      ? '#8f261e'
+      : clampedTension >= 72
+        ? '#c0392b'
+        : clampedTension >= 40
+          ? '#e97767'
+          : '#f6e59d';
+  const strainGlow = isPushing ? clampedTension / 100 : (clampedTension / 100) * 0.45;
   const bindHoldPointer = (onStart: () => void, onEnd: () => void, enabled: boolean) => ({
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (!enabled) return;
-      e.preventDefault();
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        // ignore if unsupported
+      if (enabled) {
+        e.preventDefault();
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {}
+        onStart();
       }
-      onStart();
     },
     onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => {
       try {
         if (e.currentTarget.hasPointerCapture(e.pointerId)) {
           e.currentTarget.releasePointerCapture(e.pointerId);
         }
-      } catch {
-        // ignore
-      }
+      } catch {}
       onEnd();
     },
     onPointerCancel: () => onEnd(),
     onContextMenu: (e: React.MouseEvent<HTMLButtonElement>) => e.preventDefault()
   });
-
   return (
-    <div className="plaque-panel rounded-2xl p-2.5 sm:p-3 space-y-2">
-      {/* Compact 4-Metric Hairline Strip */}
+    <div
+      className="card-frame-sm strain-panel p-3.5 sm:p-4 space-y-2"
+      style={{
+        '--strain-glow': strainGlow.toFixed(3)
+      } as React.CSSProperties}
+    >
       <div className="grid grid-cols-4 divide-x divide-[#cbb89e] text-center font-mono tabular-nums py-0.5">
-        <div className="px-1">
-          <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">Length</div>
-          <div className="text-sm sm:text-base font-bold text-[#2b211c]">
-            {lengthCm.toFixed(1)}<span className="text-[10px] text-[#a84234] ml-0.5">cm</span>
+        <div className="px-0.5 min-w-0">
+          <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">
+            Length
+          </div>
+          <div className="text-sm sm:text-base font-bold text-[#2b211c] truncate">
+            {lengthCm.toFixed(1)}
+            <span className="text-[10px] text-[#a84234] ml-0.5">cm</span>
           </div>
         </div>
-
-        <div className="px-1">
-          <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">Mass</div>
-          <div className="text-sm sm:text-base font-bold text-[#2b211c]">
-            {Math.round(weightGrams)}<span className="text-[10px] text-[#2c6b3f] ml-0.5">g</span>
+        <div className="px-0.5 min-w-0">
+          <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">Mass</div>
+          <div className="text-sm sm:text-base font-bold text-[#2b211c] truncate">
+            {Math.round(weightGrams)}
+            <span className="text-[10px] text-[#9a6a1f] ml-0.5">g</span>
           </div>
         </div>
-
-        <div className="px-1">
-          <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">Quality</div>
-          <div className="text-sm sm:text-base font-bold text-[#2b211c]">
-            {Math.round(qualityScore)}%<span className="text-[10px] text-[#9a5316] ml-0.5">{tierInfo.multiplier}x</span>
+        <div className="px-0.5 min-w-0">
+          <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">
+            Quality
+          </div>
+          <div className="text-sm sm:text-base font-bold text-[#2b211c] truncate">
+            {Math.round(qualityScore)}%
+            <span className="text-[10px] text-[#9a5316] ml-0.5">{tierInfo.multiplier}x</span>
           </div>
         </div>
-
         {isInspecting && measuredScore !== undefined ? (
-          <div className="px-1">
-            <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">Total Pts</div>
-            <div className="text-sm sm:text-base font-bold text-[#a84234]">
+          <div className="px-0.5 min-w-0">
+            <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">
+              Total Pts
+            </div>
+            <div className="text-sm sm:text-base font-bold text-[#a84234] truncate">
               {measuredScore.toLocaleString()}
             </div>
           </div>
         ) : gameMode === 'PRECISION_SNIP' ? (
-          <div className="px-1">
-            <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">
-              Line {precisionTargetCm.toFixed(0)}cm
+          <div className="px-0.5 min-w-0">
+            <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">
+              {'Line '}
+              {precisionTargetCm.toFixed(0)}cm
             </div>
             <div
-              className={`text-sm sm:text-base font-bold ${
-                absDiff <= 0.8
-                  ? 'text-[#2c6b3f]'
-                  : diffFromTarget > 0
-                  ? 'text-[#b4362a]'
-                  : 'text-[#1d5c7a]'
-              }`}
+              className={`text-sm sm:text-base font-bold truncate ${absDiff <= 0.8 ? 'text-[#9a6a1f]' : diffFromTarget > 0 ? 'text-[#b4362a]' : 'text-[#b4473a]'}`}
             >
               {diffFromTarget >= 0 ? '+' : ''}
               {diffFromTarget.toFixed(1)}
             </div>
           </div>
         ) : (
-          <div className="px-1">
-            <div className="text-[10px] font-sans font-semibold text-[#5c4a40]">Water Gap</div>
+          <div className="px-0.5 min-w-0">
+            <div className="text-[10px] font-display font-bold uppercase tracking-wide text-[#6e1f14]">
+              Water Gap
+            </div>
             <div
-              className={`text-sm sm:text-base font-bold ${
-                waterRemainingCm <= 6 ? 'text-[#b4362a]' : 'text-[#1d5c7a]'
-              }`}
+              className={`text-sm sm:text-base font-bold truncate ${waterRemainingCm <= 6 ? 'text-[#b4362a]' : 'text-[#9a6a1f]'}`}
             >
-              {Math.max(0, waterRemainingCm).toFixed(1)}<span className="text-[10px] ml-0.5">cm</span>
+              {Math.max(0, waterRemainingCm).toFixed(1)}
+              <span className="text-[10px] ml-0.5">cm</span>
             </div>
           </div>
         )}
       </div>
-
-      {/* Tactile Arcade Deck OR Specimen Inspection + Flush Lever */}
       {awaitingFlush || isFlushing ? (
         <div className="space-y-2 animate-panel-pop">
           {isInspecting && !isFlushing && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#efe2cb] border-2 border-[#6e5849]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className={`w-10 h-10 rounded-xl border-2 flex items-center justify-center font-display font-black text-xl shrink-0 animate-stamp-slam ${
-                    judgeGrade === '?' || judgeGrade === '!'
-                      ? 'bg-[#fae8b4] border-[#6e5849] text-[#2b211c]'
-                      : isGoldenAscended
-                      ? 'bg-[#f6e59d] border-[#594726] text-[#2b211c]'
-                      : judgeWon
-                      ? 'bg-[#b8dbd0] border-[#2d5744] text-[#173024]'
-                      : 'bg-[#f3b3a8] border-[#6e2a23] text-[#3d1612]'
-                  }`}
+                  className={`w-10 h-10 rounded-xl border-2 flex items-center justify-center font-display font-black text-xl shrink-0 animate-stamp-slam ${judgeGrade === '?' || judgeGrade === '!' ? 'bg-[#fae8b4] border-[#6e5849] text-[#2b211c]' : isGoldenAscended ? 'bg-[#f6e59d] border-[#594726] text-[#2b211c]' : judgeWon ? 'bg-[#f6e59d] border-[#c9973f] text-[#6e1f14]' : 'bg-[#f3b3a8] border-[#6e2a23] text-[#3d1612]'}`}
                 >
                   {judgeGrade}
                 </div>
@@ -200,22 +200,19 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
                     <span className="truncate">{judgeHeadline}</span>
                   </div>
                   {judgeSubtext && (
-                    <div className="text-[11px] font-mono text-[#5c4a40] truncate">
-                      {judgeSubtext}
-                    </div>
+                    <div className="text-[11px] font-mono text-[#5c4a40] truncate">{judgeSubtext}</div>
                   )}
                 </div>
               </div>
-
               <div className="flex items-center gap-1.5 shrink-0">
                 {onCycleInspectZoom && (
                   <button
                     type="button"
                     onClick={onCycleInspectZoom}
-                    className="plaque-btn min-h-[38px] px-2.5 rounded-lg text-[11px] font-mono font-bold text-[#2b211c] inline-flex items-center gap-1 cursor-pointer"
+                    className="plaque-btn min-h-[44px] px-2.5 rounded-lg text-[11px] font-mono font-bold text-[#2b211c] inline-flex items-center gap-1 cursor-pointer focus-gold"
                     title="Cycle camera zoom"
                   >
-                    <ZoomIn className="w-3.5 h-3.5" />
+                    <ZoomInIcon className="w-3.5 h-3.5" />
                     <span>{inspectZoom.toFixed(1)}x</span>
                   </button>
                 )}
@@ -223,72 +220,54 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
                   <button
                     type="button"
                     onClick={onToggleRuler}
-                    className={`min-h-[38px] px-2.5 rounded-lg border-2 text-[11px] font-mono font-bold inline-flex items-center gap-1 cursor-pointer ${
-                      showRuler
-                        ? 'bg-[#b8e0ed] border-[#315d6e] text-[#15313d]'
-                        : 'bg-[#faf3e6] border-[#6e5849] text-[#5c4a40]'
-                    }`}
+                    className={`min-h-[44px] px-2.5 rounded-lg border-2 text-[11px] font-mono font-bold inline-flex items-center gap-1 cursor-pointer focus-gold ${showRuler ? 'gold-seal text-[#6e1f14]' : 'bg-[#fffaf0] border-[#c9973f] text-[#5c4a40]'}`}
                     title="Toggle caliper ruler"
                   >
-                    <Ruler className="w-3.5 h-3.5" />
+                    <RulerIcon className="w-3.5 h-3.5" />
                     <span>Caliper</span>
                   </button>
                 )}
               </div>
             </div>
           )}
-
           <button
             type="button"
             disabled={isFlushing}
             onClick={onFlush}
-            className={`w-full min-h-[54px] px-4 rounded-xl font-display font-extrabold tracking-tight text-[#142733] border-2 flex items-center justify-center gap-2 text-base sm:text-lg transition-all select-none cursor-pointer shadow-[0_3px_0_#2b556b] ${
-              isFlushing
-                ? 'bg-[#a4d2e3] border-[#2b556b] opacity-85'
-                : 'bg-[#88cbe2] hover:bg-[#99d5e9] border-[#2b556b] active:translate-y-[1px]'
-            }`}
+            className={`cta-gold-inset w-full min-h-[54px] px-4 rounded-xl font-display font-extrabold tracking-tight text-[#231714] border-2 flex items-center justify-center gap-2 text-base sm:text-lg transition-transform select-none cursor-pointer ${isFlushing ? 'bg-[#f6e59d] border-[#594726] opacity-90 shadow-[0_3px_0_#594726]' : 'plaque-btn-coral'}`}
           >
             <WaterFlushIcon className="w-5 h-5" />
-            <span>
+            <span className="min-w-0 truncate">
               {isFlushing
                 ? 'Flushing...'
                 : gameMode === 'TOURNAMENT'
-                ? 'Present to Judges (Flush)'
-                : 'Flush Down Toilet'}
+                  ? 'Present to Judges (Flush)'
+                  : 'Flush Down Toilet'}
             </span>
-            <span className="hidden sm:inline text-[11px] bg-white/45 border border-[#2b556b]/30 px-2 py-0.5 rounded font-mono">
+            <span className="hidden sm:inline text-[11px] bg-[#fffaf0]/55 border border-[#6e1f14]/40 px-2 py-0.5 rounded font-mono">
               Enter
             </span>
           </button>
         </div>
       ) : (
         <div className="space-y-2">
-          {/* Row 1: Primary Full-Width Thumb Pad — Tap & Hold to Push Poo */}
           <button
             type="button"
             disabled={!isPlaying}
             {...bindHoldPointer(onPushStart, onPushEnd, isPlaying)}
-            className={`relative overflow-hidden w-full min-h-[62px] sm:min-h-[58px] px-4 rounded-xl font-display font-extrabold tracking-tight border-2 transition-transform cursor-pointer select-none touch-none flex items-center justify-between gap-3 ${
-              !isPlaying
-                ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'
-                : isPushing
-                ? clampedTension >= 72
-                  ? 'bg-[#e36c5e] border-[#452923] text-[#231714] scale-[0.99] shadow-[inset_0_2px_6px_rgba(84,26,20,0.28)]'
-                  : 'bg-[#f5b487] border-[#452923] text-[#231714] scale-[0.99] shadow-[inset_0_2px_6px_rgba(120,62,28,0.22)]'
-                : 'plaque-btn-coral text-[#231714]'
-            }`}
+            className={`cta-gold-inset relative overflow-hidden w-full min-h-[62px] sm:min-h-[58px] px-4 rounded-xl font-display font-extrabold tracking-tight border-2 transition-transform cursor-pointer select-none touch-none flex items-center justify-between gap-3 ${isPlaying ? (isPushing ? (clampedTension >= 72 ? 'bg-[#e36c5e] border-[#452923] text-[#231714] scale-[0.99] shadow-[inset_0_2px_6px_rgba(84,26,20,0.28)]' : 'bg-[#f5b487] border-[#452923] text-[#231714] scale-[0.99] shadow-[inset_0_2px_6px_rgba(120,62,28,0.22)]') : 'plaque-btn-coral text-[#231714]') : 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'}`}
           >
-            {/* Bottom Strain Fill Gauge */}
+            <span aria-hidden="true" className="absolute left-0 bottom-0 h-2 w-full bg-[#6e1f14]/35" />
             <span
               aria-hidden="true"
-              className={`absolute left-0 bottom-0 h-1.5 transition-all duration-75 ${
-                clampedTension >= 72 ? 'bg-[#8f261e]' : isPushing ? 'bg-[#452923]/65' : 'bg-[#452923]/35'
-              }`}
-              style={{ width: `${clampedTension}%` }}
+              className="absolute left-0 bottom-0 h-2 w-full origin-left motion-safe:transition-transform motion-safe:duration-75"
+              style={{
+                transform: `scaleX(${clampedTension / 100})`,
+                backgroundColor: tensionColour
+              }}
             />
-
-            <span className="flex items-center gap-2 text-base sm:text-lg whitespace-nowrap">
-              <Zap className={`w-5 h-5 ${isPushing ? 'fill-current' : ''}`} />
+            <span className="flex items-center gap-2 text-[15px] sm:text-lg whitespace-nowrap min-w-0">
+              <ZapIcon className={`w-5 h-5 ${isPushing ? 'fill-current' : ''}`} />
               <span>
                 {isPushing
                   ? clampedTension >= 75
@@ -297,72 +276,50 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
                   : 'Hold to Push Poo'}
               </span>
             </span>
-
-            <span className="text-[11px] font-mono font-bold opacity-90 whitespace-nowrap">
+            <span className="text-[10px] sm:text-[11px] font-mono font-bold opacity-90 whitespace-nowrap shrink-0">
               {isPushing ? `${Math.round(clampedTension)}% strain` : 'Hold · Space'}
             </span>
           </button>
-
-          {/* Row 2: 3 Supporting Tactile Controls */}
           <div className="grid grid-cols-3 gap-2">
-            {/* FART (Hold to vent & cool) — Dusty Mint */}
             <button
               type="button"
-              disabled={!isPlaying || lengthCm < 1}
-              {...bindHoldPointer(onFartStart, onFartEnd, isPlaying && lengthCm >= 1)}
-              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-all cursor-pointer select-none touch-none ${
-                !isPlaying || lengthCm < 1
-                  ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'
-                  : isFarting
-                  ? 'bg-[#94d4be] border-[#254d3f] text-[#142e25] shadow-inner'
-                  : 'bg-[#cde6dd] hover:bg-[#bee0d4] border-[#3d6658] text-[#1a382e] shadow-[0_2px_0_#3d6658]'
-              }`}
+              disabled={!isPlaying || lengthCm < 0.5}
+              {...bindHoldPointer(onFartStart, onFartEnd, isPlaying && lengthCm >= 0.5)}
+              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-transform cursor-pointer focus-gold select-none touch-none ${!isPlaying || lengthCm < 0.5 ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed' : isFarting ? 'bg-[#f6e59d] border-[#594726] text-[#4a3405] shadow-inner' : 'plaque-btn text-[#2b211c]'}`}
             >
               <div className="flex items-center gap-1 text-xs sm:text-sm whitespace-nowrap">
-                <Wind className="w-3.5 h-3.5" />
+                <WindIcon className="w-3.5 h-3.5" />
                 <span>{isFarting ? 'Venting' : 'Fart'}</span>
               </div>
               <span className="text-[10px] font-mono font-bold opacity-85 whitespace-nowrap">Hold · F</span>
             </button>
-
-            {/* SMACK — Soft Peach */}
             <button
               type="button"
               disabled={!canSmack}
               onClick={onSmackBum}
               title="Risk-reward cheek slap"
-              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-all cursor-pointer select-none touch-manipulation ${
-                !canSmack
-                  ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'
-                  : 'bg-[#f6c5af] hover:bg-[#f9d1bf] border-[#663b2d] text-[#2b1812] shadow-[0_2px_0_#663b2d]'
-              }`}
+              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-transform cursor-pointer focus-gold select-none touch-manipulation ${canSmack ? 'plaque-btn text-[#2b211c]' : 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'}`}
             >
               <div className="flex items-center gap-1 text-xs sm:text-sm whitespace-nowrap">
-                <Hand className="w-3.5 h-3.5" />
+                <HandIcon className="w-3.5 h-3.5" />
                 <span>Smack</span>
               </div>
               <span className="text-[10px] font-mono font-bold text-[#4a261c] tabular-nums whitespace-nowrap">
                 {canSmack
                   ? `+${smackRewardPreview}·${smackDropRiskPct}%`
                   : smackCount > 0
-                  ? `+${smackBonusTotal}`
-                  : '3cm+'}
+                    ? `+${smackBonusTotal}`
+                    : '3cm+'}
               </span>
             </button>
-
-            {/* CLEAN SNIP — Soft Coral Accent */}
             <button
               type="button"
               disabled={!isPlaying || lengthCm < 2}
               onClick={onSnip}
-              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-all cursor-pointer select-none touch-manipulation ${
-                !isPlaying || lengthCm < 2
-                  ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'
-                  : 'bg-[#f09285] hover:bg-[#f5a195] border-[#452923] text-[#231714] shadow-[0_2px_0_#452923]'
-              }`}
+              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-transform cursor-pointer focus-gold select-none touch-manipulation ${!isPlaying || lengthCm < 2 ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed' : 'bg-[#f09285] hover:bg-[#f5a195] border-[#452923] text-[#231714] shadow-[0_2px_0_#452923]'}`}
             >
               <div className="flex items-center gap-1 text-xs sm:text-sm whitespace-nowrap">
-                <Scissors className="w-3.5 h-3.5 rotate-90" />
+                <ScissorsIcon className="w-3.5 h-3.5 rotate-90" />
                 <span>Snip</span>
               </div>
               <span className="text-[10px] font-mono font-bold opacity-85 hidden sm:inline">Enter</span>

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { X, Trophy, Trash2 } from 'lucide-react';
-import { PlayerSkin, SnipRecord } from '../types/game';
+import React, { useRef, useState } from 'react';
+import { Trash2Icon, TrophyIcon, XIcon } from 'lucide-react';
+import type { PlayerSkin, SnipRecord } from '../types/game';
 import { QUALITY_ACHIEVEMENTS } from '../utils/gameData';
-import { QualityTierIcon, AchievementIcon, CrownGoldIcon, MealIcon, CharacterPortraitCircle } from './GameIcons';
+import { useDialogFocus } from '../utils/useDialogFocus';
+import { AchievementIcon, CharacterPortraitCircle, CrownGoldIcon, MealIcon, QualityTierIcon } from './GameIcons';
 
 interface HallOfFameModalProps {
   isOpen: boolean;
@@ -26,44 +27,54 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
   onEditLoadout
 }) => {
   const [activeTab, setActiveTab] = useState<'records' | 'achievements'>('records');
-  const [confirmingClear, setConfirmingClear] = useState<boolean>(false);
-
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const handleClose = () => {
+    setConfirmingClear(false);
+    onClose();
+  };
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, !!isOpen, handleClose);
   if (!isOpen) return null;
-
-  const longestLog = bestRecords.length
-    ? Math.max(...bestRecords.map((r) => r.lengthCm))
-    : 0;
-  const heaviestLog = bestRecords.length
-    ? Math.max(...bestRecords.map((r) => r.weightGrams))
-    : 0;
-
+  const longestLog = bestRecords.length ? Math.max(...bestRecords.map((r) => r.lengthCm)) : 0;
+  const heaviestLog = bestRecords.length ? Math.max(...bestRecords.map((r) => r.weightGrams)) : 0;
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/55 backdrop-blur-xs">
-      <div className="plaque-panel rounded-3xl max-w-lg w-full p-5 text-[#2b211c] space-y-3.5 my-auto max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-2 border-b-2 border-[#cbb8a0]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Profile and records"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          handleClose();
+        }
+      }}
+      className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom))]"
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="card-frame modal-scale-in max-w-lg w-full p-5 sm:p-6 text-[var(--ink-espresso)] space-y-3.5 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain outline-none"
+      >
+        <div className="flex items-center justify-between pb-2 gold-rule">
           <div className="flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-[#b45309]" />
-            <h3 className="text-xl font-display font-bold">Profile &amp; Records</h3>
+            <TrophyIcon className="w-5 h-5 text-[var(--gold-deep)]" />
+            <h3 className="type-card-name">{'Profile & Records'}</h3>
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close records"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5c4a40] hover:text-[#2b211c] rounded-xl hover:bg-[#f6c5af]/40 cursor-pointer"
+            className="chip-cream-gold focus-gold"
           >
-            <X className="w-5 h-5" />
+            <XIcon className="w-5 h-5" />
           </button>
         </div>
-
         {activeSkin && (
-          <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#fde8dd]/80 border-2 border-[#c99681]">
+          <div className="cream-row flex items-center justify-between gap-3 p-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <CharacterPortraitCircle skinId={activeSkin.id} className="w-11 h-11 shrink-0" />
               <div className="min-w-0">
-                <div className="text-sm font-display font-bold text-[#2b211c] truncate">
-                  {activeSkin.name}
-                </div>
-                <div className="text-[11px] font-mono text-[#5c4a40] truncate">
+                <div className="text-sm name-treatment truncate">{activeSkin.name}</div>
+                <div className="text-[11px] font-mono text-[var(--ink-muted)] truncate">
                   {activeSkin.demographic}
                 </div>
               </div>
@@ -75,141 +86,141 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
                   onClose();
                   onEditLoadout();
                 }}
-                className="plaque-btn-butter min-h-[38px] px-3 rounded-xl text-xs font-bold text-[#2b211c] shrink-0 cursor-pointer"
+                className="btn-secondary-cream px-3 text-xs shrink-0 focus-gold"
               >
                 Switch
               </button>
             )}
           </div>
         )}
-
-        <div className="grid grid-cols-3 divide-x divide-[#cbb8a0] text-center font-mono tabular-nums py-1.5 bg-[#fffaf0]/80 rounded-2xl border border-[#d6c5ae]">
+        <div className="cream-row grid grid-cols-3 divide-x divide-[var(--frame-gold)] text-center py-1.5">
           <div>
-            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Longest</span>
-            <span className="text-base font-extrabold text-[#b4473a]">{longestLog.toFixed(1)} cm</span>
+            <span className="type-label block">Longest</span>
+            <span className="type-mono text-base text-[var(--frame-red)]">
+              {longestLog.toFixed(1)}
+              {' cm'}
+            </span>
           </div>
           <div>
-            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Heaviest</span>
-            <span className="text-base font-extrabold text-[#2c6b3f]">{Math.round(heaviestLog)} g</span>
+            <span className="type-label block">Heaviest</span>
+            <span className="type-mono text-base text-[var(--semantic-good)]">
+              {Math.round(heaviestLog)}
+              {' g'}
+            </span>
           </div>
           <div>
-            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Titles</span>
-            <span className="text-base font-extrabold text-[#2b211c]">{tournamentsWon}</span>
+            <span className="type-label block">Titles</span>
+            <span className="type-mono text-base">{tournamentsWon}</span>
           </div>
         </div>
-
-        <div className="flex border-b-2 border-[#cbb8a0] gap-4 text-xs font-mono font-bold">
+        <div className="flex gold-rule gap-4 text-xs font-mono font-bold">
           <button
             type="button"
             onClick={() => setActiveTab('records')}
-            className={`min-h-[40px] pb-2 border-b-2 transition-colors cursor-pointer ${
-              activeTab === 'records'
-                ? 'border-[#d96152] text-[#b4473a]'
-                : 'border-transparent text-[#6c594d] hover:text-[#2b211c]'
-            }`}
+            aria-pressed={activeTab === 'records'}
+            className={`min-h-[44px] px-1 pb-2 border-b-2 transition-colors cursor-pointer focus-gold rounded-t-lg ${activeTab === 'records' ? 'border-[var(--frame-red)] text-[var(--frame-red)]' : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-espresso)]'}`}
           >
             Runs ({bestRecords.length})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('achievements')}
-            className={`min-h-[40px] pb-2 border-b-2 transition-colors cursor-pointer ${
-              activeTab === 'achievements'
-                ? 'border-[#d96152] text-[#b4473a]'
-                : 'border-transparent text-[#6c594d] hover:text-[#2b211c]'
-            }`}
+            aria-pressed={activeTab === 'achievements'}
+            className={`min-h-[44px] px-1 pb-2 border-b-2 transition-colors cursor-pointer focus-gold rounded-t-lg ${activeTab === 'achievements' ? 'border-[var(--frame-red)] text-[var(--frame-red)]' : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-espresso)]'}`}
           >
             Badges ({unlockedAchievementIds.length}/{QUALITY_ACHIEVEMENTS.length})
           </button>
         </div>
-
         {activeTab === 'records' && (
-          <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
+          <div className="max-h-56 overflow-y-auto overscroll-contain space-y-2 pr-1">
             {bestRecords.length === 0 ? (
-              <div className="py-6 text-center text-xs font-semibold text-[#6c594d]">
+              <div className="py-6 text-center text-xs font-semibold text-[var(--ink-muted)]">
                 No runs logged yet.
               </div>
             ) : (
-              bestRecords.slice(0, 10).map((rec, i) => {
-                return (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between px-3 py-2.5 bg-[#fffaf0] border-2 border-[#cbb8a0] rounded-2xl text-xs font-mono tabular-nums"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-[#7c695d] font-bold">#{i + 1}</span>
-                      {(rec.mealMainId || rec.dietId) && (
-                        <MealIcon
-                          mealId={rec.mealMainId || rec.dietId || 'oat_brioche'}
-                          className="w-4 h-4 shrink-0"
-                        />
-                      )}
-                      <span className="font-extrabold text-[#2b211c]">{rec.lengthCm.toFixed(1)} cm</span>
-                      <span className="text-[#6c594d]">{Math.round(rec.weightGrams)}g</span>
-                      <QualityTierIcon tier={rec.qualityTier || 'smooth'} className="w-4 h-4 shrink-0" />
-                      {rec.goldenAscended && (
-                        <CrownGoldIcon className="w-4 h-4 shrink-0" />
-                      )}
-                    </div>
-                    <div className="font-extrabold text-[#b4473a] shrink-0">{rec.totalPoints} pts</div>
+              bestRecords.slice(0, 10).map((rec, i) => (
+                <div
+                  key={i}
+                  className="cream-row cv-row flex items-center justify-between gap-2 px-3 py-2.5 text-xs type-mono"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[var(--ink-faint)] font-bold">#{i + 1}</span>
+                    {(rec.mealMainId || rec.dietId) && (
+                      <MealIcon
+                        mealId={rec.mealMainId || rec.dietId || 'oat_brioche'}
+                        className="w-4 h-4 shrink-0"
+                      />
+                    )}
+                    <span className="font-extrabold text-[var(--ink-espresso)]">
+                      {rec.lengthCm.toFixed(1)}
+                      {' cm'}
+                    </span>
+                    <span className="text-[var(--ink-muted)]">{Math.round(rec.weightGrams)}g</span>
+                    <QualityTierIcon tier={rec.qualityTier || 'smooth'} className="w-4 h-4 shrink-0" />
+                    {rec.goldenAscended && <CrownGoldIcon className="w-4 h-4 shrink-0" />}
                   </div>
-                );
-              })
+                  <div className="font-extrabold text-[var(--frame-red)] shrink-0">
+                    {rec.totalPoints}
+                    {' pts'}
+                  </div>
+                </div>
+              ))
             )}
           </div>
         )}
-
         {activeTab === 'achievements' && (
-          <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
+          <div className="max-h-56 overflow-y-auto overscroll-contain space-y-2 pr-1">
             {QUALITY_ACHIEVEMENTS.map((ach) => {
               const isUnlocked = unlockedAchievementIds.includes(ach.id);
               return (
                 <div
                   key={ach.id}
-                  className={`px-3 py-2.5 rounded-2xl border-2 flex items-center gap-2.5 text-xs ${
-                    isUnlocked
-                      ? 'bg-[#deefe9] border-[#5d8776]'
-                      : 'bg-[#fffaf0] border-[#d6c5ae] opacity-60'
-                  }`}
+                  className={`cv-row px-3 py-2.5 rounded-2xl border-2 flex items-center gap-2.5 text-xs ${isUnlocked ? 'bg-[var(--accent-butter)] border-[var(--frame-gold)]' : 'bg-[var(--cream-panel-hi)] border-[var(--frame-gold)]/60 opacity-70'}`}
                 >
                   <AchievementIcon id={ach.id} className="w-6 h-6 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-[#2b211c]">{ach.name}</div>
-                    <div className="text-[11px] text-[#5c4a40]">{ach.description}</div>
+                    <div className="font-bold text-[var(--ink-espresso)] [overflow-wrap:anywhere]">
+                      {ach.name}
+                    </div>
+                    <div className="text-[11px] text-[var(--ink-muted)] [overflow-wrap:anywhere]">
+                      {ach.description}
+                    </div>
                   </div>
                 </div>
               );
             })}
           </div>
         )}
-
-        <div className="pt-2 border-t-2 border-[#cbb8a0] flex items-center justify-between gap-2">
+        <div className="sticky bottom-0 z-10 bg-[var(--cream-field)] pt-2 pb-1 gold-rule-top flex flex-wrap items-center justify-between gap-2">
           {bestRecords.length > 0 && !confirmingClear && (
             <button
               type="button"
               onClick={() => setConfirmingClear(true)}
-              className="text-xs font-bold text-[#b4362a] hover:text-[#8f261c] flex items-center gap-1 cursor-pointer min-h-[44px] px-2"
+              className="text-xs font-bold text-[var(--semantic-bad)] flex items-center gap-1 cursor-pointer min-h-[44px] px-2 rounded-lg focus-gold"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2Icon className="w-3.5 h-3.5" />
               <span>Clear</span>
             </button>
           )}
           {bestRecords.length > 0 && confirmingClear && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="basis-full text-[11px] font-semibold text-[var(--ink-muted)]">
+                Clears local records only — Portrait records, titles and ladder progress survive.
+              </span>
               <button
                 type="button"
                 onClick={() => {
                   onClearRecords();
                   setConfirmingClear(false);
                 }}
-                className="min-h-[40px] px-3 rounded-xl bg-[#e97767] hover:bg-[#d96152] border-2 border-[#452923] text-[#2b211c] text-xs font-extrabold cursor-pointer"
+                className="btn-primary-coral min-h-[44px] px-3 text-xs focus-gold"
               >
                 Confirm Clear
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmingClear(false)}
-                className="plaque-btn min-h-[40px] px-2.5 rounded-xl text-xs font-bold cursor-pointer"
+                className="btn-secondary-cream px-2.5 text-xs focus-gold"
               >
                 Cancel
               </button>
@@ -221,7 +232,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
               setConfirmingClear(false);
               onClose();
             }}
-            className="plaque-btn ml-auto min-h-[44px] px-5 rounded-xl font-bold text-xs cursor-pointer"
+            className="btn-secondary-cream ml-auto px-5 text-xs focus-gold"
           >
             Close
           </button>

@@ -2,23 +2,91 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>My Second Asshole — Sanctioned Porcelain Derby</title>
-    <link rel="icon" type="image/png" href="/assets/aistudio/download_49_e5e4ffd5.png" />
-    <link rel="shortcut icon" type="image/png" href="/assets/aistudio/download_49_e5e4ffd5.png" />
-    <link rel="apple-touch-icon" href="/assets/aistudio/download_49_e5e4ffd5.png" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <!-- Door roster fan (LaunchSplashScreen FAN_CARDS): start the four
+         cards downloading with the bundle instead of after React mounts.
+         Returning players see their fighter card instead of the fan, so
+         only preload when the fan will actually show (same
+         msa_has_played flag App reads; a tournament win clears it, so
+         new-climb Doors get the fan preloads too). Centre pair high
+         priority, edge pair low. -->
+    <script>
+      try {
+        if (localStorage.getItem('msa_has_played') !== '1') {
+          [['02-ol-nancy', 'high'], ['03-bubba-joe', 'high'], ['01-big-pete', 'low'], ['04-tina-mae', 'low']]
+            .forEach(function (card) {
+              var link = document.createElement('link');
+              link.rel = 'preload';
+              link.as = 'image';
+              link.type = 'image/webp';
+              link.href = '/assets/roster/' + card[0] + '.webp';
+              link.fetchPriority = card[1];
+              document.head.appendChild(link);
+            });
+        }
+      } catch (e) { /* private mode etc: fan images load normally */ }
+    </script>
     <meta name="description" content="Official competitive extrusion derby. Regulate sphincter strain, manage specimen caliber and mass, and execute clean severances across sanctioned venues." />
     <meta property="og:title" content="My Second Asshole — Sanctioned Porcelain Derby" />
     <meta property="og:description" content="Official competitive extrusion derby. Regulate sphincter strain, manage specimen caliber and mass, and execute clean severances across sanctioned venues." />
-    <meta property="og:image" content="/assets/aistudio/download_50_8ed8802f.png" />
+    <meta property="og:image" content="/assets/aistudio/download_50_8ed8802f.webp" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Fonts non-blocking: first paint (branded splash) must not wait on
+         Google Fonts; display=swap fills them in when ready. -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
+    <style>
+      body{background:#f3e9d2}
+      #msa-boot{justify-content:center;align-items:center;min-height:100dvh;padding:16px;display:flex}
+      #msa-boot .plaque{outline-offset:-12px;text-align:center;background:#fffaf0;border:3px solid #c9973f;border-radius:14px;outline:6px solid #c0392b;padding:28px 32px;font-family:system-ui,sans-serif;box-shadow:0 4px #4a2e2038,0 12px 24px #4a2e202e}
+      #msa-boot h1{letter-spacing:.02em;color:#6e1f14;text-transform:uppercase;margin:0;font-size:22px}
+      #msa-boot p{color:#5c4a40;margin:10px 0 0;font-weight:700}
+      #msa-boot button{color:#fffaf0;cursor:pointer;background:#e97767;border:2px solid #6e1f14;border-radius:8px;min-height:44px;margin-top:16px;padding:10px 22px;font-weight:800}
+    </style>
   </head>
-  <body class="bg-[#e8efe7] text-[#2b211c] antialiased selection:bg-[#f6c5af] selection:text-[#2b211c] font-sans">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body class="bg-[#f3e9d2] text-[#2b211c] antialiased selection:bg-[#f6c5af] selection:text-[#2b211c] font-sans">
+    <div id="root">
+      <!-- Branded boot splash: React replaces this on mount. If the main
+           bundle never arrives (stale cached index pointing at a chunk a
+           deploy replaced), the watchdog below offers a cache-busting
+           reload instead of a blank page forever. -->
+      <div id="msa-boot" role="status" aria-live="polite">
+        <div class="plaque">
+          <h1>My Second Asshole</h1>
+          <p id="msa-boot-msg">◆ Loading…</p>
+        </div>
+      </div>
+    </div>
+    <script>
+      setTimeout(function () {
+        if (window.__msaBooted) return;
+        var msg = document.getElementById('msa-boot-msg');
+        if (!msg) return;
+        try {
+          var last = Number(sessionStorage.getItem('msa_boot_reload_at') || 0);
+          if (Date.now() - last > 60000) {
+            sessionStorage.setItem('msa_boot_reload_at', String(Date.now()));
+            msg.textContent = '◆ Taking a while — reloading fresh…';
+            var u = new URL(window.location.href);
+            u.searchParams.set('v', Date.now().toString(36));
+            window.location.replace(u.toString());
+            return;
+          }
+        } catch (e) { /* fall through to manual button */ }
+        msg.innerHTML = 'Still loading. Check your connection, then ';
+        var b = document.createElement('button');
+        b.textContent = 'Reload';
+        b.onclick = function () { window.location.reload(); };
+        msg.appendChild(b);
+      }, 15000);
+    </script>
+  <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

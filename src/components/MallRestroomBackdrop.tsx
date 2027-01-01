@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 
 interface MallRestroomBackdropProps {
   dimmed?: boolean;
+  golden?: boolean; // gold wash for the NGX golden toilet stops
 }
 
 const BAYER_2X2 = [
@@ -28,13 +29,13 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
   const sideFloorY = h * (isPortrait ? 0.78 : 0.86);
 
   // 1. Base warm cream ambient wash
-  ctx.fillStyle = '#e7ece5';
+  ctx.fillStyle = '#f3e9d2';
   ctx.fillRect(0, 0, w, h);
 
   // 2. Ceiling (Warm cream & muted lavender-tinted acoustic ceiling tiles)
   const ceilGrad = ctx.createLinearGradient(0, 0, 0, backTop);
-  ceilGrad.addColorStop(0, '#dad2e0');
-  ceilGrad.addColorStop(1, '#f3ebd8');
+  ceilGrad.addColorStop(0, '#e8d3ac');
+  ceilGrad.addColorStop(1, '#f7ecd2');
   ctx.fillStyle = ceilGrad;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -84,16 +85,16 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
 
   // 3. Back Wall & Side Walls (Dusty mint ceramic tiles & warm cream upper band)
   const wallGrad = ctx.createLinearGradient(0, backTop, 0, backBot);
-  wallGrad.addColorStop(0, '#d8ebe3');
-  wallGrad.addColorStop(0.45, '#c2dfd4');
-  wallGrad.addColorStop(1, '#aecfc3');
+  wallGrad.addColorStop(0, '#f7ecd2');
+  wallGrad.addColorStop(0.45, '#f1e4ce');
+  wallGrad.addColorStop(1, '#e8d3ac');
   ctx.fillStyle = wallGrad;
   ctx.fillRect(backL, backTop, backR - backL, backBot - backTop);
 
   // Left angled wall (Soft lavender-mint vanity wall)
   const leftWallGrad = ctx.createLinearGradient(0, 0, backL, 0);
-  leftWallGrad.addColorStop(0, '#c8c0d4');
-  leftWallGrad.addColorStop(1, '#dcebe4');
+  leftWallGrad.addColorStop(0, '#dfc69c');
+  leftWallGrad.addColorStop(1, '#f7ecd2');
   ctx.fillStyle = leftWallGrad;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -105,9 +106,9 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
 
   // Right angled wall (Warm cream-peach tiled janitor alcove)
   const rightWallGrad = ctx.createLinearGradient(backR, 0, w, 0);
-  rightWallGrad.addColorStop(0, '#d6e7df');
+  rightWallGrad.addColorStop(0, '#f1e4ce');
   rightWallGrad.addColorStop(0.55, '#f2e4d3');
-  rightWallGrad.addColorStop(1, '#dfcbb8');
+  rightWallGrad.addColorStop(1, '#dfc69c');
   ctx.fillStyle = rightWallGrad;
   ctx.beginPath();
   ctx.moveTo(backR, backTop);
@@ -130,7 +131,7 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
         ctx.fillRect(x + 1, y + 1, tileStepX - 2, tileStepY - 2);
       } else if (hsh < 0.2) {
         // Slightly cooler dusty mint tile
-        ctx.fillStyle = 'rgba(122, 168, 152, 0.18)';
+        ctx.fillStyle = 'rgba(201, 151, 63, 0.16)';
         ctx.fillRect(x + 1, y + 1, tileStepX - 2, tileStepY - 2);
       }
       ctx.fillStyle = 'rgba(255, 252, 244, 0.42)';
@@ -201,7 +202,7 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
     ctx.lineWidth = 1.4;
     ctx.fillRect(dryerX, dryerY, 24, 28);
     ctx.strokeRect(dryerX, dryerY, 24, 28);
-    ctx.fillStyle = '#cdc1db';
+    ctx.fillStyle = '#c0392b';
     ctx.fillRect(dryerX + 3, dryerY + 3, 18, 3);
     ctx.fillStyle = '#75645b';
     ctx.fillRect(dryerX + 7, dryerY + 26, 10, 4);
@@ -256,17 +257,31 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
   }
 
   // Subtle floor grime corners & water-ring stain
-  const grimeFloor = ctx.createRadialGradient(w * 0.25, h * 0.85, 6, w * 0.25, h * 0.85, Math.max(w, h) * 0.25);
+  const grimeFloor = ctx.createRadialGradient(
+    w * 0.25,
+    h * 0.85,
+    6,
+    w * 0.25,
+    h * 0.85,
+    Math.max(w, h) * 0.25
+  );
   grimeFloor.addColorStop(0, 'rgba(138, 107, 74, 0.16)');
   grimeFloor.addColorStop(1, 'rgba(138, 107, 74, 0)');
   ctx.fillStyle = grimeFloor;
   ctx.fillRect(0, backBot, w, h - backBot);
 
   // Soft warm butter-peach reflection pool on floor
-  const floorLight = ctx.createRadialGradient(w * 0.72, h * 0.78, 8, w * 0.72, h * 0.78, Math.max(w, h) * 0.34);
+  const floorLight = ctx.createRadialGradient(
+    w * 0.72,
+    h * 0.78,
+    8,
+    w * 0.72,
+    h * 0.78,
+    Math.max(w, h) * 0.34
+  );
   floorLight.addColorStop(0, 'rgba(246, 229, 157, 0.38)');
-  floorLight.addColorStop(0.55, 'rgba(246, 197, 175, 0.18)');
-  floorLight.addColorStop(1, 'rgba(246, 197, 175, 0)');
+  floorLight.addColorStop(0.55, 'rgba(233, 119, 103, 0.14)');
+  floorLight.addColorStop(1, 'rgba(233, 119, 103, 0)');
   ctx.fillStyle = floorLight;
   ctx.fillRect(0, backBot, w, h - backBot);
   ctx.restore();
@@ -281,7 +296,7 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
     const sx = backL + 9 + s * stallW;
     const isAjar = s === 1;
 
-    ctx.fillStyle = '#8b8394';
+    ctx.fillStyle = '#6e5849';
     ctx.fillRect(sx + 2, stallTop + 2, stallW - 4, stallBottom - stallTop);
 
     if (isAjar) {
@@ -289,7 +304,7 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
       const ty = stallBottom - 14;
       ctx.fillStyle = '#faf3e6';
       ctx.fillRect(tx - 5, ty - 20, 10, 10);
-      ctx.fillStyle = '#b8dbd0';
+      ctx.fillStyle = '#c9973f';
       ctx.fillRect(tx - 1, ty - 24, 2, 5);
       ctx.fillStyle = '#fffaf0';
       ctx.beginPath();
@@ -308,31 +323,52 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
     const doorW = isAjar ? (stallW - 8) * 0.62 : stallW - 7;
     const doorGrad = ctx.createLinearGradient(sx + 3, stallTop, sx + 3 + doorW, stallBottom);
     if (s === 1) {
-      doorGrad.addColorStop(0, '#f6c5af');
-      doorGrad.addColorStop(1, '#dfaa94');
+      doorGrad.addColorStop(0, '#c0392b');
+      doorGrad.addColorStop(1, '#8f261e');
+    } else if (s === 0) {
+      doorGrad.addColorStop(0, '#fffaf0');
+      doorGrad.addColorStop(0.55, '#f7ecd2');
+      doorGrad.addColorStop(1, '#ecd9b4');
     } else {
-      doorGrad.addColorStop(0, '#cdc1db');
-      doorGrad.addColorStop(0.55, '#bcb0cc');
-      doorGrad.addColorStop(1, '#a598b6');
+      doorGrad.addColorStop(0, '#e5c078');
+      doorGrad.addColorStop(0.55, '#d9ab55');
+      doorGrad.addColorStop(1, '#c9973f');
     }
     ctx.fillStyle = doorGrad;
-    ctx.strokeStyle = '#5c4a40';
+    ctx.strokeStyle = '#6e1f14';
     ctx.lineWidth = 1.2;
     ctx.fillRect(sx + 3, stallTop + 2, doorW, stallBottom - stallTop - 2);
     ctx.strokeRect(sx + 3, stallTop + 2, doorW, stallBottom - stallTop - 2);
 
+    // Inner pinstripe and diamond crest
+    ctx.strokeStyle = s === 1 ? 'rgba(255, 250, 240, 0.85)' : 'rgba(201, 151, 63, 0.9)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(sx + 6, stallTop + 5, Math.max(4, doorW - 6), stallBottom - stallTop - 8);
+    const crestX = sx + 3 + doorW / 2;
+    const crestY = stallTop + 11;
+    ctx.fillStyle = s === 1 ? '#f6e59d' : '#c0392b';
+    ctx.beginPath();
+    ctx.moveTo(crestX, crestY - 3.5);
+    ctx.lineTo(crestX + 3.5, crestY);
+    ctx.lineTo(crestX, crestY + 3.5);
+    ctx.lineTo(crestX - 3.5, crestY);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.fillStyle = '#faf3e6';
     ctx.fillRect(sx + 3 + doorW - 5, stallTop + (stallBottom - stallTop) * 0.48, 3, 5);
-    ctx.fillStyle = s === 0 ? '#e97767' : '#84b89c';
+    ctx.fillStyle = s === 0 ? '#c0392b' : '#f6e59d';
     ctx.fillRect(sx + 3 + doorW - 4, stallTop + (stallBottom - stallTop) * 0.48 + 1, 2, 2);
 
-    ctx.fillStyle = '#a395b2';
+    ctx.fillStyle = '#a97c2f';
     ctx.fillRect(sx, stallTop, 3.5, stallBottom - stallTop + 5);
-    ctx.fillStyle = '#e7dff0';
+    ctx.fillStyle = '#f6e59d';
     ctx.fillRect(sx + 1, stallTop, 1, stallBottom - stallTop + 5);
   }
-  ctx.fillStyle = '#8b7b8f';
+  ctx.fillStyle = '#c0392b';
   ctx.fillRect(backL + 8, stallTop - 2, backR - backL - 16, 3.5);
+  ctx.fillStyle = '#c9973f';
+  ctx.fillRect(backL + 8, stallTop + 1.5, backR - backL - 16, 1);
 
   // 6. Left Foreground / Midground: Public Sink Vanity & Mirror
   ctx.save();
@@ -342,8 +378,8 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
     const mTopY = backTop + 8;
     const mBotY = backBot - 22;
 
-    ctx.fillStyle = '#b9d4db';
-    ctx.strokeStyle = '#6c5a50';
+    ctx.fillStyle = '#f7ecd2';
+    ctx.strokeStyle = '#c9973f';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(mLeft, mTopY - 10);
@@ -365,7 +401,7 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
 
     // Soft peach-terrazzo countertop
     const counterY = mBotY + 18;
-    ctx.fillStyle = '#e7c5b4';
+    ctx.fillStyle = '#ecd9b4';
     ctx.strokeStyle = '#5c4a40';
     ctx.lineWidth = 1.3;
     ctx.beginPath();
@@ -386,7 +422,7 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
       ctx.beginPath();
       ctx.ellipse(bx, by, 12 - b * 2, 4, -0.1, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#9db8af';
+      ctx.fillStyle = '#e8d3ac';
       ctx.beginPath();
       ctx.ellipse(bx, by + 0.8, 7.5 - b, 2.2, -0.1, 0, Math.PI * 2);
       ctx.fill();
@@ -399,8 +435,8 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
     }
 
     // Mint waste bin beside vanity
-    ctx.fillStyle = '#9ec4b6';
-    ctx.strokeStyle = '#4c5b54';
+    ctx.fillStyle = '#c0392b';
+    ctx.strokeStyle = '#6e1f14';
     ctx.lineWidth = 1.2;
     ctx.fillRect(backL - 22, counterY + 10, 16, 26);
     ctx.strokeRect(backL - 22, counterY + 10, 16, 26);
@@ -414,9 +450,9 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
 
   // Glossy pastel mint-sky water puddle beneath mop & bucket
   const puddleGrad = ctx.createRadialGradient(bucketX - 18, bucketY + 12, 4, bucketX - 14, bucketY + 14, 58);
-  puddleGrad.addColorStop(0, 'rgba(156, 206, 212, 0.45)');
-  puddleGrad.addColorStop(0.55, 'rgba(176, 214, 204, 0.22)');
-  puddleGrad.addColorStop(1, 'rgba(176, 214, 204, 0)');
+  puddleGrad.addColorStop(0, 'rgba(246, 229, 157, 0.45)');
+  puddleGrad.addColorStop(0.55, 'rgba(233, 197, 120, 0.22)');
+  puddleGrad.addColorStop(1, 'rgba(233, 197, 120, 0)');
   ctx.fillStyle = puddleGrad;
   ctx.beginPath();
   ctx.ellipse(bucketX - 16, bucketY + 14, 58, 16, -0.08, 0, Math.PI * 2);
@@ -509,7 +545,7 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
   ctx.ellipse(bucketX, bucketY - 20, 21, 5.5, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#9ec7bc';
+  ctx.fillStyle = '#fcf4ce';
   ctx.beginPath();
   ctx.ellipse(bucketX - 2, bucketY - 19.5, 16, 3.5, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -582,7 +618,7 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
   ctx.fillStyle = coneGrad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = '#e99f8c';
+  ctx.fillStyle = '#e97767';
   ctx.strokeStyle = '#4a3b32';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -618,7 +654,7 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
   }
 }
 
-export const MallRestroomBackdrop: React.FC<MallRestroomBackdropProps> = ({ dimmed = false }) => {
+export const MallRestroomBackdrop = React.memo<MallRestroomBackdropProps>(({ dimmed = false, golden = false }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -627,16 +663,23 @@ export const MallRestroomBackdrop: React.FC<MallRestroomBackdropProps> = ({ dimm
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const offscreen = document.createElement('canvas');
+    let paintedW = 0;
+    let paintedH = 0;
+    let resizeFrame = 0;
+
     const renderScene = () => {
+      resizeFrame = 0;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      if (vw === 0 || vh === 0) return;
+      if (vw === 0 || vh === 0 || (vw === paintedW && vh === paintedH)) return;
+      paintedW = vw;
+      paintedH = vh;
 
       const softScale = Math.max(2.3, Math.min(3.2, Math.max(vw, vh) / 440));
       const pixelW = Math.max(180, Math.round(vw / softScale));
       const pixelH = Math.max(180, Math.round(vh / softScale));
 
-      const offscreen = document.createElement('canvas');
       offscreen.width = pixelW;
       offscreen.height = pixelH;
       const octx = offscreen.getContext('2d');
@@ -653,22 +696,40 @@ export const MallRestroomBackdrop: React.FC<MallRestroomBackdropProps> = ({ dimm
     };
 
     renderScene();
-    window.addEventListener('resize', renderScene);
-    return () => window.removeEventListener('resize', renderScene);
+    // Repaint at most once per frame while the window is being resized
+    const onResize = () => {
+      resizeFrame ||= requestAnimationFrame(renderScene);
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      if (resizeFrame) cancelAnimationFrame(resizeFrame);
+    };
   }, []);
 
   return (
     <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
       <canvas ref={canvasRef} className="w-full h-full block" />
+      {golden && (
+        <div
+          className="absolute inset-0 z-10 transition-opacity duration-500"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 42%, rgba(252,244,206,0.62) 0%, rgba(246,229,157,0.52) 38%, rgba(217,164,56,0.42) 72%, rgba(146,96,10,0.52) 100%)',
+            boxShadow:
+              'inset 0 0 0 3px rgba(201,151,63,0.85), inset 0 0 90px 28px rgba(217,164,56,0.55), inset 0 0 220px 70px rgba(146,96,10,0.45)'
+          }}
+        />
+      )}
       {/* Soft pastel vignette keeping center crisp while softening outer corners with grimy warmth */}
       <div
         className="absolute inset-0 transition-opacity duration-300"
         style={{
           background: dimmed
-            ? 'radial-gradient(circle at 50% 45%, rgba(250, 243, 230, 0.56) 0%, rgba(205, 193, 219, 0.44) 68%, rgba(75, 58, 48, 0.28) 100%)'
-            : 'radial-gradient(circle at 46% 45%, rgba(250, 243, 230, 0.14) 0%, rgba(184, 219, 208, 0.16) 64%, rgba(75, 58, 48, 0.26) 100%)'
+            ? 'radial-gradient(circle at 50% 45%, rgba(255, 250, 240, 0.56) 0%, rgba(241, 228, 206, 0.46) 68%, rgba(110, 31, 20, 0.30) 100%)'
+            : 'radial-gradient(circle at 46% 45%, rgba(255, 250, 240, 0.14) 0%, rgba(246, 229, 157, 0.13) 64%, rgba(74, 46, 32, 0.26) 100%)'
         }}
       />
     </div>
   );
-};
+});

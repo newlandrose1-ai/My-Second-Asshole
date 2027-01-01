@@ -1,172 +1,128 @@
 import React from 'react';
-import { DoorOpen, Map, Users, UtensilsCrossed } from 'lucide-react';
+import { CheckIcon, DoorClosedIcon, MapIcon, UsersIcon, UtensilsCrossedIcon } from 'lucide-react';
 
-export type BottomNavTab = 'stall' | 'roster' | 'menu' | 'map';
+export type BottomNavTab = 'roster' | 'menu' | 'map' | 'shit';
 
 interface BottomNavBarProps {
   activeTab: BottomNavTab | null;
   dimmed?: boolean;
-  onSelectStall: () => void;
   onSelectRoster: () => void;
   onSelectMenu: () => void;
   onSelectMap: () => void;
 }
 
-export const BottomNavBar: React.FC<BottomNavBarProps> = ({
-  activeTab,
-  dimmed = false,
-  onSelectStall,
-  onSelectRoster,
-  onSelectMenu,
-  onSelectMap
-}) => {
-  const items: Array<{
-    id: BottomNavTab;
-    step: string;
-    label: string;
-    subtitle: string;
-    icon: (isActive: boolean) => React.ReactNode;
-    onClick: () => void;
-  }> = [
-    {
-      id: 'stall',
-      step: '01',
-      label: 'Stall',
-      subtitle: 'Intro Door',
-      icon: (isActive) => (
-        <DoorOpen className="w-[20px] h-[20px]" strokeWidth={isActive ? 2.5 : 2} />
-      ),
-      onClick: onSelectStall
-    },
+export const BottomNavBar: React.FC<BottomNavBarProps> = ({ activeTab, dimmed = false, onSelectRoster, onSelectMenu, onSelectMap }) => {
+  const items = [
     {
       id: 'roster',
-      step: '02',
-      label: 'Roster',
-      subtitle: 'Pick Challenger',
-      icon: (isActive) => (
-        <Users className="w-[20px] h-[20px]" strokeWidth={isActive ? 2.5 : 2} />
-      ),
+      label: 'Who',
+      icon: <UsersIcon className="w-[18px] h-[18px]" />,
       onClick: onSelectRoster
     },
     {
       id: 'menu',
-      step: '03',
-      label: 'Menu',
-      subtitle: 'Food & Poo',
-      icon: (isActive) => (
-        <UtensilsCrossed className="w-[20px] h-[20px]" strokeWidth={isActive ? 2.5 : 2} />
-      ),
+      label: 'Eat',
+      icon: <UtensilsCrossedIcon className="w-[18px] h-[18px]" />,
       onClick: onSelectMenu
     },
     {
       id: 'map',
-      step: '04',
-      label: 'Map',
-      subtitle: 'Stops & Levels',
-      icon: (isActive) => (
-        <Map className="w-[20px] h-[20px]" strokeWidth={isActive ? 2.5 : 2} />
-      ),
+      label: 'Where',
+      icon: <MapIcon className="w-[18px] h-[18px]" />,
       onClick: onSelectMap
+    },
+    {
+      id: 'shit',
+      label: 'Shit',
+      icon: <DoorClosedIcon className="w-[18px] h-[18px]" />
     }
   ];
-
+  const activeIndex = Math.max(
+    0,
+    items.findIndex((t) => t.id === activeTab)
+  );
   return (
-    <>
-      {/* Mobile Bottom Step Navigation Bar */}
-      <nav
-        aria-label="Game flow navigation"
-        className={`lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#faf3e6]/97 backdrop-blur-md border-t-2 border-[#5a463a] shadow-[0_-6px_20px_rgba(59,44,34,0.14)] transition-opacity duration-100 ${
-          dimmed ? 'opacity-65 hover:opacity-100 focus-within:opacity-100' : 'opacity-100'
-        }`}
-      >
-        <div className="max-w-lg mx-auto grid grid-cols-4 items-center h-16 px-2 gap-1.5">
-          {items.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={item.onClick}
-                aria-current={isActive ? 'page' : undefined}
-                className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-100 cursor-pointer active:scale-95 ${
-                  isActive
-                    ? 'bg-gradient-to-b from-[#f6a597] to-[#e97767] border-2 border-[#452923] text-[#231714] shadow-[0_3px_10px_rgba(233,119,103,0.3)]'
-                    : 'border-2 border-transparent text-[#5c4a40] hover:bg-[#f6e59d]/40 hover:text-[#2b211c]'
-                }`}
+    <nav
+      aria-label="Conveyor progress"
+      className={`fixed bottom-0 left-0 right-0 z-50 bg-[var(--cream-panel-hi)] border-t-[3px] border-[var(--gold-rule)] shadow-[0_-4px_0_var(--shadow-warm)] transition-opacity duration-100 ${dimmed ? 'opacity-65' : 'opacity-100'}`}
+      style={{
+        paddingBottom: 'env(safe-area-inset-bottom)',
+        paddingLeft: 'env(safe-area-inset-left)',
+        paddingRight: 'env(safe-area-inset-right)'
+      }}
+    >
+      <div className="conveyor-track max-w-lg mx-auto grid grid-cols-4 items-center h-16 px-2 gap-1.5">
+        {items.map((item, index) => {
+          const isActive = index === activeIndex;
+          const isDone = index < activeIndex;
+          const canGoBack = isDone && !!item.onClick;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              disabled={!canGoBack}
+              onClick={canGoBack ? item.onClick : undefined}
+              aria-current={isActive ? 'step' : undefined}
+              aria-label={`Step ${index + 1} of ${items.length}: ${item.label}${isDone ? ' (done, tap to go back)' : isActive ? ' (current)' : ''}`}
+              className={`conveyor-step relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 px-1 transition-transform duration-150 ${canGoBack ? 'cursor-pointer hover:-translate-y-px active:scale-95' : 'cursor-default'} ${isActive ? 'conveyor-step-active bg-[var(--frame-red)] border-2 border-[var(--frame-gold)] text-[var(--cream-panel-hi)] shadow-[inset_0_0_0_2px_var(--cream-panel-hi),0_4px_0_var(--name-brown)]' : isDone ? 'border-2 border-[var(--frame-gold)] bg-[var(--accent-butter)] text-[var(--name-brown)] shadow-[inset_0_0_0_2px_var(--cream-panel-hi),0_2px_0_var(--frame-gold)]' : 'border-2 border-[var(--frame-gold)]/70 bg-[var(--cream-panel-hi)] text-[var(--ink-muted)] shadow-[inset_0_0_0_2px_var(--cream-field)] opacity-80'}`}
+            >
+              <span className="relative">
+                {item.icon}
+                {isDone && (
+                  <CheckIcon className="absolute -top-1.5 -right-2.5 w-3.5 h-3.5 stroke-[3.5] text-[var(--cream-panel-hi)] bg-[var(--frame-red)] border border-[var(--frame-gold)] rounded-full p-[2px] shadow-[0_2px_0_var(--shadow-warm)]" />
+                )}
+              </span>
+              <span
+                className={`text-[11px] leading-none tracking-wide uppercase ${isActive ? 'font-display font-black' : 'font-display font-bold'}`}
               >
-                <span className={isActive ? 'text-[#231714]' : 'text-[#5c4a40]'}>
-                  {item.icon(isActive)}
-                </span>
+                {item.label}
+              </span>
+              {index < items.length - 1 && (
                 <span
-                  className={`text-[11px] leading-none tracking-tight whitespace-nowrap ${
-                    isActive ? 'font-display font-bold text-[#2b211c]' : 'font-semibold'
-                  }`}
+                  aria-hidden="true"
+                  className="absolute -right-[9px] top-1/2 -translate-y-1/2 z-10 text-[var(--ink-faint)] font-black"
                 >
-                  {item.label}
+                  ›
                 </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* Desktop Left Flow Sidebar */}
-      <aside
-        aria-label="Game flow sidebar"
-        className="hidden lg:flex flex-col fixed left-0 top-12 bottom-0 w-56 z-40 bg-[#faf3e6]/97 backdrop-blur-md border-r-2 border-[#5a463a] shadow-[6px_0_22px_rgba(59,44,34,0.12)] p-3.5"
-        style={{
-          backgroundImage:
-            'radial-gradient(ellipse at 12% 10%, rgba(166, 134, 96, 0.12) 0%, transparent 36%), radial-gradient(ellipse at 88% 92%, rgba(145, 168, 152, 0.14) 0%, transparent 38%)'
-        }}
-      >
-        <div className="space-y-3">
-          <div className="px-1 pt-0.5 pb-2.5 border-b border-[#d6c5ae]">
-            <img
-              src="/assets/aistudio/download_48_f6e4bc79.png"
-              alt="My Second Asshole"
-              className="w-full h-auto max-h-[68px] object-contain mx-auto drop-shadow-[0_3px_6px_rgba(43,33,28,0.16)]"
-            />
-          </div>
-
-          <nav className="flex flex-col gap-2">
-            {items.map((item) => {
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={item.onClick}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`w-full min-h-[52px] px-3 py-2 rounded-xl flex items-center gap-3 text-left transition-all duration-100 cursor-pointer active:scale-[0.98] ${
-                    isActive
-                      ? 'bg-gradient-to-r from-[#f8cfc5] to-[#f4b1a3] border-2 border-[#452923] text-[#231714] shadow-[0_4px_12px_rgba(233,119,103,0.24)]'
-                      : 'venue-cream-card border-2 border-[#8c7665]/65 text-[#4a3a31] hover:border-[#d96152] hover:text-[#2b211c]'
-                  }`}
-                >
-                  <span
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
-                      isActive
-                        ? 'bg-[#e97767] border-[#452923] text-[#231714]'
-                        : 'bg-[#f4ead7] border-[#cbb8a0] text-[#5c4a40]'
-                    }`}
-                  >
-                    {item.icon(isActive)}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-sm font-display font-bold leading-tight truncate flex items-center gap-1.5">
-                      <span className="font-mono text-[10px] opacity-60">{item.step}</span>
-                      <span>{item.label}</span>
-                    </div>
-                    <div className="text-[10.5px] font-mono text-[#6c5548] truncate">
-                      {item.subtitle}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-      </aside>
-    </>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 };
+const ii = [
+  {
+    src: '/assets/roster/01-big-pete.webp',
+    name: 'Big Pete',
+    rot: -6,
+    tx: -93,
+    ty: 8,
+    z: 1
+  },
+  {
+    src: '/assets/roster/02-ol-nancy.webp',
+    name: 'Ol’ Nancy',
+    rot: -2,
+    tx: -31,
+    ty: -8,
+    z: 3
+  },
+  {
+    src: '/assets/roster/03-bubba-joe.webp',
+    name: 'Bubba Joe',
+    rot: 2,
+    tx: 31,
+    ty: -8,
+    z: 3
+  },
+  {
+    src: '/assets/roster/04-tina-mae.webp',
+    name: 'Tina-Mae',
+    rot: 6,
+    tx: 93,
+    ty: 8,
+    z: 1
+  }
+];

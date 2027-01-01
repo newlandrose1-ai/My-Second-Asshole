@@ -1,6 +1,6 @@
 import React from 'react';
-import { Volume2, VolumeX, HelpCircle, Trophy } from 'lucide-react';
-import { GameState } from '../types/game';
+import { CircleQuestionMarkIcon, TrophyIcon, Volume2Icon, VolumeXIcon } from 'lucide-react';
+import type { GameState } from '../types/game';
 
 interface TopNavBarProps {
   gameState: GameState;
@@ -9,89 +9,123 @@ interface TopNavBarProps {
   onOpenRecords: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  ngxOwned?: boolean;
+  ngxOn?: boolean;
+  onToggleNgx?: () => void;
+  ngxToggleLocked?: boolean; // NGX can't be switched mid-bout
 }
 
 const PAGE_LABELS: Partial<Record<GameState, string>> = {
-  TITLE_MENU: 'Pick Your Challenger',
-  CHARACTER_SELECT: 'Pick Your Challenger',
-  SELECT_DIET: 'Fast Food Menu',
-  TOURNAMENT_LADDER: 'World Map',
-  PLAYING: 'In Stall',
-  ROUND_SUMMARY: 'Results',
+  CHARACTER_SELECT: 'Who — Pick Your Challenger',
+  SELECT_DIET: 'Eat — Fast Food Menu',
+  TOURNAMENT_LADDER: 'Where — World Map',
+  PLAYING: 'Shit — In Stall',
+  ROUND_SUMMARY: 'Shit — Results',
   TOURNAMENT_WIN: 'Champion'
 };
-
 export const TopNavBar: React.FC<TopNavBarProps> = ({
   gameState,
   onGoHome,
   onOpenHelp,
   onOpenRecords,
   soundEnabled,
-  onToggleSound
+  onToggleSound,
+  ngxOwned = false,
+  ngxOn = false,
+  onToggleNgx,
+  ngxToggleLocked = false
 }) => {
   const pageLabel = PAGE_LABELS[gameState] || 'Pick Your Challenger';
-
   return (
-    <header className="sticky top-0 z-40 bg-[#faf3e6]/95 backdrop-blur-md border-b border-[#9b8471]/60 shadow-[0_2px_10px_rgba(59,44,34,0.08)]">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 px-3 sm:px-5 h-12">
-        {/* Left: Brand Wordmark + Active Flow Step */}
+    <header
+      className="sticky top-0 z-40 bg-[var(--cream-panel-hi)] border-b-2 border-[var(--gold-rule)] shadow-[0_4px_0_var(--shadow-warm)]"
+      style={{
+        paddingTop: 'env(safe-area-inset-top)'
+      }}
+    >
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 px-2 sm:px-5 h-12">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onGoHome}
             title="Back to Stall Intro"
-            className="flex items-center gap-2 text-[14px] sm:text-lg font-display font-bold tracking-tight text-[#2b211c] hover:text-[#b45345] whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[40px]"
+            aria-label="My Second Asshole — back to stall intro"
+            className="flex items-center gap-2 text-[14px] sm:text-lg font-display font-bold tracking-tight name-treatment hover:text-[var(--frame-red)] whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[44px] focus-gold rounded-lg"
           >
             <img
-              src="/assets/aistudio/download_49_e5e4ffd5.png"
+              src="/favicon-32.png"
               alt=""
               aria-hidden="true"
               className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg shrink-0 shadow-xs"
             />
-            <span className="truncate max-w-[156px] sm:max-w-none">My Second Asshole</span>
+            <span className="truncate max-w-[56px] min-[480px]:max-w-[96px] sm:max-w-none">
+              My Second Asshole
+            </span>
           </button>
-
-          <span className="hidden md:inline-flex items-center text-xs font-mono text-[#7c695d] whitespace-nowrap">
+          <span className="hidden md:inline-flex items-center type-label whitespace-nowrap">
             <span className="mr-2 opacity-50">/</span>
-            <span className="font-bold text-[#4a3931]">{pageLabel}</span>
+            <span className="font-bold text-[var(--name-brown)]">{pageLabel}</span>
           </span>
         </div>
-
-        {/* Right: Quiet Utility Controls (Records, Rules, Mute) */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 min-[480px]:gap-1.5 shrink-0">
+          {ngxOwned && (
+            <button
+              type="button"
+              onClick={onToggleNgx}
+              disabled={!onToggleNgx || ngxToggleLocked}
+              aria-pressed={ngxOn}
+              title={
+                ngxToggleLocked
+                  ? 'NGX locks during a bout'
+                  : ngxOn
+                    ? 'Turn NGX off (NGX picks reset to defaults)'
+                    : 'Turn NGX on'
+              }
+              className={`ngx-badge ngx-seal focus-gold transition-transform ${ngxToggleLocked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer active:scale-95'} ${ngxOn ? '' : 'ngx-seal-off'}`}
+            >
+              {'◆ NGX '}
+              {ngxOn ? 'ON' : 'OFF'}
+            </button>
+          )}
+          <a
+            href="https://thefineline.io/portrait"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`nav-chip gold-seal bg-[var(--accent-butter)] hover:bg-[var(--gold-soft)] font-black whitespace-nowrap focus-gold ${ngxOwned ? 'hidden min-[480px]:inline-flex' : ''}`}
+          >
+            Portrait
+          </a>
           <button
             type="button"
             onClick={onOpenRecords}
             aria-label="Records and badges"
             title="Records & Badges"
-            className="min-h-[34px] px-2.5 sm:px-3 bg-[#f5efe0] hover:bg-[#ebe1ca] border border-[#bfa98e] text-xs font-bold text-[#3f3027] rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="nav-chip whitespace-nowrap shrink-0 focus-gold"
           >
-            <Trophy className="w-3.5 h-3.5 text-[#8a6a38] shrink-0" />
+            <TrophyIcon className="w-3.5 h-3.5 text-[var(--gold-deep)] shrink-0" />
             <span className="hidden sm:inline">Records</span>
           </button>
-
           <button
             type="button"
             onClick={onOpenHelp}
             aria-label="Rules and controls"
             title="Rules & Controls"
-            className="min-h-[34px] px-2.5 sm:px-3 bg-[#eee9f4] hover:bg-[#e1d9ec] border border-[#afa3bf] text-xs font-bold text-[#3a3145] rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="nav-chip whitespace-nowrap shrink-0 focus-gold"
           >
-            <HelpCircle className="w-3.5 h-3.5 text-[#5a4b6c] shrink-0" />
+            <CircleQuestionMarkIcon className="w-3.5 h-3.5 text-[var(--frame-red)] shrink-0" />
             <span className="hidden sm:inline">Rules</span>
           </button>
-
           <button
             type="button"
             onClick={onToggleSound}
             aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
             title={soundEnabled ? 'Mute [M]' : 'Unmute [M]'}
-            className="w-8.5 h-8.5 flex items-center justify-center bg-[#e3efe9] hover:bg-[#cfe2d9] border border-[#92aba0] text-[#2b211c] rounded-lg transition-colors shrink-0 cursor-pointer"
+            className="nav-chip w-11 h-11 shrink-0 focus-gold"
           >
             {soundEnabled ? (
-              <Volume2 className="w-3.5 h-3.5 text-[#2b211c]" />
+              <Volume2Icon className="w-3.5 h-3.5 text-[var(--ink-espresso)]" />
             ) : (
-              <VolumeX className="w-3.5 h-3.5 text-[#7c695d]" />
+              <VolumeXIcon className="w-3.5 h-3.5 text-[var(--ink-faint)]" />
             )}
           </button>
         </div>

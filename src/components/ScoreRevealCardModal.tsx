@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { ArrowRightIcon } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { ArrowRight } from 'lucide-react';
-import { SnipRecord } from '../types/game';
+import type { SnipRecord } from '../types/game';
 import { sounds } from '../utils/audio';
+import { useDialogFocus } from '../utils/useDialogFocus';
 import { CrownGoldIcon } from './GameIcons';
 
 interface ScoreRevealCardModalProps {
@@ -11,49 +12,60 @@ interface ScoreRevealCardModalProps {
   onMainMenu: () => void;
 }
 
-export const ScoreRevealCardModal: React.FC<ScoreRevealCardModalProps> = ({
-  playerRecord,
-  onRetry,
-  onMainMenu
-}) => {
+export const ScoreRevealCardModal: React.FC<ScoreRevealCardModalProps> = ({ playerRecord, onRetry, onMainMenu }) => {
   const precisionTarget = playerRecord?.precisionTargetCm ?? 26;
   const precisionError =
     playerRecord?.precisionErrorCm ?? Math.abs((playerRecord?.lengthCm || 0) - precisionTarget);
-  const precisionPassed = Boolean(playerRecord?.precisionPassed) && !playerRecord?.snapped;
-  const isGoldenAscended = Boolean(playerRecord?.goldenAscended);
-
+  const precisionPassed = !!playerRecord?.precisionPassed && !playerRecord?.snapped;
+  const isGoldenAscended = !!playerRecord?.goldenAscended;
   let grade = 'C';
-  if (playerRecord?.snapped) grade = 'F';
-  else if (isGoldenAscended || precisionError <= 0.3) grade = 'S+';
-  else if (precisionError <= 0.8) grade = 'A+';
-  else if (precisionError <= 1.8) grade = 'A';
-  else if (precisionPassed) grade = 'B';
-
+  if (playerRecord?.snapped) {
+    grade = 'F';
+  } else if (isGoldenAscended || precisionError <= 0.3) {
+    grade = 'S+';
+  } else if (precisionError <= 0.8) {
+    grade = 'A+';
+  } else if (precisionError <= 1.8) {
+    grade = 'A';
+  } else if (precisionPassed) {
+    grade = 'B';
+  }
   useEffect(() => {
     if (isGoldenAscended) {
       sounds.playTranscendentChoir();
     } else if (precisionPassed) {
       sounds.playFanfare();
     }
-    if (precisionPassed || isGoldenAscended) {
+    if (precisionPassed || isGoldenAscended)
       try {
         confetti({
           particleCount: isGoldenAscended ? 110 : 70,
           spread: 75,
-          origin: { y: 0.6 }
+          origin: {
+            y: 0.6
+          },
+          disableForReducedMotion: true
         });
-      } catch {
-        // ignore
-      }
-    }
+      } catch {}
   }, [precisionPassed, isGoldenAscended]);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/55 backdrop-blur-xs">
-      <div className="plaque-panel rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 my-auto text-[#2b211c]">
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const hasRecord = !!playerRecord;
+  useDialogFocus(dialogRef, !!hasRecord);
+  return playerRecord ? (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Score reveal"
+      className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom))]"
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="card-frame card-frame-hero modal-scale-in max-w-md w-full p-5 sm:p-6 space-y-4 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain text-[var(--ink-espresso)] outline-none"
+      >
         <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="text-xs font-mono font-extrabold text-[#b4473a] inline-flex items-center gap-1">
+          <div className="min-w-0">
+            <div className="type-label text-[var(--frame-red)] inline-flex items-center gap-1">
               {playerRecord?.snapped ? (
                 'Snapped'
               ) : isGoldenAscended ? (
@@ -67,64 +79,60 @@ export const ScoreRevealCardModal: React.FC<ScoreRevealCardModalProps> = ({
                 'Missed'
               )}
             </div>
-            <h2 className="text-3xl font-display font-bold text-[#2b211c]">
-              {playerRecord?.totalPoints?.toLocaleString() || 0} pts
+            <h2 className="type-score-total text-[clamp(30px,9vw,52px)] whitespace-nowrap text-foil-gold text-foil-gold--shimmer">
+              {playerRecord?.totalPoints?.toLocaleString() || 0}
+              {' pts'}
             </h2>
           </div>
-
           <div
-            className={`w-14 h-14 rounded-2xl flex items-center justify-center font-display font-bold text-2xl border-2 shadow-sm ${
-              isGoldenAscended
-                ? 'bg-[#f6e59d] border-[#594726] text-[#2b211c]'
-                : precisionPassed
-                ? 'bg-[#b8dbd0] border-[#3d564c] text-[#2b211c]'
-                : 'bg-[#f6c5af] border-[#57342c] text-[#2b211c]'
-            }`}
+            className={`w-14 h-14 shrink-0 text-2xl font-display ${isGoldenAscended ? 'seal-gold' : precisionPassed ? 'seal-butter' : 'seal-cream'}`}
           >
             {grade}
           </div>
         </div>
-
-        <div className="grid grid-cols-3 divide-x divide-[#cbb8a0] border-y-2 border-[#cbb8a0] py-2.5 text-center font-mono tabular-nums text-xs">
+        <div className="cream-row grid grid-cols-3 divide-x divide-[var(--frame-gold)] py-2.5 text-center text-xs">
           <div>
-            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Target</span>
-            <span className="text-sm font-extrabold text-[#2b211c]">{precisionTarget.toFixed(1)} cm</span>
+            <span className="type-label block">Target</span>
+            <span className="type-mono text-sm">
+              {precisionTarget.toFixed(1)}
+              {' cm'}
+            </span>
           </div>
           <div>
-            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Yours</span>
-            <span className="text-sm font-extrabold text-[#2b211c]">{(playerRecord?.lengthCm || 0).toFixed(1)} cm</span>
+            <span className="type-label block">Yours</span>
+            <span className="type-mono text-sm">
+              {(playerRecord?.lengthCm || 0).toFixed(1)}
+              {' cm'}
+            </span>
           </div>
           <div>
-            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Delta</span>
+            <span className="type-label block">Delta</span>
             <span
-              className={`text-sm font-extrabold ${
-                precisionPassed ? 'text-[#2c6b3f]' : 'text-[#b4362a]'
-              }`}
+              className={`type-mono text-sm ${precisionPassed ? 'text-[var(--semantic-good)]' : 'text-[var(--semantic-bad)]'}`}
             >
-              ±{precisionError.toFixed(2)} cm
+              ±{precisionError.toFixed(2)}
+              {' cm'}
             </span>
           </div>
         </div>
-
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onRetry}
-            className="plaque-btn-coral flex-1 min-h-[48px] px-4 rounded-xl font-display font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-base"
+            className="plaque-btn-coral flex-1 min-w-0 min-h-[48px] px-4 rounded-xl font-display font-bold flex items-center justify-center gap-1.5 transition-transform cursor-pointer text-base focus-gold"
           >
-            <span>Next Target</span>
-            <ArrowRight className="w-4 h-4" />
+            <span className="truncate">Next Target</span>
+            <ArrowRightIcon className="w-4 h-4" />
           </button>
-
           <button
             type="button"
             onClick={onMainMenu}
-            className="plaque-btn min-h-[48px] px-4 rounded-xl font-bold text-xs transition-all cursor-pointer"
+            className="btn-secondary-cream min-h-[48px] px-4 text-xs focus-gold shrink-0"
           >
             Main Menu
           </button>
         </div>
       </div>
     </div>
-  );
+  ) : null;
 };
