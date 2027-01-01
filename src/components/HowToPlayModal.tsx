@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, ShieldCheck } from 'lucide-react';
+import { useDialogFocus } from '../utils/useDialogFocus';
 
 interface HowToPlayModalProps {
   isOpen: boolean;
@@ -7,6 +8,7 @@ interface HowToPlayModalProps {
 }
 
 export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose }) => {
+  const panelRef = useDialogFocus(isOpen, onClose);
   if (!isOpen) return null;
 
   const controls = [
@@ -17,8 +19,20 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
   ];
 
   return (
-    <div className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      <div className="card-frame modal-scale-in max-w-md w-full p-5 sm:p-6 text-[var(--ink-espresso)] space-y-3.5 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain outline-none">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Controls"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom))]"
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="card-frame modal-scale-in max-w-md w-full p-5 sm:p-6 text-[var(--ink-espresso)] space-y-3.5 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain outline-none"
+      >
         <div className="flex items-center justify-between pb-2 gold-rule">
           <h3 className="type-card-name">Controls</h3>
           <button

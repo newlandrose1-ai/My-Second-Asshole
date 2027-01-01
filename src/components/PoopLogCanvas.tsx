@@ -3,6 +3,9 @@ import { GameMode, PlayerSkinId, PoopExpression, PoopQualityTier } from '../type
 import { sounds } from '../utils/audio';
 import { getAssProfile, evaluateAssPhysicsFrame } from '../utils/assEngine';
 import { getDrinkToneMeta } from '../utils/pooColor';
+import { runWhileVisible } from '../utils/visibleLoop';
+
+const DEFAULT_SPECIMEN_COLORS: [string, string, string] = ['#9a5b25', '#7c4316', '#431e07'];
 
 interface PoopLogCanvasProps {
   gameMode?: GameMode;
@@ -122,7 +125,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
     mealMainId = 'oat_brioche',
     mealDrinkId = 'prune_fizz',
     mealSideId = 'corn_cup',
-    specimenColors = ['#9a5b25', '#7c4316', '#431e07'],
+    specimenColors = DEFAULT_SPECIMEN_COLORS,
     qualityScore = 50,
     qualityTier = 'smooth',
     isGoldenAscended = false,
@@ -149,7 +152,6 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const backdropCacheRef = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
-  const animFrameRef = useRef<number | null>(null);
 
   // Sync latest props to ref so RAF never resets every 50ms game tick!
   const propsRef = useRef<PoopLogCanvasProps>(props);
@@ -303,7 +305,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       const cx = canvas ? canvas.clientWidth / 2 : 200;
       const h = canvas ? canvas.clientHeight : 360;
       const latest = propsRef.current;
-      const [colHi, colMid, colDark] = latest.specimenColors ?? ['#9a5b25', '#7c4316', '#431e07'];
+      const [colHi, colMid, colDark] = latest.specimenColors ?? DEFAULT_SPECIMEN_COLORS;
       const skinId = latest.playerSkinId ?? 'big_pete';
 
       impactTextRef.current = {
@@ -382,6 +384,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
     if (!isFarting) return;
 
     const emitFartBurst = (volumeScale: number) => {
+      if (document.hidden) return;
       const skinId = propsRef.current.playerSkinId ?? 'big_pete';
       sounds.playFartBoost(volumeScale, skinId);
       const canvas = canvasRef.current;
@@ -424,11 +427,9 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let running = true;
     let lastTime = performance.now();
 
     const render = (now: number) => {
-      if (!running) return;
       const dtSec = Math.min(0.05, Math.max(0.004, (now - lastTime) / 1000));
       lastTime = now;
       const dtScale = dtSec * 60;
@@ -437,10 +438,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
-      if (width === 0 || height === 0) {
-        animFrameRef.current = requestAnimationFrame(render);
-        return;
-      }
+      if (width === 0 || height === 0) return;
 
       if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
         canvas.width = Math.round(width * dpr);
@@ -624,7 +622,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
           p.mealMainId ?? 'oat_brioche',
           p.mealDrinkId ?? 'prune_fizz',
           p.mealSideId ?? 'corn_cup',
-          p.specimenColors ?? ['#9a5b25', '#7c4316', '#431e07'],
+          p.specimenColors ?? DEFAULT_SPECIMEN_COLORS,
           p.qualityScore ?? 50,
           Boolean(p.isGoldenAscended)
         );
@@ -708,15 +706,12 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       }
 
       ctx.restore();
-      animFrameRef.current = requestAnimationFrame(render);
     };
 
-    animFrameRef.current = requestAnimationFrame(render);
-
-    return () => {
-      running = false;
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-    };
+    return runWhileVisible(canvas, render, () => {
+      lastTime = performance.now();
+      audioVizStateRef.current.lastRingAt = lastTime;
+    });
   }, []);
 
   const isSeveredAwaitingFlush = (isSnipping || isSnapped || droppedEarly) && !isFlushing;
@@ -1732,7 +1727,7 @@ function drawPoopSoftBody(
   mealMainId: string = 'oat_brioche',
   mealDrinkId: string = 'prune_fizz',
   mealSideId: string = 'corn_cup',
-  specimenColors: [string, string, string] = ['#9a5b25', '#7c4316', '#431e07'],
+  specimenColors: [string, string, string] = DEFAULT_SPECIMEN_COLORS,
   qualityScore: number = 50,
   isGoldenAscended: boolean = false
 ) {

@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { SnipRecord } from '../types/game';
 import { sounds } from '../utils/audio';
 import { CrownGoldIcon } from './GameIcons';
+import { useDialogFocus } from '../utils/useDialogFocus';
 
 interface ScoreRevealCardModalProps {
   playerRecord: SnipRecord | null;
@@ -40,7 +41,8 @@ export const ScoreRevealCardModal: React.FC<ScoreRevealCardModalProps> = ({
         confetti({
           particleCount: isGoldenAscended ? 110 : 70,
           spread: 75,
-          origin: { y: 0.6 }
+          origin: { y: 0.6 },
+          disableForReducedMotion: true
         });
       } catch {
         // ignore
@@ -48,11 +50,23 @@ export const ScoreRevealCardModal: React.FC<ScoreRevealCardModalProps> = ({
     }
   }, [precisionPassed, isGoldenAscended]);
 
+  const panelRef = useDialogFocus(Boolean(playerRecord));
+  if (!playerRecord) return null;
+
   return (
-    <div className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      <div className="card-frame card-frame-hero modal-scale-in max-w-md w-full p-5 sm:p-6 space-y-4 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain text-[var(--ink-espresso)] outline-none">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Score reveal"
+      className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom))]"
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="card-frame card-frame-hero modal-scale-in max-w-md w-full p-5 sm:p-6 space-y-4 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain text-[var(--ink-espresso)] outline-none"
+      >
         <div className="flex items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <div className="type-label text-[var(--frame-red)] inline-flex items-center gap-1">
               {playerRecord?.snapped ? (
                 'Snapped'
@@ -112,7 +126,7 @@ export const ScoreRevealCardModal: React.FC<ScoreRevealCardModalProps> = ({
             onClick={onRetry}
             className="plaque-btn-coral flex-1 min-w-0 min-h-[48px] px-4 rounded-xl font-display font-bold flex items-center justify-center gap-1.5 transition-transform cursor-pointer text-base focus-gold"
           >
-            <span>Next Target</span>
+            <span className="truncate">Next Target</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 

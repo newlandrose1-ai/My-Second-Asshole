@@ -618,7 +618,7 @@ function paintMallRestroomScene(ctx: CanvasRenderingContext2D, w: number, h: num
   }
 }
 
-export const MallRestroomBackdrop: React.FC<MallRestroomBackdropProps> = ({ dimmed = false }) => {
+export const MallRestroomBackdrop = React.memo<MallRestroomBackdropProps>(({ dimmed = false }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -627,16 +627,23 @@ export const MallRestroomBackdrop: React.FC<MallRestroomBackdropProps> = ({ dimm
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const offscreen = document.createElement('canvas');
+    let paintedW = 0;
+    let paintedH = 0;
+    let frameId = 0;
+
     const renderScene = () => {
+      frameId = 0;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      if (vw === 0 || vh === 0) return;
+      if (vw === 0 || vh === 0 || (vw === paintedW && vh === paintedH)) return;
+      paintedW = vw;
+      paintedH = vh;
 
       const softScale = Math.max(2.3, Math.min(3.2, Math.max(vw, vh) / 440));
       const pixelW = Math.max(180, Math.round(vw / softScale));
       const pixelH = Math.max(180, Math.round(vh / softScale));
 
-      const offscreen = document.createElement('canvas');
       offscreen.width = pixelW;
       offscreen.height = pixelH;
       const octx = offscreen.getContext('2d');
@@ -652,9 +659,17 @@ export const MallRestroomBackdrop: React.FC<MallRestroomBackdropProps> = ({ dimm
       ctx.drawImage(offscreen, 0, 0, vw, vh);
     };
 
+    // A phone fires a burst of resizes as its address bar slides. Repaint once per frame.
+    const onResize = () => {
+      if (!frameId) frameId = requestAnimationFrame(renderScene);
+    };
+
     renderScene();
-    window.addEventListener('resize', renderScene);
-    return () => window.removeEventListener('resize', renderScene);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(frameId);
+    };
   }, []);
 
   return (
@@ -671,4 +686,4 @@ export const MallRestroomBackdrop: React.FC<MallRestroomBackdropProps> = ({ dimm
       />
     </div>
   );
-};
+});

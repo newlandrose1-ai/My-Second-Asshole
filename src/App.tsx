@@ -2207,7 +2207,6 @@ export default function App() {
         <LazyScreen fallback={<ModalLoading />} resetKey={pendingJudgeBout}>
           <JudgesScorecardModal
             evaluation={pendingJudgeBout?.evaluation ?? null}
-            boutPoints={pendingJudgeBout?.record?.totalPoints ?? 0}
             isFinalBoss={Boolean(
               pendingJudgeBout?.node.isBoss ||
                 (pendingJudgeBout && pendingJudgeBout.node.nextIds.length === 0)

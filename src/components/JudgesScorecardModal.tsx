@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { ArrowRight, RotateCcw, Map as MapIcon } from 'lucide-react';
+import { ArrowRight, Check, Map as MapIcon, RotateCcw, Share2 } from 'lucide-react';
 import { JudgeId, JudgesEvaluationResult } from '../types/game';
 import { sounds, triggerHaptic } from '../utils/audio';
+import { useDialogFocus } from '../utils/useDialogFocus';
 import { CrownGoldIcon } from './GameIcons';
 
 interface JudgesScorecardModalProps {
@@ -12,6 +13,9 @@ interface JudgesScorecardModalProps {
   onAdvanceOnWin: () => void;
   onRematchOnLoss: () => void;
   onReturnToMapOnLoss: () => void;
+  onChangeLoadout?: () => void;
+  fighterName?: string;
+  fighterCardSrc?: string;
 }
 
 type JudgeMood = 'waiting' | 'high' | 'mid' | 'low';
@@ -212,112 +216,198 @@ const JudgePortraitSvg: React.FC<{
   );
 };
 
+/** Score medals: gold for a 10, butter for 8 and up, cream for the rest. */
+const medalStyle = (score: number): React.CSSProperties => ({
+  background:
+    score === 10
+      ? 'radial-gradient(circle at 35% 30%, #fcf4ce 0%, #f6e59d 45%, #d9ab55 100%)'
+      : score >= 8
+      ? 'radial-gradient(circle at 35% 30%, #fffaf0 0%, #f6e59d 70%, #ecd9b4 100%)'
+      : 'radial-gradient(circle at 35% 30%, #ffffff 0%, #fffaf0 60%, #f1e4ce 100%)',
+  boxShadow: `inset 0 0 0 3px #fffaf0, inset 0 0 0 5px #c0392b, ${
+    score === 10 ? '0 0 16px rgba(217,164,56,0.65), ' : ''
+  }0 4px 0 rgba(74,46,32,0.3)`
+});
+
 export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
   evaluation,
   isFinalBoss,
   nextStopLabel,
   onAdvanceOnWin,
   onRematchOnLoss,
-  onReturnToMapOnLoss
+  onReturnToMapOnLoss,
+  onChangeLoadout,
+  fighterName,
+  fighterCardSrc
 }) => {
   // Stage progression:
   // 0: Judges reacting briefly
-  // 1: Judge 1 card lifted
-  // 2: Judge 2 card lifted
-  // 3: Judge 3 card lifted (all 3 visible together)
-  // 4: Cumulative /30 total revealed
-  // 5: Win/Loss verdict & consequence buttons active
+  // 1..n: one card lifted at a time
+  // n + 1: Cumulative total revealed
+  // n + 2: Win/Loss verdict & consequence buttons active
   const [revealStage, setRevealStage] = useState<number>(0);
+  const [shareState, setShareState] = useState<'idle' | 'copied'>('idle');
+  const timersRef = useRef<number[]>([]);
+  // Tapping to skip must not play the verdict or the fanfare twice
+  const verdictPlayedRef = useRef<boolean>(false);
+  const fanfarePlayedRef = useRef<boolean>(false);
+  const panelRef = useDialogFocus(Boolean(evaluation));
+
+  const playVerdict = (result: JudgesEvaluationResult) => {
+    if (verdictPlayedRef.current) return;
+    verdictPlayedRef.current = true;
+    sounds.playJudgeVerdict(result.won, result.isPerfect);
+    triggerHaptic(result.won ? [40, 25, 80] : [60, 40, 60]);
+  };
+
+  const playWinFanfare = (result: JudgesEvaluationResult) => {
+    if (!result.won || fanfarePlayedRef.current) return;
+    fanfarePlayedRef.current = true;
+    if (result.isPerfect) sounds.playTranscendentChoir();
+    else sounds.playFanfare();
+    try {
+      confetti({
+        particleCount: result.isPerfect ? 130 : 75,
+        spread: 75,
+        origin: { y: 0.6 },
+        disableForReducedMotion: true
+      });
+    } catch {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     if (!evaluation) return;
     setRevealStage(0);
+    verdictPlayedRef.current = false;
+    fanfarePlayedRef.current = false;
 
     const timers: number[] = [];
+    timersRef.current = timers;
 
     sounds.playJudgeReact();
     triggerHaptic([18]);
 
-    timers.push(
-      window.setTimeout(() => {
-        setRevealStage(1);
-        sounds.playJudgeCardLift(0, evaluation.judges[0].score);
-        triggerHaptic([24]);
-      }, 480)
-    );
+    let at = 480;
+    evaluation.judges.forEach((judge, idx) => {
+      timers.push(
+        window.setTimeout(() => {
+          setRevealStage(idx + 1);
+          sounds.playJudgeCardLift(idx, judge.score);
+          triggerHaptic([24]);
+        }, at)
+      );
+      at += 500;
+    });
 
     timers.push(
       window.setTimeout(() => {
-        setRevealStage(2);
-        sounds.playJudgeCardLift(1, evaluation.judges[1].score);
-        triggerHaptic([24]);
-      }, 980)
+        setRevealStage(evaluation.judges.length + 1);
+        playVerdict(evaluation);
+      }, at)
     );
-
     timers.push(
       window.setTimeout(() => {
-        setRevealStage(3);
-        sounds.playJudgeCardLift(2, evaluation.judges[2].score);
-        triggerHaptic([28]);
-      }, 1480)
+        setRevealStage(evaluation.judges.length + 2);
+        playWinFanfare(evaluation);
+      }, at + 370)
     );
 
-    timers.push(
-      window.setTimeout(() => {
-        setRevealStage(4);
-        sounds.playJudgeVerdict(evaluation.won, evaluation.isPerfect);
-        triggerHaptic(evaluation.won ? [40, 25, 80] : [60, 40, 60]);
-      }, 1980)
-    );
-
-    timers.push(
-      window.setTimeout(() => {
-        setRevealStage(5);
-        if (evaluation.won) {
-          if (evaluation.isPerfect) {
-            sounds.playTranscendentChoir();
-          } else {
-            sounds.playFanfare();
-          }
-          try {
-            confetti({
-              particleCount: evaluation.isPerfect ? 130 : 75,
-              spread: 75,
-              origin: { y: 0.6 }
-            });
-          } catch {
-            // ignore
-          }
-        }
-      }, 2350)
-    );
-
-    return () => {
-      timers.forEach((id) => window.clearTimeout(id));
-    };
+    return () => timers.forEach((id) => window.clearTimeout(id));
   }, [evaluation]);
 
   if (!evaluation) return null;
 
   const { judges, totalScore, maxTotal, winThreshold, won, isPerfect } = evaluation;
-  const totalRevealed = revealStage >= 4;
-  const verdictRevealed = revealStage >= 5;
+  const totalRevealed = revealStage >= judges.length + 1;
+  const verdictRevealed = revealStage >= judges.length + 2;
+
+  const skipReveal = () => {
+    if (verdictRevealed) return;
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+    setRevealStage(judges.length + 2);
+    playVerdict(evaluation);
+    playWinFanfare(evaluation);
+  };
+
+  const shareScorecard = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const text = `My Second Asshole — ${totalScore}/${maxTotal} judges · ${evaluation.playerLengthCm.toFixed(1)}cm · ${Math.round(
+      evaluation.playerWeightGrams
+    )}g · vs ${evaluation.opponentName} · ${won ? 'Bout Victory' : 'Bout Lost'}`;
+    const url = window.location.origin + window.location.pathname;
+    try {
+      if (!navigator.share) throw new Error('no share sheet');
+      await navigator.share({ title: 'My Second Asshole', text, url });
+    } catch (error) {
+      // Closed the share sheet on purpose: leave them be
+      if (error instanceof Error && error.name === 'AbortError') return;
+      try {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        setShareState('copied');
+        window.setTimeout(() => setShareState('idle'), 2200);
+      } catch {
+        // no clipboard either
+      }
+    }
+  };
+
+  const loadoutButton = onChangeLoadout && (
+    <button
+      type="button"
+      onClick={onChangeLoadout}
+      className="plaque-btn min-h-[50px] px-4 rounded-xl font-display font-bold text-sm text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
+    >
+      CHANGE LOADOUT
+    </button>
+  );
 
   return (
-    <div className="fixed inset-0 z-55 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/65 backdrop-blur-xs overflow-y-auto">
-      <div className="plaque-panel rounded-3xl max-w-xl w-full p-4 sm:p-6 space-y-4 my-auto text-[#2b211c] animate-panel-pop">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Judges scorecard"
+      className="fixed inset-0 z-55 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/80 overflow-y-auto overscroll-contain"
+      style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        onClick={skipReveal}
+        title={verdictRevealed ? undefined : 'Tap to skip reveal'}
+        className="card-frame msa-trophy-frame max-w-xl w-full p-6 sm:p-7 space-y-4 my-auto text-[#2b211c] animate-panel-pop outline-none"
+      >
         {/* 1. Olympic Official Bench Header */}
-        <div className="text-center space-y-1 border-b-2 border-[#cbb8a0] pb-2.5">
-          <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#8f3828]">
-            {isFinalBoss ? 'Royal Throne Championship Panel' : 'Sanctioned Judges’ Bench'}
+        <div className="text-center space-y-1 border-b-2 border-[#c9973f] pb-2.5">
+          <div className="flex items-center justify-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[#8f3828]">
+            <span aria-hidden="true" className="text-[#c9973f]">◆</span>
+            <span>{isFinalBoss ? 'Royal Throne Championship Panel' : 'Sanctioned Judges’ Bench'}</span>
+            <span aria-hidden="true" className="text-[#c9973f]">◆</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#2b211c] leading-tight">
+          {fighterCardSrc && (
+            <div className="flex flex-col items-center gap-1 pb-1">
+              <img
+                src={fighterCardSrc}
+                alt=""
+                width={512}
+                height={512}
+                fetchPriority="high"
+                decoding="async"
+                draggable={false}
+                className="card-frame-sm w-16 h-16 sm:w-20 sm:h-20 object-cover shrink-0"
+              />
+              {fighterName && <div className="name-treatment text-sm max-w-full truncate">{fighterName}</div>}
+            </div>
+          )}
+          <h2 className="text-2xl sm:text-3xl name-treatment leading-tight">
             {revealStage === 0
               ? 'Judges Reviewing Specimen...'
-              : revealStage < 4
+              : !totalRevealed
               ? 'Official Scorecards'
               : isPerfect
-              ? 'PERFECT 30 / 30!'
+              ? `PERFECT ${maxTotal} / ${maxTotal}!`
               : won
               ? 'Bout Victory!'
               : 'Bout Lost'}
@@ -346,7 +436,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
             return (
               <div
                 key={judge.judgeId}
-                className="rounded-2xl bg-[#f4ead7] border-2 border-[#6e5849] p-2 sm:p-3 flex flex-col justify-between items-center text-center gap-2 shadow-xs"
+                className="rounded-2xl bg-[#fffaf0] border-2 border-[#c9973f] p-2 sm:p-3 flex flex-col justify-between items-center text-center gap-2 shadow-xs min-w-0"
               >
                 {/* Judge Identity + Live Reaction */}
                 <div className="w-full space-y-1">
@@ -366,29 +456,32 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                 {/* Stylised Lifted Olympic Scorecard (1-10) */}
                 <div className="w-full flex flex-col items-center justify-center min-h-[96px] sm:min-h-[112px]">
                   {cardLifted ? (
-                    <div
-                      className={`animate-judge-card-lift w-full rounded-2xl border-[2.5px] px-2 py-2.5 sm:py-3 shadow-[0_4px_0_#2b211c] relative ${
-                        judge.score === 10
-                          ? 'bg-[#fcf2c0] border-[#594726] text-[#2b211c]'
-                          : judge.score >= 7
-                          ? 'bg-[#fffdf7] border-[#2b211c] text-[#1f3b2c]'
-                          : judge.score >= 5
-                          ? 'bg-[#fffdf7] border-[#2b211c] text-[#2b211c]'
-                          : 'bg-[#fde9e5] border-[#57342c] text-[#8f261e]'
-                      }`}
-                    >
-                      <div className="text-4xl sm:text-5xl font-display font-black leading-none tabular-nums">
-                        {judge.score}
+                    <div className="animate-judge-card-lift flex flex-col items-center">
+                      <div
+                        className={`w-[72px] h-[72px] sm:w-20 sm:h-20 rounded-full border-[2.5px] flex items-center justify-center ${
+                          judge.score >= 8 ? 'text-[#6e1f14]' : 'text-[#2b211c]'
+                        } ${judge.score === 10 ? 'border-[#a97c2f]' : 'border-[#c9973f]'}`}
+                        style={medalStyle(judge.score)}
+                      >
+                        <span className="text-4xl sm:text-[40px] font-mono font-black leading-none tabular-nums">
+                          {judge.score}
+                        </span>
                       </div>
-                      <div className="text-[10px] font-mono font-bold opacity-65 mt-0.5 tabular-nums">
-                        / 10
+                      <div className="text-[10px] font-mono font-bold mt-1.5 tabular-nums whitespace-nowrap text-[#8f3828]">
+                        {judge.score === 10 ? '◆ PERFECT ◆' : '/ 10'}
                       </div>
                     </div>
                   ) : (
-                    <div className="w-full h-[88px] sm:h-[98px] rounded-2xl border-2 border-dashed border-[#bfa98e] bg-[#efe2cb]/65 flex flex-col items-center justify-center gap-1 px-1">
-                      <span className="text-xs font-display font-bold text-[#7c6556]">
-                        {revealStage === 0 ? 'Judging...' : 'Ready'}
-                      </span>
+                    <div className="flex flex-col items-center">
+                      <div className="w-[72px] h-[72px] sm:w-20 sm:h-20 rounded-full border-2 border-dashed border-[#c9973f] bg-[#f7ecd2] flex items-center justify-center px-1">
+                        <span className="text-[11px] font-display font-bold text-center leading-tight text-[#7c6556]">
+                          {revealStage === 0 ? 'Judging...' : 'Ready'}
+                        </span>
+                      </div>
+                      {/* Holds the space so nothing jumps when the score lands */}
+                      <div className="text-[10px] font-mono font-bold mt-1.5 opacity-0" aria-hidden="true">
+                        / 10
+                      </div>
                     </div>
                   )}
                 </div>
@@ -426,6 +519,14 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
               ? 'border-[#c9973f] animate-judge-total-pop'
               : 'border-[#c0392b] animate-judge-total-pop'
           }`}
+          style={{
+            background: !totalRevealed
+              ? undefined
+              : isPerfect
+              ? 'linear-gradient(180deg, #fcf4ce 0%, #f6e59d 60%, #ecd9b4 100%)'
+              : 'linear-gradient(180deg, #fffaf0 0%, #f7ecd2 65%, #f1e4ce 100%)',
+            boxShadow: 'inset 0 0 0 3px #c0392b, inset 0 0 0 5px #fffaf0, 0 4px 0 rgba(74,46,32,0.22)'
+          }}
         >
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
@@ -456,29 +557,48 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
 
           {verdictRevealed && (
             <div className="mt-2.5 pt-2.5 border-t border-[#2b211c]/15 flex items-center justify-between gap-2 flex-wrap">
-              <div className="text-sm font-display font-bold text-[#2b211c]">
+              <div className="text-sm font-display font-bold text-[#2b211c] min-w-0 flex-1 break-words">
                 {won
                   ? isFinalBoss
                     ? 'You dethroned Sir FlusheLot and won the Championship!'
                     : `Cleared! Next stop${nextStopLabel ? `: ${nextStopLabel}` : ' unlocked on the map'}.`
-                  : `Fell ${winThreshold - totalScore} pt${winThreshold - totalScore === 1 ? '' : 's'} short of ${winThreshold}/30 — stall blocked.`}
+                  : `Fell ${winThreshold - totalScore} pt${winThreshold - totalScore === 1 ? '' : 's'} short of ${winThreshold}/${maxTotal} — stall blocked.`}
               </div>
             </div>
           )}
         </div>
 
-        {/* 4. Action Buttons (Shown only after total + win/loss verdict land) */}
+        {/* 4. Share + Action Buttons (Shown only after total + win/loss verdict land) */}
         {verdictRevealed && (
-          <div className="flex flex-col sm:flex-row items-stretch gap-2.5 animate-panel-pop">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={shareScorecard}
+              className="plaque-btn min-h-[44px] px-3.5 rounded-xl font-display font-bold text-sm text-[#2b211c] inline-flex items-center gap-1.5 shrink-0 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
+            >
+              {shareState === 'copied' ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+              <span>{shareState === 'copied' ? 'Copied' : 'Share scorecard'}</span>
+            </button>
+          </div>
+        )}
+
+        {verdictRevealed && (
+          <div
+            className="sticky z-10 flex flex-col sm:flex-row items-stretch gap-2.5 animate-panel-pop rounded-2xl border-2 border-[#c9973f] bg-[#fffaf0] p-2 shadow-[inset_0_3px_0_#c0392b,0_-6px_20px_rgba(74,46,32,0.22)]"
+            style={{ bottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+          >
             {won ? (
-              <button
-                type="button"
-                onClick={onAdvanceOnWin}
-                className="plaque-btn-coral flex-1 min-h-[50px] px-5 rounded-xl font-display font-bold text-base sm:text-lg text-[#231714] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
-              >
-                <span>{isFinalBoss ? 'Claim Championship Trophy' : 'NEXT MATCH'}</span>
-                <ArrowRight className="w-5 h-5" />
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={onAdvanceOnWin}
+                  className="plaque-btn-coral flex-1 min-h-[50px] px-5 rounded-xl font-display font-bold text-base sm:text-lg text-[#231714] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
+                >
+                  <span className="min-w-0 truncate">{isFinalBoss ? 'Claim Championship Trophy' : 'NEXT MATCH'}</span>
+                  <ArrowRight className="w-5 h-5 shrink-0" />
+                </button>
+                {loadoutButton}
+              </>
             ) : (
               <>
                 <button
@@ -487,12 +607,13 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                   className="plaque-btn-coral flex-1 min-h-[50px] px-5 rounded-xl font-display font-bold text-base text-[#231714] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
                 >
                   <RotateCcw className="w-4 h-4 shrink-0" />
-                  <span>Rematch {evaluation.opponentName}</span>
+                  <span className="min-w-0 truncate">Rematch {evaluation.opponentName}</span>
                 </button>
+                {loadoutButton}
                 <button
                   type="button"
                   onClick={onReturnToMapOnLoss}
-                  className="plaque-btn min-h-[50px] px-4 rounded-xl font-display font-bold text-sm text-[#2b211c] flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
+                  className="plaque-btn flex items-center justify-center gap-1.5 min-h-[50px] px-4 rounded-xl font-display font-bold text-sm text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
                 >
                   <MapIcon className="w-4 h-4 shrink-0" />
                   <span>Food Court Map</span>

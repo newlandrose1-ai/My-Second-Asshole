@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -14,7 +14,7 @@ import {
   UtensilsCrossed
 } from 'lucide-react';
 import { ComposedMealProfile, LadderNode, PlayerSkinId } from '../types/game';
-import { ALL_COMPETITORS, TOURNAMENT_LADDER_NODES, composeMealProfile } from '../utils/gameData';
+import { ALL_COMPETITORS, TOURNAMENT_LADDER_NODES, composeMealProfile, getPlayerSkin } from '../utils/gameData';
 import { sounds } from '../utils/audio';
 import {
   CrownGoldIcon,
@@ -49,9 +49,17 @@ interface TournamentLadderProps {
   onSelectNode: (nodeId: string) => void;
   onFightChallenger: (node: LadderNode) => void;
   onCustomizeFighter: () => void;
+  onChangeWho?: () => void;
+  /** The stop being looked at. Kept by the app so it survives a trip to Who or Eat. */
+  scoutedNodeId?: string | null;
+  onScoutNode?: (nodeId: string) => void;
+  notice?: string | null;
   onResetLadder: () => void;
   onBack: () => void;
 }
+
+/** One stop per tier, four tiers to the crown */
+const CLIMB_LENGTH = 4;
 
 interface PathSegment {
   id: string;
@@ -85,6 +93,16 @@ function buildCurvedPath(from: { x: number; y: number }, to: { x: number; y: num
   ].join(' ');
 }
 
+const SWAP_BUTTON =
+  'plaque-btn min-h-[44px] px-2.5 rounded-xl flex items-center justify-between gap-1.5 text-xs font-bold text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] min-w-0';
+
+const stopBadge = (isDefeated: boolean, isAvailable: boolean) =>
+  isDefeated
+    ? 'bg-[#f6e59d] border-[#c9973f]'
+    : isAvailable
+    ? 'bg-[#fffaf0] border-[#c9973f]'
+    : 'bg-[#e9e0cd] border-[#b3a58d]';
+
 export const TournamentLadder: React.FC<TournamentLadderProps> = ({
   mealProfile,
   playerSkinId = 'big_pete',
@@ -98,6 +116,10 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
   onSelectNode,
   onFightChallenger,
   onCustomizeFighter,
+  onChangeWho,
+  scoutedNodeId: savedScoutId = null,
+  onScoutNode,
+  notice = null,
   onResetLadder,
   onBack
 }) => {
@@ -121,11 +143,19 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
     TOURNAMENT_LADDER_NODES[0];
 
   // Players can tap any toilet stop (open, cleared, or locked) to scout that Challenger's Poo Build
-  const [scoutedNodeId, setScoutedNodeId] = useState<string>(activeNode.id);
+  const [localScoutId, setLocalScoutId] = useState<string>(activeNode.id);
+  const scoutedNodeId = savedScoutId ?? localScoutId;
+  const scout = (nodeId: string) => {
+    setLocalScoutId(nodeId);
+    onScoutNode?.(nodeId);
+  };
 
+  const lastActiveIdRef = useRef<string>(activeNode.id);
   useEffect(() => {
-    setScoutedNodeId(activeNode.id);
-  }, [activeNode.id]);
+    if (lastActiveIdRef.current === activeNode.id) return;
+    lastActiveIdRef.current = activeNode.id;
+    if (!savedScoutId) setLocalScoutId(activeNode.id);
+  }, [activeNode.id, savedScoutId]);
 
   const scoutedNode =
     TOURNAMENT_LADDER_NODES.find((n) => n.id === scoutedNodeId) || activeNode;
@@ -146,11 +176,11 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
     );
   }, [scoutedNode.id]);
 
-  const currentRound = Math.min(4, defeatedNodeIds.length + 1);
+  const currentRound = Math.min(4, activeNode.tier + 1);
   const clearedCount = defeatedNodeIds.length;
   const openCount = availableNodeIds.length;
   const nextStop = availableNodes.find((node) => node.id === activeNode.id) || availableNodes[0];
-  const routeProgress = Math.min(100, (clearedCount / TOURNAMENT_LADDER_NODES.filter((node) => node.tier < 3).length) * 100);
+  const routeProgress = Math.min(100, (clearedCount / CLIMB_LENGTH) * 100);
 
   // Build SVG structured mall corridor routes from Bottom-Left Entry -> Fast Food Strip (Right) -> Midtown -> Final Stands (Left) -> Crown Rotunda
   const pathSegments = useMemo<PathSegment[]>(() => {
@@ -228,11 +258,34 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
 
   const handleTapStop = (node: LadderNode) => {
     sounds.playMenuTab();
-    setScoutedNodeId(node.id);
+    scout(node.id);
     if (availableNodeIds.includes(node.id)) {
       onSelectNode(node.id);
     }
   };
+
+  const enterButton = isScoutedAvailable ? (
+    <button
+      type="button"
+      onClick={() => onFightChallenger(scoutedNode)}
+      className="plaque-btn-coral w-full min-h-[54px] px-5 rounded-2xl font-display font-bold tracking-wide text-[#231714] text-lg active:scale-[0.98] transition-transform cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] flex items-center justify-center gap-2"
+    >
+      <Swords className="w-5 h-5" />
+      <span className="min-w-0 truncate">Enter {scoutedNode.shortStopLabel}</span>
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={() => {
+        sounds.playClick();
+        scout(activeNode.id);
+      }}
+      className="plaque-btn-butter w-full min-h-[50px] px-5 rounded-2xl font-display font-bold tracking-wide text-[#2b211c] text-base active:scale-[0.98] transition-transform cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] flex items-center justify-center gap-2"
+    >
+      <Compass className="w-5 h-5" />
+      <span className="min-w-0 truncate">Jump to Open Stop ({activeNode.shortStopLabel})</span>
+    </button>
+  );
 
   return (
     <div className="max-w-6xl mx-auto w-full space-y-3 pb-2">
@@ -251,7 +304,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
 
             <div className="min-w-0">
               <h2 className="text-xl sm:text-2xl name-treatment leading-none truncate">
-                Food Court Map
+                Where — Food Court Map
               </h2>
               <p className="text-[11px] font-mono text-[#5c4a40] truncate mt-0.5">
                 Pick a toilet stop path · Every challenger packs a custom poo build
@@ -292,7 +345,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
           </span>
 
           <span aria-hidden="true" className="text-[#c0392b] text-[9px]">
-            ·
+            ◆
           </span>
 
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -301,7 +354,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
           </span>
 
           <span aria-hidden="true" className="text-[#c0392b] text-[9px]">
-            ·
+            ◆
           </span>
 
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[#784f0d]">
@@ -315,7 +368,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                 lastBoutBanner.won
                   ? 'bg-[#f6e59d] border-[#c9973f] text-[#6e1f14]'
                   : 'bg-[#fad8d3] border-[#c45646] text-[#8f2e22]'
-              }`}
+              } max-w-full truncate`}
             >
               {lastBoutBanner.won ? 'Beat' : 'Fell to'} {lastBoutBanner.opponentName} (
               {lastBoutBanner.judgeScore !== undefined
@@ -350,10 +403,19 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             </span>
           </div>
           <div className="w-full h-1.5 rounded-full bg-[#ded2bd] overflow-hidden" aria-label={`${Math.round(routeProgress)} percent route progress`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(routeProgress)}>
-            <div className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#c9973f] to-[#c0392b] transition-transform duration-500" style={{ width: `${routeProgress}%` }} />
+            <div className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#c9973f] to-[#c0392b] transition-transform duration-500" style={{ transform: `scaleX(${routeProgress / 100})` }} />
           </div>
         </div>
       </div>
+
+      {notice && (
+        <div
+          role="status"
+          className="rounded-2xl border-2 border-[#a88227] bg-gradient-to-b from-[#fff3c4] to-[#f2d672] px-3.5 py-2 text-xs sm:text-sm font-mono font-bold text-[#5c4206]"
+        >
+          {notice}
+        </div>
+      )}
 
       {/* DESKTOP 2-COLUMN / MOBILE STACKED: Food Court Floorplan (7 cols) + Challenger Poo Dossier (5 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
@@ -366,7 +428,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
           <div className="relative z-20 flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] bg-[#fffaf0] border-2 border-[#c9973f] shadow-[inset_0_-3px_0_#c0392b] text-[11px] font-mono">
             <span className="inline-flex items-center gap-1.5 font-bold text-[#2b211c] min-w-0">
               <Compass className="w-3.5 h-3.5 text-[#a84234]" />
-              <span>Westfield Food Court Floorplan · Level 2 Restrooms</span>
+              <span className="truncate">Westfield Food Court Floorplan · Level 2 Restrooms</span>
             </span>
             <span className="text-[#5c4a40] hidden sm:inline">
               Tap any toilet stop to scout rival build
@@ -383,7 +445,8 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                 backgroundColor: '#f7ecd2',
                 backgroundImage:
                   'radial-gradient(ellipse at 50% 42%, transparent 55%, rgba(138,107,74,0.16) 100%), radial-gradient(rgba(110,31,20,0.10) 0.7px, transparent 0.8px), radial-gradient(rgba(201,151,63,0.14) 0.6px, transparent 0.7px), linear-gradient(to bottom, rgba(246,229,157,0.30) 0%, rgba(246,229,157,0.08) 22%, rgba(255,250,240,0.20) 23%, rgba(255,250,240,0.06) 47%, rgba(241,228,206,0.26) 48%, rgba(241,228,206,0.08) 73%, rgba(246,229,157,0.18) 74%, rgba(246,229,157,0.06) 100%), linear-gradient(to right, rgba(114,90,68,0.075) 1px, transparent 1px), linear-gradient(to bottom, rgba(114,90,68,0.075) 1px, transparent 1px)',
-                backgroundSize: '100% 100%, 28px 28px, 28px 28px'
+                backgroundSize: '100% 100%, 9px 9px, 13px 13px, 100% 100%, 28px 28px, 28px 28px',
+                backgroundPosition: '0 0, 0 0, 4px 6px, 0 0, 0 0, 0 0'
               }}
             />
 
@@ -605,16 +668,6 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                 <circle cx="31" cy="94.2" r="0.75" fill="#c9973f" />
                 <circle cx="32.6" cy="94.2" r="0.75" fill="#7ebd95" />
               </g>
-
-              {/* Architectural Compass Rose Top-Right */}
-              <g transform="translate(91.5, 9)">
-                <circle cx="0" cy="0" r="3.6" fill="#faf3e6" fillOpacity="0.92" stroke="#8e7861" strokeWidth="0.4" />
-                <polygon points="0,-2.6 0.75,0 0,-0.4 -0.75,0" fill="#a84234" />
-                <polygon points="0,2.6 0.75,0 0,0.4 -0.75,0" fill="#8e7861" />
-                <text x="0" y="-4.2" textAnchor="middle" fontSize="1.75" fontWeight="800" fontFamily="monospace" fill="#5c4a40">
-                  N
-                </text>
-              </g>
             </svg>
 
             {/* Subtle Food Court Wing Callouts */}
@@ -647,22 +700,22 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                       <path
                         d={seg.d}
                         fill="none"
-                        stroke="#faf3e6"
+                        stroke="#fffaf0"
                         strokeWidth={3.3}
                         strokeLinecap="round"
                       />
                       <path
                         d={seg.d}
                         fill="none"
-                        stroke="#fff7d6"
-                        strokeWidth={2.4}
+                        stroke="#f6e59d"
+                        strokeWidth={2.3}
                         strokeLinecap="round"
                       />
                       <path
                         d={seg.d}
                         fill="none"
-                        stroke="#256f49"
-                        strokeWidth={1.15}
+                        stroke="#c0392b"
+                        strokeWidth={1.3}
                         strokeLinecap="round"
                       />
                     </g>
@@ -682,7 +735,8 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                       <path
                         d={seg.d}
                         fill="none"
-                        stroke="#fde0d4"
+                        stroke="#c0392b"
+                        strokeOpacity={0.35}
                         strokeWidth={2.6}
                         strokeLinecap="round"
                       />
@@ -690,7 +744,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                         d={seg.d}
                         fill="none"
                         stroke="#c9973f"
-                        strokeWidth={1.35}
+                        strokeWidth={1.5}
                         strokeDasharray="2.3 1.4"
                         strokeLinecap="round"
                       />
@@ -712,14 +766,14 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                         d={seg.d}
                         fill="none"
                         stroke="#f6e59d"
-                        strokeWidth={2.1}
+                        strokeWidth={2}
                         strokeLinecap="round"
                       />
                       <path
                         d={seg.d}
                         fill="none"
                         stroke="#c9973f"
-                        strokeWidth={1.0}
+                        strokeWidth={1.05}
                         strokeDasharray="2 1.8"
                         strokeLinecap="round"
                       />
@@ -741,7 +795,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                       d={seg.d}
                       fill="none"
                       stroke="#b3a58d"
-                      strokeOpacity={0.68}
+                      strokeOpacity={0.85}
                       strokeWidth={0.85}
                       strokeDasharray="1.4 1.8"
                       strokeLinecap="round"
@@ -749,6 +803,25 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   </g>
                 );
               })}
+            </svg>
+
+            {/* Compass */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 48 48"
+              className="absolute bottom-2 right-2 z-[15] w-12 h-12 sm:w-14 sm:h-14 pointer-events-none drop-shadow-[0_3px_4px_rgba(74,46,32,0.30)]"
+            >
+              <circle cx="24" cy="24" r="21" fill="#fffaf0" fillOpacity="0.94" stroke="#c9973f" strokeWidth="2" />
+              <circle cx="24" cy="24" r="16.5" fill="none" stroke="#c0392b" strokeWidth="1" strokeDasharray="2.5 2.5" />
+              <polygon points="24,5 27.5,24 24,20.5 20.5,24" fill="#c0392b" stroke="#6e1f14" strokeWidth="0.8" />
+              <polygon points="24,43 27.5,24 24,27.5 20.5,24" fill="#c9973f" stroke="#6e1f14" strokeWidth="0.8" />
+              <polygon points="5,24 24,20.5 27.5,24 24,27.5" fill="#f6e59d" stroke="#6e1f14" strokeWidth="0.8" />
+              <polygon points="43,24 24,20.5 20.5,24 24,27.5" fill="#f6e59d" stroke="#6e1f14" strokeWidth="0.8" />
+              <polygon points="24,15 27,24 24,33 21,24" fill="#fffaf0" stroke="#c9973f" strokeWidth="1" />
+              <rect x="21.6" y="21.6" width="4.8" height="4.8" transform="rotate(45 24 24)" fill="#c9973f" stroke="#6e1f14" strokeWidth="0.9" />
+              <text x="24" y="12.5" textAnchor="middle" fontSize="6" fontWeight="800" fontFamily="monospace" fill="#6e1f14">
+                N
+              </text>
             </svg>
 
             {/* Mall Entry Marker Bottom-Left Launching Right Over Fast-Food Strip */}
@@ -775,11 +848,11 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   onClick={() => handleTapStop(node)}
                   aria-pressed={isScouted}
                   style={{
-                    left: `${node.mapPos.x}%`,
-                    top: `${node.mapPos.y}%`
+                    left: `clamp(46px, ${node.mapPos.x}%, calc(100% - 46px))`,
+                    top: `clamp(64px, ${node.mapPos.y}%, calc(100% - 64px))`
                   }}
                   aria-label={`${node.toiletStopName} vs ${opp.name} (${opp.poopBuildName})${isScouted ? ', selected' : ''}`}
-                  className={`map-stop absolute -translate-x-1/2 -translate-y-1/2 z-20 w-[68px] sm:w-[98px] md:w-[110px] rounded-2xl border-2 px-1 py-1.5 sm:px-2 sm:py-2 text-center transition-all cursor-pointer active:scale-95 ${
+                  className={`map-stop absolute -translate-x-1/2 z-20 w-[68px] sm:w-[98px] md:w-[110px] rounded-2xl border-2 px-1 py-1.5 sm:px-2 sm:py-2 text-center transition-[transform,filter,opacity,border-color] duration-150 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] hover:brightness-[1.04] hover:shadow-[0_10px_22px_rgba(59,44,34,0.28)] active:scale-95 ${
                     isDefeated
                       ? isScouted
                         ? 'bg-[#f6e59d] border-[#c9973f] ring-3 ring-[#c0392b]/50 shadow-[inset_0_0_0_2px_#fffaf0,0_4px_0_rgba(74,46,32,0.22)]'
@@ -791,17 +864,16 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                         ? 'venue-cream-card border-[#c9973f] ring-3 ring-[#c0392b]/45 shadow-[0_4px_0_rgba(74,46,32,0.22)]'
                         : 'venue-cream-card border-[#c9973f] hover:border-[#c0392b] shadow-[0_4px_0_rgba(74,46,32,0.22)]'
                       : isScouted
-                      ? 'bg-[#f4ebdc] border-[#6e5849] ring-3 ring-[#8c7662]/35 shadow-md'
-                      : '-translate-y-1/2'
+                      ? 'bg-[#efe7d6] border-[#8a7a63] ring-3 ring-[#c9973f]/50 shadow-[0_4px_0_rgba(74,46,32,0.22)] saturate-[0.45]'
+                      : 'bg-[#e9e0cd]/95 border-[#b3a58d] opacity-85 hover:opacity-100 hover:border-[#8a7a63] saturate-[0.45]'
+                  } ${isActiveBranch ? 'animate-pulse' : ''} ${
+                    isScouted ? '-translate-y-[calc(50%+2px)]' : '-translate-y-1/2'
                   }`}
                 >
                   {/* Top Icon Pair: Toilet Stop + Challenger Avatar */}
                   <div className="relative flex items-center justify-center mb-1">
                     <div
-                      className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-[#5a463a]/70 flex items-center justify-center shrink-0"
-                      style={{
-                        backgroundColor: isDefeated ? '#cde8d9' : node.tintHex
-                      }}
+                      className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 flex items-center justify-center shrink-0 shadow-[0_2px_0_rgba(74,46,32,0.25)] ${stopBadge(isDefeated, isAvailable)}`}
                     >
                       <StallIcon nodeId={node.id} className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
@@ -810,6 +882,14 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                       <RivalAvatar competitorId={opp.id} className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
 
+                    {isDefeated && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-1.5 -left-1 w-5 h-5 rounded-full bg-[#c0392b] border-2 border-[#f6e59d] text-[#fffaf0] flex items-center justify-center shadow-[0_2px_0_rgba(74,46,32,0.35)] z-10"
+                      >
+                        <Check className="w-3 h-3 stroke-[3.5]" />
+                      </span>
+                    )}
                     {node.isBoss && (
                       <Crown className="absolute -top-2 -left-0.5 w-4 h-4 text-[#b87b16] fill-[#f6e59d]" />
                     )}
@@ -883,8 +963,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             <div className="flex items-start justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className="w-11 h-11 rounded-2xl border-2 border-[#5a463a] flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: scoutedNode.tintHex }}
+                  className={`w-11 h-11 rounded-full border-2 flex items-center justify-center shrink-0 shadow-[0_2px_0_rgba(74,46,32,0.25)] ${stopBadge(isScoutedDefeated, isScoutedAvailable)}`}
                 >
                   <StallIcon nodeId={scoutedNode.id} className="w-7 h-7" />
                 </div>
@@ -914,9 +993,17 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               </span>
             </div>
 
+            <div className="flex items-center gap-2" aria-hidden="true">
+              <span className="h-[2px] flex-1 bg-[#c9973f]" />
+              <span className="block w-2 h-2 rotate-45 bg-[#c0392b] border border-[#6e1f14] shrink-0" />
+              <span className="h-[2px] flex-1 bg-[#c9973f]" />
+            </div>
+
             {/* Challenger Profile Strip */}
             <div className="rounded-2xl bg-[#fffaf0]/92 border-2 border-[#cbb79b] p-2.5 flex items-center gap-2.5">
-              <RivalAvatar competitorId={scoutedOpponent.id} className="w-11 h-11 shrink-0" />
+              <div className="card-frame-sm p-1 shrink-0">
+                <RivalAvatar competitorId={scoutedOpponent.id} className="w-11 h-11 block" />
+              </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm name-treatment truncate">
@@ -934,12 +1021,14 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
 
             {/* Live Spinning 3D Challenger Poo Build Showcase */}
             <div className="space-y-2">
-              <RotatableSpecimenStage
-                mealProfile={scoutedOppProfile}
-                variant="compact"
-                active={true}
-                className="w-full h-[185px] sm:h-[205px]"
-              />
+              <div className="card-frame-sm overflow-hidden p-1">
+                <RotatableSpecimenStage
+                  mealProfile={scoutedOppProfile}
+                  variant="compact"
+                  active={true}
+                  className="w-full h-[185px] sm:h-[205px]"
+                />
+              </div>
 
               {/* Unique Poo Build Name + Trait Brief */}
               <div className="rounded-2xl bg-[#fffaf0]/95 border border-[#cbb79b] px-3 py-2 space-y-1.5">
@@ -1006,7 +1095,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             {isScoutedLocked && prerequisiteLabels.length > 0 && (
               <div className="rounded-xl bg-[#f3ead8] border border-[#b39d82] px-3 py-2 text-[11px] font-mono text-[#5c4a40] flex items-center gap-2">
                 <Lock className="w-3.5 h-3.5 shrink-0 text-[#8a6d56]" />
-                <span>
+                <span className="min-w-0">
                   Unlock by clearing{' '}
                   <strong className="text-[#2b211c]">{prerequisiteLabels.join(' or ')}</strong>
                 </span>
@@ -1016,48 +1105,39 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
 
           {/* Action Buttons Footer */}
           <div className="space-y-2 pt-1 border-t border-[#dfd1bc]">
-            {/* Player Counter-Build Strip */}
-            <button
-              type="button"
-              onClick={onCustomizeFighter}
-              className="plaque-btn min-h-[44px] px-2.5 rounded-xl flex items-center justify-between gap-1.5 text-xs font-bold text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] min-w-0"
-            >
-              <span className="inline-flex items-center gap-1.5 min-w-0">
-                <PlayerSkinAvatar skinId={playerSkinId} className="w-6 h-6 shrink-0" />
+            {/* Swap your fighter or your feed without losing your spot on the map */}
+            <div className="grid grid-cols-2 gap-2">
+              {onChangeWho && (
+                <button type="button" onClick={onChangeWho} className={SWAP_BUTTON}>
+                  <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <PlayerSkinAvatar skinId={playerSkinId} className="w-6 h-6 shrink-0" />
+                    <span className="truncate">{getPlayerSkin(playerSkinId).name}</span>
+                  </span>
+                  <span className="text-[#a84234] shrink-0">Change Who</span>
+                </button>
+              )}
+              <button type="button" onClick={onCustomizeFighter} className={SWAP_BUTTON}>
                 <span className="truncate">
-                  Your Build: {mealProfile.rpgArchetype} ({mealProfile.main.shortName})
+                  {mealProfile.rpgArchetype} ({mealProfile.main.shortName})
                 </span>
-              </span>
-              <span className="inline-flex items-center gap-1 text-[#a84234] shrink-0">
-                <UtensilsCrossed className="w-3.5 h-3.5" />
-                <span>Prep Counter-Meal</span>
-              </span>
-            </button>
+                <span className="inline-flex items-center gap-1 text-[#a84234] shrink-0">
+                  <UtensilsCrossed className="w-3.5 h-3.5" />
+                  <span>Change Eat</span>
+                </span>
+              </button>
+            </div>
 
-            {isScoutedAvailable ? (
-              <button
-                type="button"
-                onClick={() => onFightChallenger(scoutedNode)}
-                className="plaque-btn-coral w-full min-h-[54px] px-5 rounded-2xl font-display font-bold tracking-wide text-[#231714] text-lg active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2"
-              >
-                <Swords className="w-5 h-5" />
-                <span>Enter {scoutedNode.shortStopLabel}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  sounds.playClick();
-                  setScoutedNodeId(activeNode.id);
-                }}
-                className="lg:hidden sticky z-30 rounded-2xl border-2 border-[#c9973f] bg-[#fffaf0] p-2 shadow-[inset_0_3px_0_#c0392b,0_-6px_20px_rgba(74,46,32,0.22)]"
-              >
-                <Compass className="calc(4rem + env(safe-area-inset-bottom) + 0.5rem)" />
-                <span>Jump to Open Stop ({activeNode.shortStopLabel})</span>
-              </button>
-            )}
+            <div className="hidden lg:block">{enterButton}</div>
           </div>
         </aside>
+      </div>
+
+      {/* On a phone the big button rides above the conveyor, wherever you've scrolled to */}
+      <div
+        className="lg:hidden sticky z-30 rounded-2xl border-2 border-[#c9973f] bg-[#fffaf0] p-2 shadow-[inset_0_3px_0_#c0392b,0_-6px_20px_rgba(74,46,32,0.22)]"
+        style={{ bottom: 'calc(4rem + env(safe-area-inset-bottom) + 0.5rem)' }}
+      >
+        {enterButton}
       </div>
     </div>
   );

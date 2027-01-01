@@ -3,6 +3,7 @@ import { X, Trophy, Trash2 } from 'lucide-react';
 import { PlayerSkin, SnipRecord } from '../types/game';
 import { QUALITY_ACHIEVEMENTS } from '../utils/gameData';
 import { QualityTierIcon, AchievementIcon, CrownGoldIcon, MealIcon, CharacterPortraitCircle } from './GameIcons';
+import { useDialogFocus } from '../utils/useDialogFocus';
 
 interface HallOfFameModalProps {
   isOpen: boolean;
@@ -28,6 +29,12 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
   const [activeTab, setActiveTab] = useState<'records' | 'achievements'>('records');
   const [confirmingClear, setConfirmingClear] = useState<boolean>(false);
 
+  const handleClose = () => {
+    setConfirmingClear(false);
+    onClose();
+  };
+  const panelRef = useDialogFocus(isOpen, handleClose);
+
   if (!isOpen) return null;
 
   const longestLog = bestRecords.length
@@ -38,8 +45,20 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
     : 0;
 
   return (
-    <div className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      <div className="card-frame modal-scale-in max-w-lg w-full p-5 sm:p-6 text-[var(--ink-espresso)] space-y-3.5 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain outline-none">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Profile and records"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+      className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom))]"
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="card-frame modal-scale-in max-w-lg w-full p-5 sm:p-6 text-[var(--ink-espresso)] space-y-3.5 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain outline-none"
+      >
         <div className="flex items-center justify-between pb-2 gold-rule">
           <div className="flex items-center gap-2">
             <Trophy className="w-5 h-5 text-[var(--gold-deep)]" />
@@ -47,7 +66,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close records"
             className="chip-cream-gold focus-gold"
           >
@@ -102,6 +121,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('records')}
+            aria-pressed={activeTab === 'records'}
             className={`min-h-[44px] px-1 pb-2 border-b-2 transition-colors cursor-pointer focus-gold rounded-t-lg ${
               activeTab === 'records'
                 ? 'border-[var(--frame-red)] text-[var(--frame-red)]'
@@ -113,6 +133,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('achievements')}
+            aria-pressed={activeTab === 'achievements'}
             className={`min-h-[44px] px-1 pb-2 border-b-2 transition-colors cursor-pointer focus-gold rounded-t-lg ${
               activeTab === 'achievements'
                 ? 'border-[var(--frame-red)] text-[var(--frame-red)]'
@@ -196,6 +217,9 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
           )}
           {bestRecords.length > 0 && confirmingClear && (
             <div className="flex flex-wrap items-center gap-1.5">
+              <span className="basis-full text-[11px] font-semibold text-[var(--ink-muted)]">
+                Clears records only. Titles and ladder progress survive.
+              </span>
               <button
                 type="button"
                 onClick={() => {

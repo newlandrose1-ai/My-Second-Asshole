@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { ComposedMealProfile, PlayerSkinId, SnipRecord } from '../types/game';
 import { RotatableSpecimenStage } from './RotatableSpecimenStage';
+import { useDialogFocus } from '../utils/useDialogFocus';
 
 interface SpecimenInspectModalProps {
   isOpen: boolean;
@@ -23,22 +24,14 @@ export const SpecimenInspectModal: React.FC<SpecimenInspectModalProps> = ({
   onStartPrecisionTrial,
   onSelectStarter
 }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  const panelRef = useDialogFocus(isOpen, onClose);
 
   if (!isOpen) return null;
 
   return (
     <div
+      ref={panelRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Full-screen Poop Inspection Mode"

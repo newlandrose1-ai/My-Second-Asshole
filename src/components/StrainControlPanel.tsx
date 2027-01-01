@@ -86,6 +86,11 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
   const absDiff = Math.abs(diffFromTarget);
   const clampedTension = Math.max(0, Math.min(100, tension));
 
+  const strainColour =
+    clampedTension >= 90 ? '#8f261e' : clampedTension >= 72 ? '#c0392b' : clampedTension >= 40 ? '#e97767' : '#f6e59d';
+  // Full glow while pushing, a dull one while it cools off
+  const strainGlow = (clampedTension / 100) * (isPushing ? 1 : 0.45);
+
   const bindHoldPointer = (onStart: () => void, onEnd: () => void, enabled: boolean) => ({
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
       if (!enabled) return;
@@ -112,7 +117,10 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
   });
 
   return (
-    <div className="plaque-panel rounded-2xl p-2.5 sm:p-3 space-y-2">
+    <div
+      className="card-frame-sm strain-panel p-3.5 sm:p-4 space-y-2"
+      style={{ '--strain-glow': strainGlow.toFixed(3) } as React.CSSProperties}
+    >
       {/* Compact 4-Metric Hairline Strip */}
       <div className="grid grid-cols-4 divide-x divide-[#cbb89e] text-center font-mono tabular-nums py-0.5">
         <div className="px-0.5 min-w-0">
@@ -249,7 +257,7 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
             }`}
           >
             <WaterFlushIcon className="w-5 h-5" />
-            <span>
+            <span className="min-w-0 truncate">
               {isFlushing
                 ? 'Flushing...'
                 : gameMode === 'TOURNAMENT'
@@ -279,12 +287,11 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
             }`}
           >
             {/* Bottom Strain Fill Gauge */}
+            <span aria-hidden="true" className="absolute left-0 bottom-0 h-2 w-full bg-[#6e1f14]/35" />
             <span
               aria-hidden="true"
-              className={`absolute left-0 bottom-0 h-1.5 transition-all duration-75 ${
-                clampedTension >= 72 ? 'bg-[#8f261e]' : isPushing ? 'bg-[#452923]/65' : 'bg-[#452923]/35'
-              }`}
-              style={{ width: `${clampedTension}%` }}
+              className="absolute left-0 bottom-0 h-2 w-full origin-left motion-safe:transition-transform motion-safe:duration-75"
+              style={{ transform: `scaleX(${clampedTension / 100})`, backgroundColor: strainColour }}
             />
 
             <span className="flex items-center gap-2 text-[15px] sm:text-lg whitespace-nowrap min-w-0">
@@ -308,10 +315,10 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
             {/* FART (Hold to vent & cool) — Dusty Mint */}
             <button
               type="button"
-              disabled={!isPlaying || lengthCm < 1}
-              {...bindHoldPointer(onFartStart, onFartEnd, isPlaying && lengthCm >= 1)}
+              disabled={!isPlaying || lengthCm < 0.5}
+              {...bindHoldPointer(onFartStart, onFartEnd, isPlaying && lengthCm >= 0.5)}
               className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-transform cursor-pointer focus-gold select-none touch-none ${
-                !isPlaying || lengthCm < 1
+                !isPlaying || lengthCm < 0.5
                   ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'
                   : isFarting
                   ? 'bg-[#f6e59d] border-[#594726] text-[#4a3405] shadow-inner'

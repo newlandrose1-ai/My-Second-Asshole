@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ComposedMealProfile, PlayerSkinId, SnipRecord } from '../types/game';
 import { getDrinkToneMeta } from '../utils/pooColor';
+import { prefersReducedMotion, runWhileVisible } from '../utils/visibleLoop';
 import { CrownGoldIcon, MealComponentIcon } from './GameIcons';
 
 export type InspectIngredientKind =
@@ -220,7 +221,9 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   const [selectedKind, setSelectedKind] = useState<InspectIngredientKind>(starterKind);
   const [selectedChunkId, setSelectedChunkId] = useState<number | null>(null);
   const [angleDeg, setAngleDeg] = useState<number>(24);
-  const [autoSpin, setAutoSpin] = useState<boolean>(variant === 'compact');
+  const [autoSpin, setAutoSpin] = useState<boolean>(
+    () => variant === 'compact' && !prefersReducedMotion()
+  );
   const [zoomLevel, setZoomLevel] = useState<number>(1.0);
 
   const selectedKindRef = useRef<InspectIngredientKind>(selectedKind);
@@ -254,55 +257,15 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let rafId = 0;
-    let running = true;
-    const startTime = performance.now();
+    let startTime = performance.now();
     let lastDegEmit = 0;
+    let lastDeg = -1;
+    let backdrop: { canvas: HTMLCanvasElement; width: number; height: number; dpr: number } | null =
+      null;
+    let chunksForSide: string | null = null;
+    let surfaceChunks: ReturnType<typeof buildSurfaceChunks> = [];
 
-    const drawFrame = (now: number) => {
-      if (!running) return;
-      const elapsed = (now - startTime) * 0.001;
-      const p = profileRef.current;
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
-      if (width === 0 || height === 0) {
-        rafId = requestAnimationFrame(drawFrame);
-        return;
-      }
-
-      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-      }
-
-      if (!dragStateRef.current.active) {
-        if (Math.abs(velocityRef.current) > 0.0004) {
-          rotationRef.current += velocityRef.current;
-          velocityRef.current *= 0.92;
-        } else if (autoSpinRef.current) {
-          rotationRef.current += 0.0055;
-        }
-      }
-      pokeRef.current *= 0.9;
-      zoomAnimRef.current += (zoomTargetRef.current - zoomAnimRef.current) * 0.14;
-
-      if (now - lastDegEmit > 140 && (autoSpinRef.current || Math.abs(velocityRef.current) > 0.003)) {
-        const deg = ((Math.round((rotationRef.current * 180) / Math.PI) % 360) + 360) % 360;
-        setAngleDeg(deg);
-        lastDegEmit = now;
-      }
-
-      const rot = rotationRef.current;
-      const poke = pokeRef.current;
-      const zoom = zoomAnimRef.current;
-
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, width, height);
-
-      // 1. Studio Ceramic Tile Inspection Backdrop
+    const paintBackdrop = (ctx: CanvasRenderingContext2D, width: number, height: number) => {
       const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
       bgGrad.addColorStop(0, '#eef1eb');
       bgGrad.addColorStop(0.58, '#dde5dd');
@@ -359,6 +322,69 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       spot.addColorStop(1, 'rgba(54, 45, 38, 0.28)');
       ctx.fillStyle = spot;
       ctx.fillRect(0, 0, width, height);
+    };
+
+
+    const drawFrame = (now: number) => {
+      const elapsed = (now - startTime) * 0.001;
+      const p = profileRef.current;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, variant === 'fullscreen' ? 2 : 1.5);
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (width === 0 || height === 0) return;
+
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
+
+      if (!dragStateRef.current.active) {
+        if (Math.abs(velocityRef.current) > 0.0004) {
+          rotationRef.current += velocityRef.current;
+          velocityRef.current *= 0.92;
+        } else if (autoSpinRef.current) {
+          rotationRef.current += 0.0055;
+        }
+      }
+      pokeRef.current *= 0.9;
+      zoomAnimRef.current += (zoomTargetRef.current - zoomAnimRef.current) * 0.14;
+
+      if (now - lastDegEmit > 140 && (autoSpinRef.current || Math.abs(velocityRef.current) > 0.003)) {
+        const deg = ((Math.round((rotationRef.current * 180) / Math.PI) % 360) + 360) % 360;
+        if (deg !== lastDeg) {
+          lastDeg = deg;
+          setAngleDeg(deg);
+        }
+        lastDegEmit = now;
+      }
+
+      const rot = rotationRef.current;
+      const poke = pokeRef.current;
+      const zoom = zoomAnimRef.current;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      // 1. Studio Ceramic Tile Inspection Backdrop, painted once per size
+      if (
+        !backdrop ||
+        backdrop.width !== width ||
+        backdrop.height !== height ||
+        backdrop.dpr !== dpr
+      ) {
+        const offscreen = backdrop?.canvas ?? document.createElement('canvas');
+        offscreen.width = Math.round(width * dpr);
+        offscreen.height = Math.round(height * dpr);
+        const offCtx = offscreen.getContext('2d');
+        if (offCtx) {
+          offCtx.scale(dpr, dpr);
+          paintBackdrop(offCtx, width, height);
+        }
+        backdrop = { canvas: offscreen, width, height, dpr };
+      }
+      ctx.drawImage(backdrop.canvas, 0, 0, width, height);
 
       // 2. Stage Bounds & Turntable Platter
       const isCompactMode = variant === 'compact';
@@ -834,7 +860,10 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
         };
       };
 
-      const surfaceChunks = buildSurfaceChunks(p.side.id);
+      if (chunksForSide !== p.side.id) {
+        chunksForSide = p.side.id;
+        surfaceChunks = buildSurfaceChunks(p.side.id);
+      }
       const projected = surfaceChunks
         .map((chunk) => {
           const rel = chunk.theta + rot;
@@ -1047,14 +1076,11 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
 
       ctx.restore(); // End zoom transform
       ctx.restore(); // End DPR scale
-      rafId = requestAnimationFrame(drawFrame);
     };
 
-    rafId = requestAnimationFrame(drawFrame);
-    return () => {
-      running = false;
-      cancelAnimationFrame(rafId);
-    };
+    return runWhileVisible(canvas, drawFrame, (pausedMs) => {
+      startTime += pausedMs;
+    });
   }, [active, variant, showMultipliers]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {

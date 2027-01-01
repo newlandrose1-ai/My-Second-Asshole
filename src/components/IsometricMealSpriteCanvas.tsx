@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MealCategory } from '../types/game';
+import { prefersReducedMotion } from '../utils/visibleLoop';
 
 export interface IsometricMealSpriteCanvasProps {
   itemId: string;
@@ -1440,7 +1441,7 @@ function drawChompJawFlash(
   ctx.restore();
 }
 
-export const IsometricMealSpriteCanvas: React.FC<IsometricMealSpriteCanvasProps> = ({
+export const IsometricMealSpriteCanvas = React.memo<IsometricMealSpriteCanvasProps>(({
   itemId,
   size = 76,
   interactive = false,
@@ -1553,15 +1554,18 @@ export const IsometricMealSpriteCanvas: React.FC<IsometricMealSpriteCanvasProps>
 
     let rafId = 0;
     let lastTime = performance.now();
-    const startTime = lastTime;
+    let startTime = lastTime;
+    const reducedMotion = prefersReducedMotion();
 
     const frame = (now: number) => {
+      // A long gap means the tab was hidden. Skip it rather than jump.
+      if (now - lastTime > 250) startTime += now - lastTime - 16;
       const dt = Math.min(0.05, (now - lastTime) * 0.001);
       lastTime = now;
       const elapsed = (now - startTime) * 0.001;
 
       if (!draggingRef.current.active) {
-        yawRef.current += (spinSpeed + dragVelRef.current) * dt;
+        yawRef.current += ((reducedMotion ? 0 : spinSpeed) + dragVelRef.current) * dt;
         dragVelRef.current *= Math.pow(0.08, dt);
       }
 
@@ -1575,7 +1579,7 @@ export const IsometricMealSpriteCanvas: React.FC<IsometricMealSpriteCanvasProps>
         labelTimerRef.current = Math.max(0, labelTimerRef.current - dt);
       }
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, size <= 96 ? 1.5 : 2);
       const w = size;
       const h = size;
       const targetW = Math.round(w * dpr);
@@ -1596,7 +1600,7 @@ export const IsometricMealSpriteCanvas: React.FC<IsometricMealSpriteCanvasProps>
       ctx.clearRect(0, 0, w, h);
 
       // Gentle vertical levitation bob + spring selection lift + aggressive chomp tremor
-      const bobY = currentStage >= 4 ? 0 : Math.sin(elapsed * 2.2) * (size * 0.018);
+      const bobY = currentStage >= 4 || reducedMotion ? 0 : Math.sin(elapsed * 2.2) * (size * 0.018);
       const springLift = Math.sin(selectPulse * Math.PI) * (size * 0.048);
       const scale = size * 0.54;
       const cx = w * 0.5 + (impact > 0.12 ? Math.sin(elapsed * 68) * impact * 4.5 : 0);
@@ -1800,4 +1804,4 @@ export const IsometricMealSpriteCanvas: React.FC<IsometricMealSpriteCanvasProps>
       className={`select-none ${interactive ? 'cursor-grab active:cursor-grabbing touch-none' : 'pointer-events-none'} ${className}`}
     />
   );
-};
+});
