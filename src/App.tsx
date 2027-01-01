@@ -126,6 +126,10 @@ const getPrecisionAccuracyBonus = (errCm: number): number => {
   return 0;
 };
 
+// Pushing grows the log. Farting mostly lets the strain off and adds a little length.
+const PUSH_GROWTH_CM_PER_SEC = 2.6;
+const FART_GROWTH_CM_PER_SEC = 1.6;
+
 export default function App() {
   // Game Navigation & State (Launch Splash -> Main Menu -> Active Stall / Circuit Map / Precision / Meal & Skin)
   const [gameState, setGameState] = useState<GameState>('LANDING');
@@ -1477,7 +1481,7 @@ export default function App() {
     const interval = setInterval(() => {
       if (isFarting) {
         setLengthCm((prev) => {
-          const next = prev + 4.8 * effectiveStats.pushSpeedMult * 0.05;
+          const next = prev + FART_GROWTH_CM_PER_SEC * effectiveStats.pushSpeedMult * 0.05;
           setWeightGrams(next * 12.5 * effectiveStats.bonusWeightMult);
           return next >= waterDepth ? (triggerPrematureSnap(), waterDepth) : next;
         });
@@ -1486,7 +1490,7 @@ export default function App() {
         setTension((prev) => Math.max(0, prev - fartRelief));
       } else if (isPushing) {
         setLengthCm((prev) => {
-          const next = prev + 2.6 * effectiveStats.pushSpeedMult * 0.05;
+          const next = prev + PUSH_GROWTH_CM_PER_SEC * effectiveStats.pushSpeedMult * 0.05;
           setWeightGrams(next * 12.5 * effectiveStats.bonusWeightMult);
           return next >= waterDepth ? (triggerPrematureSnap(), waterDepth) : next;
         });
