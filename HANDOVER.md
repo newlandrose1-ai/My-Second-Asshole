@@ -1,16 +1,44 @@
 # Handover
 
-Last updated 1 January 2027, end of Phase 3. Branch: `claude/phase-3-portrait`, built on top of `claude/phase-2-ngx`.
+Last updated 1 January 2027, end of Phase 4. Branch: `claude/phase-4-live-check`.
+
+## Read this first: there are two rebuilds
+While Phases 1 to 3 were being built here, another Claude session rebuilt the same game on `claude/restore-live-features`, merged it to `main` and deployed it. It went live on 1 January 2027 (first deploy 03:24 UTC, current one 03:29 UTC). Building `main` gives the same main script live is serving, byte for byte.
+
+**Do not merge this branch into `main`.** They are two versions of the same work, and merging would tangle them or undo what is live. Recommendation, waiting on Hamish: keep `main` as the game, move the fixes listed below onto it, and keep these phase branches only as a reference.
+
+### Phase 4 results: original live build, `main`, and this branch
+| | `main` | This branch |
+|---|---|---|
+| Phone screens with time and dice fixed: door, Who, Eat, Records, Rules, Where, NGX off and on (canvases hidden) | Identical to the original | Eat is 25px shorter with NGX off, small differences with NGX on |
+| Judging, 20,000 random bouts | Same | Same |
+| Fighter and meal stats | Same fart range as the original (0.68 to 2.3) | **Wrong: 0.85 to 2.2.** Carried over from the old repo and missed in Phase 1 |
+| Portrait: signed out, pass, pass lost mid-bout, site down | Works | Works, plus slow site, buying and signing out |
+| Full base climb to the title | Works | Works |
+| Saves the win if you close the tab on the scorecard | No, same as the original | Yes |
+| Golden Bowl banner | Covers the stats | Top left of the bowl |
+| Escape on Records or Help, opened from Eat | Also goes back a screen | Only closes the pop-up |
+
+### Fixes worth moving to `main`
+1. Save the win as soon as the judges rule. On live, closing the tab on the scorecard loses it.
+2. Golden Bowl banner off the stats.
+3. Escape only closes the pop-up.
+4. Count a win as waiting before sending it to Portrait.
+5. The smaller ones under "Different from live on purpose".
+6. The `dev:ngx` test build, so NGX can be played without a pass.
+
+---
+Everything below describes this branch at the end of Phase 3, before the check.
 
 ## Where things stand
-The live game's source was lost. Only the compiled build survived. It is being rebuilt here from that build, so there is source to improve on again. **Live has not been touched.**
+The live game's source was lost. Only the compiled build survived. It is being rebuilt here from that build, so there is source to improve on again. This branch has not been deployed.
 
 | Phase | What | State |
 |---|---|---|
 | 1 | Base game, matching live | Built and tested by script. Needs Hamish to play it on a real phone |
 | 2 | NGX: Nurse Brenda, 12 meals, 2 golden stops, alien guest judges, on/off switch | Built and tested by script. Needs Hamish to play it on a real phone |
 | 3 | Portrait: pass check and records | Built and tested against a local copy of the real server code. Not tested on the real domain |
-| 4 | Side-by-side with live, then Hamish decides on deploying | Planned |
+| 4 | Side-by-side with live | Done, see the top |
 | 5 | Improvements | Planned |
 
 ## Playing NGX without the pass
@@ -21,7 +49,7 @@ The live game's source was lost. Only the compiled build survived. It is being r
 - A climb played in order with a reload partway, plus the final stop and title.
 - Losing, changing loadout, browser back, leaving mid-countdown, mute surviving a reload.
 - Old saves, broken saves, and saves from the live game with NGX stops in them.
-- All 64 base meal combos give the same numbers as the old repo.
+- All 64 base meal combos give the same numbers as the old repo. That was the wrong thing to compare with: live's fart range is different, see the top.
 - Desktop screens match live, minus the Portrait buttons.
 
 NGX:
@@ -77,4 +105,4 @@ Portrait, run against `portrait-api/src/worker.js` from the thefineline-site rep
 - Should Precision Snip get a way in, or go?
 
 ## Next
-Hamish plays it on a real phone. Then Phase 4: a full side-by-side with live, and Hamish decides on deploying. First thing to check on a thefineline.io address: sign in, see the pass, save a bout.
+Hamish picks which version carries on. If it's `main`, branch from it and move fixes 1 to 4 across first.
