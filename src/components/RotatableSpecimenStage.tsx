@@ -174,7 +174,8 @@ function buildSurfaceChunks(sideId: string): SurfaceChunk[] {
 interface RotatableSpecimenStageProps {
   mealProfile: ComposedMealProfile;
   playerSkinId?: PlayerSkinId;
-  variant?: 'fullscreen' | 'embedded' | 'compact';
+  /** 'display' is the log by itself: no tiles, plate, steam or controls */
+  variant?: 'fullscreen' | 'embedded' | 'compact' | 'display';
   active?: boolean;
   latestRecord?: SnipRecord | null;
   onClose?: () => void;
@@ -417,7 +418,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       ctx.clearRect(0, 0, width, height);
 
       // 1. Blit the cached tile backdrop (repainted only when the size changes)
-      if (!backdrop || backdrop.width !== width || backdrop.height !== height || backdrop.dpr !== dpr) {
+      if (variant !== 'display' && (!backdrop || backdrop.width !== width || backdrop.height !== height || backdrop.dpr !== dpr)) {
         const offscreen = backdrop?.canvas ?? document.createElement('canvas');
         offscreen.width = Math.round(width * dpr);
         offscreen.height = Math.round(height * dpr);
@@ -428,10 +429,10 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
         }
         backdrop = { canvas: offscreen, width, height, dpr };
       }
-      ctx.drawImage(backdrop.canvas, 0, 0, width, height);
+      if (backdrop) ctx.drawImage(backdrop.canvas, 0, 0, width, height);
 
       // 2. Stage Bounds & Turntable Platter
-      const isCompactMode = variant === 'compact';
+      const isCompactMode = variant === 'compact' || variant === 'display';
       const isCompactH = height < 520;
       const topY = isCompactMode ? 24 : isCompactH ? 52 : 76;
       const botReserve = isCompactMode
@@ -468,62 +469,64 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       const platterRx = Math.max(46, baseR * (isCompactMode ? 1.85 : 2.15));
       const platterRy = isCompactMode ? 10 : 16;
 
-      // Platter drop shadow
-      const platShadow = ctx.createRadialGradient(cx, platterY + 6, 8, cx, platterY + 6, platterRx * 1.15);
-      platShadow.addColorStop(0, 'rgba(34, 24, 18, 0.34)');
-      platShadow.addColorStop(1, 'rgba(34, 24, 18, 0)');
-      ctx.fillStyle = platShadow;
-      ctx.beginPath();
-      ctx.ellipse(cx, platterY + 6, platterRx * 1.15, platterRy * 1.18, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Platter outer rim thickness
-      ctx.fillStyle = '#bfb19d';
-      ctx.strokeStyle = '#4e3f35';
-      ctx.lineWidth = isCompactMode ? 1.4 : 1.8;
-      ctx.beginPath();
-      ctx.ellipse(cx, platterY + (isCompactMode ? 3 : 5), platterRx, platterRy, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Platter top surface
-      const platGrad = ctx.createLinearGradient(cx - platterRx, platterY, cx + platterRx, platterY);
-      platGrad.addColorStop(0, '#f3ebdd');
-      platGrad.addColorStop(0.5, '#fffdf7');
-      platGrad.addColorStop(1, '#dfd2be');
-      ctx.fillStyle = platGrad;
-      ctx.beginPath();
-      ctx.ellipse(cx, platterY, platterRx, platterRy, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Rotating 360° degree tick marks around platter edge
-      const tickCount = 24;
-      for (let t = 0; t < tickCount; t++) {
-        const theta = (t / tickCount) * Math.PI * 2 + rot;
-        const isMajor = t % 6 === 0;
-        const innerF = isMajor ? 0.8 : 0.88;
-        const x1 = cx + Math.sin(theta) * platterRx * innerF;
-        const y1 = platterY + Math.cos(theta) * platterRy * innerF;
-        const x2 = cx + Math.sin(theta) * platterRx * 0.96;
-        const y2 = platterY + Math.cos(theta) * platterRy * 0.96;
-        ctx.strokeStyle = isMajor ? 'rgba(69, 53, 44, 0.7)' : 'rgba(92, 74, 64, 0.34)';
-        ctx.lineWidth = isMajor ? 1.6 : 1;
+      if (variant !== 'display') {
+        // Platter drop shadow
+        const platShadow = ctx.createRadialGradient(cx, platterY + 6, 8, cx, platterY + 6, platterRx * 1.15);
+        platShadow.addColorStop(0, 'rgba(34, 24, 18, 0.34)');
+        platShadow.addColorStop(1, 'rgba(34, 24, 18, 0)');
+        ctx.fillStyle = platShadow;
         ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
+        ctx.ellipse(cx, platterY + 6, platterRx * 1.15, platterRy * 1.18, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-      // Soft ambient poo shadow on platter surface
-      const floorShadow = ctx.createRadialGradient(cx + 2, platterY + 1, 4, cx + 2, platterY + 1, baseR * 1.65);
-      floorShadow.addColorStop(0, 'rgba(30, 16, 8, 0.42)');
-      floorShadow.addColorStop(0.65, 'rgba(30, 16, 8, 0.16)');
-      floorShadow.addColorStop(1, 'rgba(30, 16, 8, 0)');
-      ctx.fillStyle = floorShadow;
-      ctx.beginPath();
-      ctx.ellipse(cx + 2, platterY + 1, baseR * 1.55, platterRy * 0.52, 0, 0, Math.PI * 2);
-      ctx.fill();
+        // Platter outer rim thickness
+        ctx.fillStyle = '#bfb19d';
+        ctx.strokeStyle = '#4e3f35';
+        ctx.lineWidth = isCompactMode ? 1.4 : 1.8;
+        ctx.beginPath();
+        ctx.ellipse(cx, platterY + (isCompactMode ? 3 : 5), platterRx, platterRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Platter top surface
+        const platGrad = ctx.createLinearGradient(cx - platterRx, platterY, cx + platterRx, platterY);
+        platGrad.addColorStop(0, '#f3ebdd');
+        platGrad.addColorStop(0.5, '#fffdf7');
+        platGrad.addColorStop(1, '#dfd2be');
+        ctx.fillStyle = platGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx, platterY, platterRx, platterRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rotating 360° degree tick marks around platter edge
+        const tickCount = 24;
+        for (let t = 0; t < tickCount; t++) {
+          const theta = (t / tickCount) * Math.PI * 2 + rot;
+          const isMajor = t % 6 === 0;
+          const innerF = isMajor ? 0.8 : 0.88;
+          const x1 = cx + Math.sin(theta) * platterRx * innerF;
+          const y1 = platterY + Math.cos(theta) * platterRy * innerF;
+          const x2 = cx + Math.sin(theta) * platterRx * 0.96;
+          const y2 = platterY + Math.cos(theta) * platterRy * 0.96;
+          ctx.strokeStyle = isMajor ? 'rgba(69, 53, 44, 0.7)' : 'rgba(92, 74, 64, 0.34)';
+          ctx.lineWidth = isMajor ? 1.6 : 1;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+
+        // Soft ambient poo shadow on platter surface
+        const floorShadow = ctx.createRadialGradient(cx + 2, platterY + 1, 4, cx + 2, platterY + 1, baseR * 1.65);
+        floorShadow.addColorStop(0, 'rgba(30, 16, 8, 0.42)');
+        floorShadow.addColorStop(0.65, 'rgba(30, 16, 8, 0.16)');
+        floorShadow.addColorStop(1, 'rgba(30, 16, 8, 0)');
+        ctx.fillStyle = floorShadow;
+        ctx.beginPath();
+        ctx.ellipse(cx + 2, platterY + 1, baseR * 1.55, platterRy * 0.52, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // 3. Sculpted Segmented Bolus Poo Geometry (Bristol Type 3-4 with natural pinched waists)
       const segCount = 26;
@@ -1103,7 +1106,8 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       ctx.strokeStyle = isSpicy ? 'rgba(216, 88, 56, 0.62)' : 'rgba(255, 250, 240, 0.66)';
       ctx.lineWidth = isCompactMode ? 1.7 : 2.2;
       ctx.lineCap = 'round';
-      for (let w = 0; w < 3; w++) {
+      const wisps = variant === 'display' ? 0 : 3;
+      for (let w = 0; w < wisps; w++) {
         const idx = Math.min(nodes.length - 1, Math.floor(((w + 1) * nodes.length) / 4));
         const n = nodes[idx];
         const side = w % 2 === 0 ? -1 : 1;
@@ -1210,6 +1214,8 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       : [starterKind, ...basePool.slice(0, 3)];
     return ordered.map((k) => CALLOUT_BY_KIND[k]);
   })();
+
+  if (variant === 'display') return <canvas ref={canvasRef} aria-hidden="true" className={className} />;
 
   return (
     <div

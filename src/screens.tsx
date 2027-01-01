@@ -10,6 +10,7 @@ export const loadPoopLogCanvas = () => importWithRetry(() => import('./component
 export const loadStrainControlPanel = () => importWithRetry(() => import('./components/StrainControlPanel'));
 export const loadScoreRevealCard = () => importWithRetry(() => import('./components/ScoreRevealCardModal'));
 export const loadJudgesScorecard = () => importWithRetry(() => import('./components/JudgesScorecardModal'));
+export const loadMedalCeremony = () => importWithRetry(() => import('./components/MedalCeremony'));
 export const loadSpecimenInspect = () => importWithRetry(() => import('./components/SpecimenInspectModal'));
 
 export const CharacterSelectList = lazyWithRetry(() =>
@@ -32,6 +33,9 @@ export const ScoreRevealCardModal = lazyWithRetry(() =>
 );
 export const JudgesScorecardModal = lazyWithRetry(() =>
   loadJudgesScorecard().then((m) => ({ default: m.JudgesScorecardModal }))
+);
+export const MedalCeremony = lazyWithRetry(() =>
+  loadMedalCeremony().then((m) => ({ default: m.MedalCeremony }))
 );
 export const HowToPlayModal = lazyWithRetry(() =>
   importWithRetry(() => import('./components/HowToPlayModal')).then((m) => ({ default: m.HowToPlayModal }))

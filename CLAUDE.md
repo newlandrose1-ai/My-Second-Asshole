@@ -22,9 +22,16 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - Locked Brenda uses `public/assets/roster/13-secret.webp`: Hamish's card with her blacked out and her name removed. The original card is untouched.
 - Still there: on tablets and desktop Gilded Servo overlaps the corners of Lava and Wok. On 320px phones the stops in a row overlap a little.
 
+### Medal ceremony
+- Plays when a title win leaves the scorecard with Next Match, then shows the championship card, which can replay it. About 33 seconds. Skip button, Escape or browser Back leaves early. Base game, not NGX.
+- `src/components/MedalCeremony.tsx`. Gold is the player, silver is the final's rival, bronze is the last different rival beaten on that climb. The log is the player's own meal, wider for a longer log.
+- The anthem is an original tune in `audio.ts` (`playAnthem`, `stopAnthem`). Muting stops it, and it does not pick up again.
+- It is not saved. The title is stored before it starts, so closing the tab only misses the show.
+
 ### Open questions for Hamish
 - Portrait keeps the highest win count, not the sum, so wins on two devices don't add up. Fixing it means changing the server.
-- No button opens Precision Snip. Give it a way in, or remove it?
+- Precision Snip is only reachable from Eat > Inspect > Precision Trial. Should it be easier to find?
+- The ceremony's podium, flags, medals and cushion are simple code-drawn shapes. Does Hamish want to draw them?
 
 ### The other rebuild
 The `claude/phase-*` branches are a second rebuild of the same game, kept for reference only. Everything worth having was moved here. Do not merge them.

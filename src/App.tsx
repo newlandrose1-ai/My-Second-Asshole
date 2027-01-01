@@ -72,6 +72,7 @@ import {
   HallOfFameModal,
   HowToPlayModal,
   JudgesScorecardModal,
+  MedalCeremony,
   ModalLoading,
   PanelLoading,
   PoopLogCanvas,
@@ -84,6 +85,7 @@ import {
   loadCharacterSelect,
   loadDietSelector,
   loadJudgesScorecard,
+  loadMedalCeremony,
   loadPoopLogCanvas,
   loadScoreRevealCard,
   loadSpecimenInspect,
@@ -96,6 +98,7 @@ import { BottomNavBar } from './components/BottomNavBar';
 import { CompetitorStallCard } from './components/CompetitorStallCard';
 import { LaunchSplashScreen } from './components/LaunchSplashScreen';
 import type { LastBoutBanner } from './components/TournamentLadder';
+import type { CeremonyDetails } from './components/MedalCeremony';
 import {
   CrownGoldIcon,
   TrophyPlungerIcon,
@@ -375,7 +378,7 @@ export default function App() {
             : gameState === 'TOURNAMENT_LADDER'
               ? [loadPoopLogCanvas, loadStrainControlPanel]
               : gameState === 'PLAYING'
-                ? [loadJudgesScorecard, loadScoreRevealCard]
+                ? [loadJudgesScorecard, loadScoreRevealCard, ...(activeLadderNode.isBoss ? [loadMedalCeremony] : [])]
                 : [];
     if (!loaders.length) return;
     const connection = (
@@ -395,7 +398,7 @@ export default function App() {
     }
     const timer = window.setTimeout(preload, 300);
     return () => window.clearTimeout(timer);
-  }, [gameState, hasPlayed, isNewClimb]);
+  }, [gameState, hasPlayed, isNewClimb, activeLadderNode.isBoss]);
   // The node and NGX state are fixed when a bout starts, so nothing can change mid-bout
   const activeBoutRef = useRef<{ ngxActive: boolean; node: LadderNode } | null>(null);
   const timerGenerationRef = useRef(0);
@@ -737,6 +740,10 @@ export default function App() {
       });
     } else setGameState('ROUND_SUMMARY');
   }, []);
+  // The medal ceremony plays once before the championship card. It can be watched again from there.
+  const [ceremony, setCeremony] = useState<CeremonyDetails | null>(null);
+  const [ceremonyPlaying, setCeremonyPlaying] = useState(false);
+  const handleCeremonyDone = useCallback(() => setCeremonyPlaying(false), []);
   // Bank the bout result once, then go where the chosen scorecard button leads
   const settledBoutRef = useRef('');
   const settleBout = useCallback(
@@ -766,6 +773,30 @@ export default function App() {
         setScoutedNodeId(null);
       }
       if (outcome.tournamentWin) {
+        const bronzeNode = defeatedLadderNodeIds
+          .map((id) => TOURNAMENT_LADDER_NODES.find((n) => n.id === id))
+          .filter((n) => n && n.competitorId !== node.competitorId)
+          .pop();
+        setCeremony({
+          fighterId: activePlayerSkin.id,
+          fighterName: activePlayerSkin.name,
+          lengthCm: evaluation.playerLengthCm,
+          weightGrams: evaluation.playerWeightGrams,
+          meal: selectedDiet,
+          silver: {
+            id: node.competitorId,
+            name: evaluation.opponentName,
+            lengthCm: evaluation.opponentLengthCm
+          },
+          bronze: bronzeNode
+            ? {
+                id: bronzeNode.competitorId,
+                name: ALL_COMPETITORS[bronzeNode.competitorId].name,
+                venue: bronzeNode.toiletStopName
+              }
+            : null
+        });
+        setCeremonyPlaying(true);
         setTournamentsWon((prev) => {
           const next = prev + 1;
           try {
@@ -805,7 +836,7 @@ export default function App() {
         setGameState(outcome.destination);
       }
     },
-    [pendingJudgeBout, defeatedLadderNodeIds, handleConfirmDiet, clearMatchTimers]
+    [pendingJudgeBout, defeatedLadderNodeIds, handleConfirmDiet, clearMatchTimers, activePlayerSkin, selectedDiet]
   );
   // A win is the player's the moment the judges rule. Store it now, so closing the tab on the
   // scorecard can't cost them the stop. settleBout writes the same values when they leave.
@@ -2363,7 +2394,17 @@ export default function App() {
             </div>
           </div>
         )}
-        {gameState === 'TOURNAMENT_WIN' && (
+        {gameState === 'TOURNAMENT_WIN' && ceremony && ceremonyPlaying && (
+          <PageBoundary fallback={<ScreenLoading />}>
+            <MedalCeremony
+              details={ceremony}
+              onDone={handleCeremonyDone}
+              soundEnabled={soundEnabled}
+              onToggleSound={handleToggleSound}
+            />
+          </PageBoundary>
+        )}
+        {gameState === 'TOURNAMENT_WIN' && !(ceremony && ceremonyPlaying) && (
           <div className="card-frame max-w-md mx-auto w-full text-center space-y-5 p-6 sm:p-8">
             <div className="flex justify-center gap-2" aria-hidden="true">
               <span className="gold-seal">◆</span>
@@ -2402,6 +2443,15 @@ export default function App() {
                 Main Menu
               </button>
             </div>
+            {ceremony && (
+              <button
+                type="button"
+                onClick={() => setCeremonyPlaying(true)}
+                className="min-h-[44px] px-4 text-xs font-mono font-bold underline text-[#8f3828] cursor-pointer"
+              >
+                Watch the ceremony again
+              </button>
+            )}
           </div>
         )}
       </main>

@@ -146,6 +146,7 @@ class SoundEngine {
   public setEnabled(next: boolean) {
     this.enabled = next;
     if (!next) {
+      this.stopAnthem();
       this.stopAmbience();
     } else {
       this.unlockAndStartAmbience();
@@ -875,6 +876,126 @@ class SoundEngine {
       osc.start(now + idx * 0.09);
       osc.stop(now + 1.0);
     });
+  }
+
+  // ---- The Anthem of the Food Court ----
+  private anthem: { out: GainNode; sources: AudioScheduledSourceNode[] } | null = null;
+
+  /** An original tune for the medal ceremony: brass, bass and a snare, about 16 seconds. */
+  playAnthem() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    this.stopAnthem();
+    const beat = 0.58;
+    const start = ctx.currentTime + 0.12;
+    const out = ctx.createGain();
+    out.gain.value = 0.9;
+    out.connect(ctx.destination);
+    const sources: AudioScheduledSourceNode[] = [];
+    this.anthem = { out, sources };
+    const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
+
+    const note = (midi: number, at: number, beats: number, level: number, type: OscillatorType, bright: number) => {
+      const t = start + at * beat;
+      const end = t + beats * beat;
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      filter.type = 'lowpass';
+      // Brass opens up as the note speaks, then settles
+      filter.frequency.setValueAtTime(bright * 0.45, t);
+      filter.frequency.linearRampToValueAtTime(bright, t + 0.09);
+      filter.frequency.linearRampToValueAtTime(bright * 0.7, end);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(level, t + 0.05);
+      gain.gain.setValueAtTime(level * 0.82, Math.max(t + 0.06, end - 0.1));
+      gain.gain.linearRampToValueAtTime(0.0001, end + 0.06);
+      filter.connect(gain);
+      gain.connect(out);
+      for (const detune of type === 'sawtooth' ? [-6, 6] : [0]) {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.value = hz(midi);
+        osc.detune.value = detune;
+        osc.connect(filter);
+        osc.start(t);
+        osc.stop(end + 0.08);
+        sources.push(osc);
+      }
+    };
+
+    // Seven bars of four: [midi note, beats]
+    const melody: [number, number][] = [
+      [65, 1], [70, 1.5], [72, 0.5], [74, 1],
+      [75, 1.5], [74, 0.5], [72, 2],
+      [70, 1], [74, 1], [77, 1.5], [75, 0.5],
+      [74, 1], [70, 1], [72, 2],
+      [79, 1.5], [77, 0.5], [75, 1], [74, 1],
+      [72, 1], [75, 0.5], [74, 0.5], [72, 1], [69, 1],
+      [70, 4]
+    ];
+    let at = 0;
+    for (const [midi, beats] of melody) {
+      note(midi, at, beats, 0.05, 'sawtooth', 2100);
+      at += beats;
+    }
+
+    const chords: [number[], number][] = [
+      [[46, 58, 62, 65], 4],
+      [[51, 58, 63, 67], 2], [[53, 57, 60, 65], 2],
+      [[46, 58, 62, 65], 2], [[43, 58, 62, 67], 2],
+      [[43, 58, 62, 67], 2], [[53, 57, 60, 65], 2],
+      [[51, 58, 63, 67], 2], [[46, 58, 62, 65], 2],
+      [[48, 60, 63, 67], 2], [[53, 57, 60, 63], 2],
+      [[46, 58, 62, 65], 4]
+    ];
+    at = 0;
+    for (const [[bass, ...inner], beats] of chords) {
+      note(bass, at, beats, 0.15, 'triangle', 900);
+      note(bass - 12, at, beats, 0.09, 'sine', 400);
+      for (const midi of inner) note(midi, at, beats, 0.017, 'sawtooth', 1100);
+      at += beats;
+    }
+
+    const noise = this.createSoftNoiseBuffer(ctx, 0.2, 0.3);
+    const snare = (atBeat: number, level: number) => {
+      const t = start + atBeat * beat;
+      const src = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      src.buffer = noise;
+      filter.type = 'highpass';
+      filter.frequency.value = 1500;
+      gain.gain.setValueAtTime(level, t);
+      gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.11);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(out);
+      src.start(t);
+      src.stop(t + 0.14);
+      sources.push(src);
+    };
+    for (let bar = 0; bar < 6; bar++) {
+      for (const hit of [0, 1, 2, 2.5, 3]) snare(bar * 4 + hit, hit === 0 ? 0.11 : 0.06);
+    }
+    // Roll into the last note
+    for (let i = 0; i < 8; i++) snare(23 + i / 8, 0.03 + i * 0.01);
+    snare(24, 0.14);
+  }
+
+  stopAnthem() {
+    const playing = this.anthem;
+    if (!playing || !this.ctx) return;
+    this.anthem = null;
+    const now = this.ctx.currentTime;
+    playing.out.gain.setValueAtTime(playing.out.gain.value, now);
+    playing.out.gain.linearRampToValueAtTime(0, now + 0.2);
+    for (const source of playing.sources) {
+      try {
+        source.stop(now + 0.22);
+      } catch {
+        // already finished
+      }
+    }
   }
 
   // Heavy thunk impact SFX on toilet bowl — or Br0d1e's printer tray eject clunk + print-complete chime!
