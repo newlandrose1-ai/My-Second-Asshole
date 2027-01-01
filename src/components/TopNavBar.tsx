@@ -1,6 +1,7 @@
 import React from 'react';
 import { Volume2, VolumeX, HelpCircle, Trophy } from 'lucide-react';
 import { GameState } from '../types/game';
+import { PORTRAIT_URL } from '../utils/portrait';
 
 interface TopNavBarProps {
   gameState: GameState;
@@ -81,6 +82,14 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               ◆ NGX {ngxOn ? `ON` : `OFF`}
             </button>
           )}
+          <a
+            href={PORTRAIT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`nav-chip gold-seal bg-[var(--accent-butter)] hover:bg-[var(--gold-soft)] font-black whitespace-nowrap focus-gold ${ngxOwned ? `hidden min-[480px]:inline-flex` : ``}`}
+          >
+            Portrait
+          </a>
           <button
             type="button"
             onClick={onOpenRecords}

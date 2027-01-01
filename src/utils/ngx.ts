@@ -14,7 +14,7 @@ import {
 //   on     - have they got it switched on?
 // It's only live when both are true. With it off, the base game must play exactly the same.
 //
-// The pass itself is checked with Portrait (Phase 3). Here we only trust the answer
+// The pass itself is checked with Portrait, in portrait.ts. Here we only trust the answer
 // that check last left on this device, and only for a week.
 
 export const NGX_PASS_URL = 'https://thefineline.io/portrait';
@@ -27,10 +27,10 @@ const REVEALED_KEY = 'msa_midwife_revealed';
 const PASS_MEMORY_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Test builds only: `npm run dev:ngx` and `build:ngx` hand everyone the pass. Never deploy one to live. */
-const PREVIEW_BUILD = import.meta.env.VITE_NGX_PREVIEW === '1';
+export const NGX_PREVIEW_BUILD = import.meta.env.VITE_NGX_PREVIEW === '1';
 
 export const loadNgxOwned = (): boolean => {
-  if (PREVIEW_BUILD) return true;
+  if (NGX_PREVIEW_BUILD) return true;
   try {
     if (localStorage.getItem(OWNED_KEY) !== '1') return false;
     const savedAt = localStorage.getItem(OWNED_AT_KEY);
@@ -48,6 +48,16 @@ export const loadNgxOwned = (): boolean => {
     return Date.now() - at < PASS_MEMORY_MS;
   } catch {
     return false;
+  }
+};
+
+/** What Portrait just told us. Only portrait.ts should call this. */
+export const saveNgxOwned = (owned: boolean) => {
+  try {
+    localStorage.setItem(OWNED_KEY, owned ? '1' : '0');
+    localStorage.setItem(OWNED_AT_KEY, String(Date.now()));
+  } catch {
+    // we'll ask again next visit
   }
 };
 

@@ -218,7 +218,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
           {bestRecords.length > 0 && confirmingClear && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="basis-full text-[11px] font-semibold text-[var(--ink-muted)]">
-                Clears records only. Titles and ladder progress survive.
+                Clears local records only — Portrait records, titles and ladder progress survive.
               </span>
               <button
                 type="button"

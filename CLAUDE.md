@@ -3,7 +3,7 @@
 Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas. **The tone never winks at the player.**
 
 ## Before any deploy
-The live game at mysecondasshole.thefineline.io is **ahead of this repo**. Its source was lost, so it is being rebuilt here in phases: read `HANDOVER.md` first. Until Phase 3 is done, deploying from this repo would take NGX and Portrait away from players who have them. The saved live build is on the `live-build-2027-01-01` branch. Pushing to main does not deploy; live is the Cloudflare Worker `msa-cloudflare-17`.
+The live game at mysecondasshole.thefineline.io was not built from this repo. Its source was lost, so it is being rebuilt here in phases: read `HANDOVER.md` first. NGX and Portrait are back in from Phase 3 on, but do not deploy until the Phase 4 check against live is done and Hamish says so. The saved live build is on the `live-build-2027-01-01` branch. Pushing to main does not deploy; live is the Cloudflare Worker `msa-cloudflare-17`.
 
 ## Commands
 ```
@@ -17,7 +17,7 @@ There are no automated tests. Play the change in a browser before saying it work
 
 ## Where things are
 - `src/App.tsx`: screens and flow. `src/components/PoopLogCanvas.tsx`: main canvas.
-- `src/utils/assEngine.ts`: contest logic. `judgesScoring.ts`: scoring. `audio.ts`: all sound. `gameData.ts`: content. `saveData.ts`: saves. `flow.ts`: where Back and Next go. `ngx.ts`: who has NGX, and the on/off switch.
+- `src/utils/assEngine.ts`: contest logic. `judgesScoring.ts`: scoring. `audio.ts`: all sound. `gameData.ts`: content. `saveData.ts`: saves. `flow.ts`: where Back and Next go. `ngx.ts`: who has NGX, and the on/off switch. `portrait.ts`: the pass check and saving records on thefineline.io.
 - `index.html` holds the loading screen; `src/main.tsx` tells it the game has started.
 
 ## Rules

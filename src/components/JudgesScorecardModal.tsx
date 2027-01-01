@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { ArrowRight, Check, Map as MapIcon, RotateCcw, Share2 } from 'lucide-react';
 import { JudgeId, JudgesEvaluationResult } from '../types/game';
 import { sounds, triggerHaptic } from '../utils/audio';
+import { PORTRAIT_URL, PortraitSync } from '../utils/portrait';
 import { useDialogFocus } from '../utils/useDialogFocus';
 import { CrownGoldIcon } from './GameIcons';
 
@@ -18,6 +19,8 @@ interface JudgesScorecardModalProps {
   fighterCardSrc?: string;
   /** What the bout scored. The gold bowl line works its share out from this. */
   boutPoints?: number;
+  /** How saving this bout to the player's Portrait is going */
+  portraitSync?: PortraitSync | null;
 }
 
 type JudgeMood = 'waiting' | 'high' | 'mid' | 'low';
@@ -301,7 +304,8 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
   onChangeLoadout,
   fighterName,
   fighterCardSrc,
-  boutPoints = 0
+  boutPoints = 0,
+  portraitSync = null
 }) => {
   // Stage progression:
   // 0: Judges reacting briefly
@@ -693,7 +697,30 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
 
         {/* 4. Share + Action Buttons (Shown only after total + win/loss verdict land) */}
         {verdictRevealed && (
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <p role="status" className="text-[11px] font-mono font-bold text-[#5c4a40] min-w-0">
+              {portraitSync === 'saving' && 'Saving to Portrait…'}
+              {portraitSync === 'saved' && '✓ Saved to your Portrait record'}
+              {portraitSync === 'signed-out' && (
+                <>
+                  Not saved —{' '}
+                  <a
+                    href={PORTRAIT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="underline text-[#8f3828] inline-flex items-center min-h-[44px] rounded-md focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
+                  >
+                    sign in on Portrait
+                  </a>{' '}
+                  to keep records; this card won't repost{won && ', but the win is queued for the next save'}
+                </>
+              )}
+              {portraitSync === 'error' &&
+                `Couldn't save to Portrait — this card won't repost next bout${
+                  won ? ', but the win is queued for the next save' : ''
+                }`}
+            </p>
             <button
               type="button"
               onClick={shareScorecard}

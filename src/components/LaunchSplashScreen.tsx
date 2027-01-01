@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, HelpCircle, Volume2, VolumeX } from 'lucide-react';
 import { sounds, triggerHaptic } from '../utils/audio';
 import { NGX_PASS_URL } from '../utils/ngx';
+import { PORTRAIT_URL } from '../utils/portrait';
 
 interface LaunchSplashScreenProps {
   onEnter: () => void;
@@ -172,6 +173,9 @@ export const LaunchSplashScreen: React.FC<LaunchSplashScreenProps> = ({
       >
         <div className="relative z-20 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
+            <a href={PORTRAIT_URL} target="_blank" rel="noopener noreferrer" className={DOOR_PILL_BUTTON}>
+              Portrait
+            </a>
             {!ngxOwned && (
               <a
                 href={NGX_PASS_URL}

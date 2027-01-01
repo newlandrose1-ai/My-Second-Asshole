@@ -1,6 +1,6 @@
 # Handover
 
-Last updated 1 January 2027, end of Phase 2. Branch: `claude/phase-2-ngx`, built on top of `claude/phase-1-base-rebuild`.
+Last updated 1 January 2027, end of Phase 3. Branch: `claude/phase-3-portrait`, built on top of `claude/phase-2-ngx`.
 
 ## Where things stand
 The live game's source was lost. Only the compiled build survived. It is being rebuilt here from that build, so there is source to improve on again. **Live has not been touched.**
@@ -9,12 +9,12 @@ The live game's source was lost. Only the compiled build survived. It is being r
 |---|---|---|
 | 1 | Base game, matching live | Built and tested by script. Needs Hamish to play it on a real phone |
 | 2 | NGX: Nurse Brenda, 12 meals, 2 golden stops, alien guest judges, on/off switch | Built and tested by script. Needs Hamish to play it on a real phone |
-| 3 | Portrait: pass check and records | Planned |
+| 3 | Portrait: pass check and records | Built and tested against a local copy of the real server code. Not tested on the real domain |
 | 4 | Side-by-side with live, then Hamish decides on deploying | Planned |
 | 5 | Improvements | Planned |
 
-## Playing NGX before the pass check exists
-`npm run dev:ngx` runs the game as if you own the pass. `npm run build:ngx` makes the same thing in `dist-ngx/`. **Never deploy `dist-ngx` to live: it gives everyone NGX for free.** The normal `npm run build` does not.
+## Playing NGX without the pass
+`npm run dev:ngx` runs the game as if you own the pass. `npm run build:ngx` makes the same thing in `dist-ngx/`. **Never deploy `dist-ngx` to live: it gives everyone NGX for free.** The normal `npm run build` does not. These test builds never talk to Portrait, so they can't put junk in real records.
 
 ## What works (run in Chromium at phone size, not on a real phone)
 - Door, Who, Eat, Where, Shit, judges, title win, new climb.
@@ -33,7 +33,15 @@ NGX:
 - The switch: asks first if you're wearing NGX picks, puts them aside, brings them back. Turning it off while on a golden stop moves you to an open one.
 - A pass remembered for more than 7 days stops counting, and the picks are put aside, not lost.
 
+Portrait, run against `portrait-api/src/worker.js` from the thefineline-site repo with a throwaway database:
+- Signed out, signed in without the pass, signed in with it. Buying it or signing out in another tab shows up as soon as you come back.
+- Site down, and site not answering (gives up after 4 seconds). The game plays on and uses the last answer for up to 7 days.
+- Losing the pass halfway through a golden bout: the bout finishes as it started, then the NGX picks are put aside.
+- What gets saved for a three-guest golden win is identical to what live sends, field for field.
+- Wins that couldn't be saved go up with the next save.
+
 ## Not tested
+- Real Portrait: a real sign-in and a real paid pass on mysecondasshole.thefineline.io. That can only happen once it's on a thefineline.io address, because the server refuses anything else.
 - A real phone: touch feel, frame rate, battery.
 - Sound by ear.
 - Precision Snip mode. The code is there, but no button opens it, here or on live.
@@ -46,7 +54,10 @@ NGX:
 - With NGX off, a golden stop no longer tells you to clear a stop you've already cleared.
 - The door's climb bar only counts stops you can play, so the base bar hasn't changed.
 
+- A win is counted as waiting before it's sent, so closing the tab mid-save can't lose it. Same keys and format.
+
 ## Already odd on live, left alone
+- Portrait wins are counted per device and the server keeps the biggest number, so 10 wins on a phone and 5 on a laptop shows 10, not 15. Two people sharing a device also share the count. Fixing it means changing the server.
 - Browser back from a bout can land on Eat instead of Where.
 - There is an empty strip under the fighter card on the returning door.
 - Long headings cut off on a phone ("EAT — FAST FOOD M…").
@@ -57,12 +68,13 @@ NGX:
 
 ## Decisions
 - Rebuild from the live build first, improve after.
-- No Portrait or thefineline.io calls until Phase 3. The NGX $5 links just open the Portrait page.
+- Talk to Portrait exactly as live does. No changes to the server, payments or the pass.
 - Like live, players without the pass see the locked ??? tile, the locked golden stops and the $5 link.
 
 ## Open questions
 - This repo is public, including the saved live build. Should it be private?
+- Should Portrait add up wins across devices?
 - Should Precision Snip get a way in, or go?
 
 ## Next
-Phase 3: Portrait. Ask `thefineline.io/api/entitlement` whether the player owns the pass, and send records to `/api/records`. The results go into `msa_ngx_owned` and `msa_ngx_owned_at`, which `src/utils/ngx.ts` already reads.
+Hamish plays it on a real phone. Then Phase 4: a full side-by-side with live, and Hamish decides on deploying. First thing to check on a thefineline.io address: sign in, see the pass, save a bout.

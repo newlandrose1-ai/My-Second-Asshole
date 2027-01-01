@@ -37,12 +37,14 @@ import {
 } from './utils/gameData';
 import { sounds, triggerHaptic } from './utils/audio';
 import { getAssProfile, composeEffectiveGameplayStats } from './utils/assEngine';
+import { checkNgxOwned, PortraitSync, saveBoutToPortrait } from './utils/portrait';
 import { evaluateChampionBoutWithJudges, rollGuestJudges } from './utils/judgesScoring';
 import {
   forgetStashedPicks,
   hasNgxPicks,
   loadNgxOn,
   loadNgxOwned,
+  NGX_PREVIEW_BUILD,
   restoreNgxPicks,
   saveNgxOn,
   stashNgxPicks
@@ -155,9 +157,27 @@ export default function App() {
   const [showInspectModal, setShowInspectModal] = useState<boolean>(false);
 
   // NGX only counts when the player owns it AND has it switched on
-  const [ngxOwned] = useState<boolean>(loadNgxOwned);
+  const [ngxOwned, setNgxOwned] = useState<boolean>(loadNgxOwned);
   const [ngxOn, setNgxOn] = useState<boolean>(loadNgxOn);
   const ngxActive = ngxOwned && ngxOn;
+
+  // Ask Portrait about the pass on the way in, and again whenever they come back to the
+  // tab, so signing in or buying it over there shows up here without a refresh
+  useEffect(() => {
+    const check = () => {
+      void checkNgxOwned().then(setNgxOwned);
+    };
+    const checkIfVisible = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    check();
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', checkIfVisible);
+    return () => {
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', checkIfVisible);
+    };
+  }, []);
 
   // Player Profile IS their Character Skin + 3-part Meal (Main + Drink + Side)
   const [savedLoadout] = useState(() => {
@@ -776,6 +796,22 @@ export default function App() {
       markClimbWon();
     }
   }, [pendingJudgeBout, defeatedLadderNodeIds, tournamentsWon]);
+
+  // Every judged bout goes to the player's Portrait once, win or lose
+  const [portraitSync, setPortraitSync] = useState<PortraitSync | null>(null);
+  const syncedRecordRef = useRef<SnipRecord | null>(null);
+  useEffect(() => {
+    if (!pendingJudgeBout?.record || NGX_PREVIEW_BUILD) return;
+    const { evaluation, node, record } = pendingJudgeBout;
+    if (syncedRecordRef.current === record) return;
+    syncedRecordRef.current = record;
+    setPortraitSync('saving');
+    void saveBoutToPortrait({ evaluation, node, record, fighter: activePlayerSkin, meal: selectedDiet }).then(
+      (result) => {
+        if (syncedRecordRef.current === record) setPortraitSync(result);
+      }
+    );
+  }, [pendingJudgeBout, activePlayerSkin, selectedDiet]);
 
   // The Push / Strain action
   const handlePushStart = useCallback(() => {
@@ -2361,6 +2397,7 @@ export default function App() {
             onRematchOnLoss={() => handleLeaveJudges('rematch')}
             onReturnToMapOnLoss={() => handleLeaveJudges('next')}
             onChangeLoadout={() => handleLeaveJudges('loadout')}
+            portraitSync={portraitSync}
             fighterName={activePlayerSkin.name}
             fighterCardSrc={ROSTER_CARD_ART[activePlayerSkin.id]}
           />

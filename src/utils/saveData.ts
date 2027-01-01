@@ -90,14 +90,26 @@ export const loadAchievements = (): string[] => {
 };
 export const saveAchievementIds = (ids: string[]) => write('msa_achievements', JSON.stringify(ids));
 
-export const loadTrophies = (): number => {
-  const raw = read('msa_trophies');
+/** A whole number, zero or more. Anything else gets tidied up. */
+const loadCount = (key: string): number => {
+  const raw = read(key);
   const value = Number(raw || 0);
   const count = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
-  if (raw !== null && raw !== String(count)) write('msa_trophies', String(count));
+  if (raw !== null && raw !== String(count)) write(key, String(count));
   return count;
 };
+export const loadTrophies = () => loadCount('msa_trophies');
 export const saveTrophies = (count: number) => write('msa_trophies', String(count));
+
+// ---- Portrait wins: how many the account has, and how many are still waiting to go up ----
+export const loadPortraitWins = () => ({
+  saved: loadCount('msa_portrait_wins'),
+  waiting: loadCount('msa_portrait_wins_pending')
+});
+export const savePortraitWins = ({ saved, waiting }: { saved: number; waiting: number }) => {
+  if (saved > 0) write('msa_portrait_wins', String(saved));
+  write('msa_portrait_wins_pending', waiting > 0 ? String(waiting) : null);
+};
 
 // ---- The climb. Survives a refresh, so closing the tab no longer costs you the ladder. ----
 export const loadDefeatedNodes = (): string[] => {
