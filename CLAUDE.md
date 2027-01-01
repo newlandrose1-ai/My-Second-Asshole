@@ -46,7 +46,10 @@ npm run build:ngx    # the same, into dist-ngx/
 ```
 **Never deploy `dist-ngx/`: it gives everyone NGX for free.** `npm run build` is not affected.
 
-There are no automated tests. Play the change in a browser before saying it works.
+There are no gameplay tests. Play the change in a browser before saying it works.
+
+## Automatic checks
+GitHub runs `.github/workflows/checks.yml` on every push to any branch: type check, test build. Cloudflare does not wait for it, so push to a branch and see it pass before merging to `main`.
 
 ## Where things are
 - `src/App.tsx`: game state and flow. `src/screens.tsx`: screens that download on demand. `src/utils/screenFlow.ts`: what Back and the scorecard buttons do.
