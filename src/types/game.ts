@@ -52,6 +52,7 @@ export interface LadderNode {
   tier: number; // 0 (Entrance Strip) -> 1 (Midtown Kitchens) -> 2 (North Market) -> 3 (Crown Atrium)
   col: number; // 0..3 horizontal ordering inside tier
   mapPos: { x: number; y: number }; // percentage coordinates on Food Court Directory map
+  phoneMapPos?: { x: number; y: number }; // where it goes on a phone, if mapPos is too tight there
   competitorId: string;
   arenaName: string; // Food Court Stall / Kitchen
   toiletStopName: string; // Specific Toilet Stop Level Title

@@ -150,6 +150,17 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
   const openCount = availableNodeIds.length;
   const nextStop = availableNodes.find((node) => node.id === activeNode.id) || availableNodes[0];
   const routeProgress = Math.min(100, (clearedStops / totalStops) * 100);
+  // Below 640px the map is too narrow for two stops in one column, so some stops have their own phone spot
+  const [isPhone, setIsPhone] = useState(() => window.matchMedia('(max-width: 639px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 639px)');
+    const update = () => setIsPhone(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  const mapPosOf = (node: LadderNode) => (isPhone && node.phoneMapPos) || node.mapPos;
+  const mapEdge = isPhone ? 38 : 46;
   const pathSegments = useMemo(() => {
     const segs: (PathSegment & { d: string })[] = [];
     const entranceOrigin = {
@@ -163,8 +174,8 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
       segs.push({
         id: `entry->${r1.id}`,
         from: entranceOrigin,
-        to: r1.mapPos,
-        d: buildCurvedPath(entranceOrigin, r1.mapPos),
+        to: mapPosOf(r1),
+        d: buildCurvedPath(entranceOrigin, mapPosOf(r1)),
         state: isR1Walked ? 'walked' : isR1Selected ? 'activeBranch' : isR1Avail ? 'openBranch' : 'locked'
       });
     }
@@ -181,9 +192,9 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
         const isSelectedBranch = isBranchFromCurrent && scoutedNode.id === child.id;
         segs.push({
           id: `${parent.id}->${child.id}`,
-          from: parent.mapPos,
-          to: child.mapPos,
-          d: buildCurvedPath(parent.mapPos, child.mapPos),
+          from: mapPosOf(parent),
+          to: mapPosOf(child),
+          d: buildCurvedPath(mapPosOf(parent), mapPosOf(child)),
           state: isWalkedEdge
             ? 'walked'
             : isSelectedBranch
@@ -200,7 +211,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
         });
       }
     return segs;
-  }, [availableNodeIds, defeatedNodeIds, scoutedNode.id]);
+  }, [availableNodeIds, defeatedNodeIds, scoutedNode.id, isPhone]);
   const displayLengthCm = lastBoutBanner ? lastBoutBanner.lengthCm : bestLengthCm;
   const displayPoints = lastBoutBanner ? lastBoutBanner.points : bestScorePts;
   const statusLabel =
@@ -1109,8 +1120,8 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   onClick={() => handleTapStop(node)}
                   aria-pressed={isScouted}
                   style={{
-                    left: `clamp(46px, ${node.mapPos.x}%, calc(100% - 46px))`,
-                    top: `clamp(64px, ${node.mapPos.y}%, calc(100% - 64px))`
+                    left: `clamp(${mapEdge}px, ${mapPosOf(node).x}%, calc(100% - ${mapEdge}px))`,
+                    top: `clamp(64px, ${mapPosOf(node).y}%, calc(100% - 64px))`
                   }}
                   aria-label={`${node.toiletStopName} vs ${opp.name} (${opp.poopBuildName})${isScouted ? ', selected' : ''}`}
                   className={`map-stop absolute -translate-x-1/2 z-20 w-[68px] sm:w-[98px] md:w-[110px] rounded-2xl border-2 px-1 py-1.5 sm:px-2 sm:py-2 text-center transition-[transform,filter,opacity,border-color] duration-150 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px] hover:brightness-[1.04] hover:shadow-[0_10px_22px_rgba(59,44,34,0.28)] active:scale-95 ${node.goldenToilet ? 'golden-stop' : ''} ${node.goldenToilet ? `bg-gradient-to-b from-[#fff3c4] via-[#f6e59d] to-[#eec95c] border-[#a88227] shadow-[0_8px_20px_rgba(217,164,56,0.45)] ${r ? 'ring-3 ring-[#c0392b]/60' : isActiveBranch ? 'ring-4 ring-[#d95848]/60' : isScouted ? 'ring-3 ring-[#a88227]/60' : 'ring-2 ring-[#f6e59d]/70'}` : r ? (isScouted ? 'bg-[#f6e59d] border-[#c9973f] ring-3 ring-[#c0392b]/50 shadow-[inset_0_0_0_2px_#fffaf0,0_4px_0_rgba(74,46,32,0.22)]' : 'bg-[#f6e59d]/80 border-[#c9973f] shadow-[0_4px_0_rgba(74,46,32,0.22)]') : isActiveBranch ? 'venue-cream-card border-[#c0392b] ring-4 ring-[#c9973f]/55 shadow-[inset_0_0_0_2px_#c9973f,0_8px_18px_rgba(74,46,32,0.30)]' : isAvailable ? (isScouted ? 'venue-cream-card border-[#c9973f] ring-3 ring-[#c0392b]/45 shadow-[0_4px_0_rgba(74,46,32,0.22)]' : 'venue-cream-card border-[#c9973f] hover:border-[#c0392b] shadow-[0_4px_0_rgba(74,46,32,0.22)]') : isScouted ? 'bg-[#efe7d6] border-[#8a7a63] ring-3 ring-[#c9973f]/50 shadow-[0_4px_0_rgba(74,46,32,0.22)] saturate-[0.45]' : 'bg-[#e9e0cd]/95 border-[#b3a58d] opacity-85 hover:opacity-100 hover:border-[#8a7a63] saturate-[0.45]'} ${isActiveBranch ? 'animate-pulse' : ''} ${isScouted ? '-translate-y-[calc(50%+2px)]' : '-translate-y-1/2'}`}

@@ -16,6 +16,12 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - A Portrait win is counted as waiting before it is sent, so the app being killed mid-save can't lose it.
 - The scorecard tightens up with any guest judge, so the buttons don't push the total off a phone screen. Alien judge text is dark enough to read. The map shows the real judge total (54/60), not always "/30".
 
+### Phone fixes (Phase 5)
+- Stops can have a `phoneMapPos` in `gameData.ts`, used below 640px. Gilded Servo sits in the Pizza, Arcade and Wok row there, so nothing covers Lava or Wok.
+- Brenda's reveal banner is pinned under the top bar and closes after 4 seconds.
+- Locked Brenda uses `public/assets/roster/13-secret.webp`: Hamish's card with her blacked out and her name removed. The original card is untouched.
+- Still there: on tablets and desktop Gilded Servo overlaps the corners of Lava and Wok. On 320px phones the stops in a row overlap a little.
+
 ### Open questions for Hamish
 - Portrait keeps the highest win count, not the sum, so wins on two devices don't add up. Fixing it means changing the server.
 - No button opens Precision Snip. Give it a way in, or remove it?

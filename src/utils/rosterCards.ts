@@ -17,6 +17,9 @@ export const ROSTER_CARDS: Record<PlayerSkinId, string> = {
   midwife: '/assets/roster/13-nurse-brenda.webp'
 };
 
+// Nurse Brenda's own card with her blacked out and her name removed, for before she's revealed.
+export const SECRET_CARD = '/assets/roster/13-secret.webp';
+
 const preloaded = new Set<string>();
 
 export function preloadRosterCard(skinId: PlayerSkinId) {

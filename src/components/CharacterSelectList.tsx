@@ -7,7 +7,7 @@ import { getAssProfile } from '../utils/assEngine';
 import { sounds, triggerHaptic } from '../utils/audio';
 import { PLAYER_SKINS, getPlayerSkin } from '../utils/gameData';
 import { PORTRAIT_URL, isNgxActive, isNgxOwnedCached } from '../utils/portrait';
-import { ROSTER_CARDS, preloadRosterCard } from '../utils/rosterCards';
+import { ROSTER_CARDS, SECRET_CARD, preloadRosterCard } from '../utils/rosterCards';
 import { CharacterPortraitCircle } from './GameIcons';
 
 interface CharacterSelectListProps {
@@ -27,12 +27,13 @@ interface RosterCardProps {
   className?: string;
   imgClassName?: string;
   eager?: boolean;
+  secret?: boolean;
 }
 
 // The drawn card, or the coded portrait if the image fails to load.
-const RosterCard: React.FC<RosterCardProps> = ({ skinId, alt, className, imgClassName, eager }) => {
+const RosterCard: React.FC<RosterCardProps> = ({ skinId, alt, className, imgClassName, eager, secret }) => {
   const [failed, setFailed] = useState(false);
-  const src = ROSTER_CARDS[skinId];
+  const src = secret ? SECRET_CARD : ROSTER_CARDS[skinId];
   useEffect(() => {
     setFailed(false);
   }, [src]);
@@ -180,7 +181,6 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
     const tile = secretTileRef.current;
     if (!tile) return;
     let revealTimer: number | undefined;
-    let bannerTimer: number | undefined;
     const reveal = () => {
       setIsRevealing(true);
       setShowRevealBanner(true);
@@ -193,7 +193,6 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
           localStorage.setItem('msa_midwife_revealed', '1');
         } catch {}
       }, 350);
-      bannerTimer = window.setTimeout(() => setShowRevealBanner(false), 4e3);
     };
     if (typeof IntersectionObserver > 'u') reveal();
     else {
@@ -212,14 +211,18 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
       return () => {
         observer.disconnect();
         window.clearTimeout(revealTimer);
-        window.clearTimeout(bannerTimer);
       };
     }
     return () => {
       window.clearTimeout(revealTimer);
-      window.clearTimeout(bannerTimer);
     };
   }, [ngxActive, midwifeRevealed]);
+  // Its own timer: the reveal above finishes first, and its cleanup would cancel this one
+  useEffect(() => {
+    if (!showRevealBanner) return;
+    const timer = window.setTimeout(() => setShowRevealBanner(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [showRevealBanner]);
   const isStandalonePage = !!onConfirm;
   const activeSkin = getPlayerSkin(playerSkinId);
   const activeAss = getAssProfile(activeSkin.id);
@@ -488,16 +491,19 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
           </div>
         </div>
       </div>
-      {showRevealBanner && (
-        <button
-          type="button"
-          onClick={() => setShowRevealBanner(false)}
-          aria-label="Dismiss reveal banner"
-          className="relative z-10 w-full min-h-[44px] rounded-2xl card-frame-sm px-4 py-2.5 text-center font-display font-black text-[#6e1f14] animate-panel-pop cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
-        >
-          ◆ SECRET FIGHTER REVEALED — NURSE BRENDA
-        </button>
-      )}
+      {/* Pinned under the top bar, because on a phone Brenda's tile is well below the top of the roster */}
+      {showRevealBanner &&
+        createPortal(
+          <button
+            type="button"
+            onClick={() => setShowRevealBanner(false)}
+            aria-label="Dismiss reveal banner"
+            className="fixed top-[60px] inset-x-3 mx-auto max-w-xl z-50 min-h-[52px] rounded-2xl card-frame-sm px-4 py-2.5 text-center font-display font-black text-[#6e1f14] animate-panel-pop cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
+          >
+            ◆ SECRET FIGHTER REVEALED — NURSE BRENDA
+          </button>,
+          document.body
+        )}
       <div className="relative z-10 grid grid-cols-4 lg:grid-cols-7 gap-1.5 sm:gap-2.5">
         {roster.map((skin, index) => {
           const isSelected = playerSkinId === skin.id;
@@ -548,9 +554,10 @@ export const CharacterSelectList: React.FC<CharacterSelectListProps> = ({
               )}
               <RosterCard
                 skinId={skin.id}
+                secret={hidden}
                 alt={hidden ? 'Secret fighter' : `${skin.name} roster card`}
                 className={`w-full aspect-square rounded-lg border-2 overflow-hidden transition-transform duration-100 ${isSelected ? 'scale-[1.03] border-[#c9973f] ring-1 ring-[#c0392b]' : 'border-[#c9973f]/60 group-hover:scale-[1.03]'}`}
-                imgClassName={`scale-[1.18] origin-top ${hidden ? 'brightness-0 contrast-200 opacity-90' : isRevealing && skin.id === 'midwife' ? 'midwife-reveal-flip' : ''}`}
+                imgClassName={`scale-[1.18] origin-top ${isRevealing && skin.id === 'midwife' ? 'midwife-reveal-flip' : ''}`}
               />
               <div className="w-full min-w-0 mt-0.5 rounded-b-[6px] border-t-2 border-[#c9973f]/70 bg-[#f7ecd2] px-0.5 py-1">
                 <div className="name-treatment text-[10px] sm:text-[12.5px] leading-tight line-clamp-2 break-words">
