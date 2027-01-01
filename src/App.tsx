@@ -37,6 +37,7 @@ import { getAssProfile, composeEffectiveGameplayStats } from './utils/assEngine'
 import { evaluateChampionBoutWithJudges, rollGuestJudgeCount } from './utils/judgesScoring';
 import {
   checkNgxOwned,
+  NGX_PREVIEW_BUILD,
   isNgxActive,
   isNgxOwnedCached,
   isNgxSwitchedOn,
@@ -792,7 +793,8 @@ export default function App() {
           goldenAscended: record?.goldenAscended,
           opponentName: evaluation.opponentName,
           opponentLengthCm: evaluation.opponentLengthCm,
-          judgeScore: evaluation.totalScore
+          judgeScore: evaluation.totalScore,
+          judgeMax: evaluation.maxTotal
         });
       if (outcome.destination === 'REMATCH') {
         handleConfirmDiet(outcome.tournamentWin ? TOURNAMENT_LADDER_NODES[0] : node);
@@ -805,11 +807,39 @@ export default function App() {
     },
     [pendingJudgeBout, defeatedLadderNodeIds, handleConfirmDiet, clearMatchTimers]
   );
+  // A win is the player's the moment the judges rule. Store it now, so closing the tab on the
+  // scorecard can't cost them the stop. settleBout writes the same values when they leave.
+  useEffect(() => {
+    if (!pendingJudgeBout?.evaluation.won) return;
+    const { node } = pendingJudgeBout;
+    const outcome = resolveBoutExit({
+      won: true,
+      isBoss: !!node.isBoss,
+      nodeId: node.id,
+      nextIds: node.nextIds,
+      defeatedNodeIds: defeatedLadderNodeIds,
+      firstNodeId: TOURNAMENT_LADDER_NODES[0].id,
+      exit: 'next'
+    });
+    try {
+      localStorage.setItem('msa_ladder_defeated', JSON.stringify(outcome.defeatedNodeIds));
+      if (outcome.selectedNodeId) {
+        localStorage.setItem('msa_ladder_selected', outcome.selectedNodeId);
+      }
+      if (outcome.tournamentWin) {
+        localStorage.setItem('msa_trophies', String(tournamentsWon + 1));
+        localStorage.removeItem('msa_has_played');
+        localStorage.setItem('msa_new_climb', '1');
+      }
+    } catch {
+      // ignore
+    }
+  }, [pendingJudgeBout, defeatedLadderNodeIds, tournamentsWon]);
   // Send each tournament result to the player's Portrait, once. Wins that fail to send are kept and retried.
   const portraitSyncedRef = useRef('');
   const [portraitSync, setPortraitSync] = useState<PortraitSaveStatus | null>(null);
   useEffect(() => {
-    if (!pendingJudgeBout) return;
+    if (!pendingJudgeBout || NGX_PREVIEW_BUILD) return;
     const { evaluation, node, record: record } = pendingJudgeBout;
     const boutKey = `${record?.timestamp ?? 0}:${evaluation.totalScore}:${evaluation.opponentName}`;
     if (portraitSyncedRef.current === boutKey) return;
@@ -824,6 +854,14 @@ export default function App() {
     const savedWins = loadSavedCount('msa_portrait_wins');
     const pendingWins = loadSavedCount('msa_portrait_wins_pending');
     const totalWins = savedWins + pendingWins + +!!evaluation.won;
+    // Count the win as waiting before sending it, so closing the tab mid-save can't lose it.
+    if (evaluation.won) {
+      try {
+        localStorage.setItem('msa_portrait_wins_pending', String(pendingWins + 1));
+      } catch {
+        // ignore
+      }
+    }
     setPortraitSync('saving');
     savePortraitRecords(
       {
@@ -869,8 +907,6 @@ export default function App() {
         if (status === 'saved') {
           localStorage.setItem('msa_portrait_wins', String(totalWins));
           localStorage.removeItem('msa_portrait_wins_pending');
-        } else if (evaluation.won) {
-          localStorage.setItem('msa_portrait_wins_pending', String(pendingWins + 1));
         }
       } catch {
         // ignore

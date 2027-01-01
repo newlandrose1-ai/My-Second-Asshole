@@ -331,7 +331,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
   const { judges, totalScore, maxTotal, winThreshold, won, isPerfect } = evaluation;
   const totalRevealed = revealStage >= judges.length + 1;
   const revealDone = revealStage >= judges.length + 2;
-  const isCrowded = judges.length >= 5;
+  const isCrowded = judges.length > 3;
   const handleSkipReveal = () => {
     if (revealDone) return;
     revealTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -485,7 +485,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
             return (
               <div
                 key={e.judgeId}
-                className={`rounded-2xl border-2 ${isCrowded ? 'p-1.5 gap-1' : 'p-2 gap-2'} sm:p-3 sm:gap-2 flex flex-col justify-between items-center text-center shadow-xs min-w-0 ${judges.length === 5 ? `col-span-2 ${idx === 3 ? 'col-start-2' : ''}` : ''} ${e.isGuest ? 'alien-guest-card bg-[#1c2b1a] border-[#65a30d] text-[#d9f99d]' : 'bg-[#fffaf0] border-[#c9973f]'}`}
+                className={`rounded-2xl border-2 ${isCrowded ? 'p-1.5 gap-1' : 'p-2 gap-2'} sm:p-3 sm:gap-2 flex flex-col justify-between items-center text-center shadow-xs min-w-0 ${judges.length === 5 ? `col-span-2 ${idx === 3 ? 'col-start-2' : ''}` : ''} ${e.isGuest ? 'alien-guest-card' : 'bg-[#fffaf0] border-[#c9973f]'}`}
               >
                 <div className="w-full space-y-1">
                   {e.isGuest ? (
@@ -504,12 +504,12 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                     />
                   )}
                   <div
-                    className={`${isCrowded ? 'text-[11px]' : 'text-xs'} sm:text-sm font-display font-bold leading-tight truncate ${e.isGuest ? 'alien-glyphs text-[#ecfccb]' : 'text-[#2b211c]'}`}
+                    className={`${isCrowded ? 'text-[11px]' : 'text-xs'} sm:text-sm font-display font-bold leading-tight truncate ${e.isGuest ? 'alien-glyphs text-[#2b211c]' : 'text-[#2b211c]'}`}
                   >
                     {e.name}
                   </div>
                   <div
-                    className={`text-[10px] font-mono font-bold uppercase tracking-tight truncate ${isCrowded ? 'hidden sm:block' : ''} ${e.isGuest ? 'text-[#a3e635]' : 'text-[#6e5849]'}`}
+                    className={`text-[10px] font-mono font-bold uppercase tracking-tight truncate ${isCrowded ? 'hidden sm:block' : ''} ${e.isGuest ? 'text-[#3f6212]' : 'text-[#6e5849]'}`}
                   >
                     {e.title}
                   </div>
@@ -537,13 +537,13 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                         }}
                       >
                         <span
-                          className={`${e.isGuest ? 'alien-glyphs text-2xl sm:text-3xl' : `${isCrowded ? 'text-2xl' : 'text-4xl'} sm:text-[40px]`} font-mono font-black leading-none tabular-nums ${e.isGuest && e.score === 10 ? 'text-[#4d7c0f] drop-shadow-[0_0_10px_rgba(163,230,53,0.95)]' : ''}`}
+                          className={`${e.isGuest ? `alien-glyphs ${isCrowded ? 'text-base' : 'text-2xl'} sm:text-2xl` : `${isCrowded ? 'text-2xl' : 'text-4xl'} sm:text-[40px]`} font-mono font-black leading-none tabular-nums ${e.isGuest && e.score === 10 ? 'text-[#4d7c0f] drop-shadow-[0_0_10px_rgba(163,230,53,0.95)]' : ''}`}
                         >
                           {e.isGuest ? e.glyphScore : e.score}
                         </span>
                       </div>
                       <div
-                        className={`${e.isGuest ? 'alien-glyphs text-[9px]' : 'text-[10px]'} font-mono font-bold mt-1.5 tabular-nums whitespace-nowrap ${e.isGuest ? 'text-[#bef264]' : 'text-[#8f3828]'}`}
+                        className={`${e.isGuest ? 'alien-glyphs text-[9px]' : 'text-[10px]'} font-mono font-bold mt-1.5 tabular-nums whitespace-nowrap ${e.isGuest ? 'text-[#3f6212]' : 'text-[#8f3828]'}`}
                       >
                         {e.isGuest
                           ? e.score === 10
@@ -557,10 +557,10 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                   ) : (
                     <div className="flex flex-col items-center">
                       <div
-                        className={`${isCrowded ? 'w-12 h-12' : 'w-[72px] h-[72px]'} sm:w-20 sm:h-20 rounded-full border-2 border-dashed ${e.isGuest ? 'border-[#65a30d]/70 bg-[#16240f]/60' : 'border-[#c9973f] bg-[#f7ecd2]'} flex items-center justify-center px-1`}
+                        className={`${isCrowded ? 'w-12 h-12' : 'w-[72px] h-[72px]'} sm:w-20 sm:h-20 rounded-full border-2 border-dashed ${e.isGuest ? 'border-[#65a30d] bg-[#f7ecd2]' : 'border-[#c9973f] bg-[#f7ecd2]'} flex items-center justify-center px-1`}
                       >
                         <span
-                          className={`text-[11px] font-display font-bold text-center leading-tight ${e.isGuest ? 'text-[#a3b18a]' : 'text-[#7c6556]'}`}
+                          className={`text-[11px] font-display font-bold text-center leading-tight ${e.isGuest ? 'text-[#3f6212]' : 'text-[#7c6556]'}`}
                         >
                           {revealStage === 0 ? 'Judging...' : 'Ready'}
                         </span>
@@ -577,19 +577,19 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                   {cardLifted ? (
                     <>
                       <div
-                        className={`${isCrowded ? 'text-[9.5px]' : 'text-[10.5px]'} font-display font-bold leading-tight truncate ${e.isGuest ? 'text-[#d9f99d]' : 'text-[#a84234]'}`}
+                        className={`${isCrowded ? 'text-[9.5px]' : 'text-[10.5px]'} font-display font-bold leading-tight truncate ${e.isGuest ? 'text-[#3f6212]' : 'text-[#a84234]'}`}
                       >
                         “{e.reactionLine}”
                       </div>
                       <div
-                        className={`${isCrowded ? 'text-[9px]' : 'text-[9.5px]'} font-mono leading-tight truncate mt-0.5 ${e.isGuest ? 'text-[#bef264]/85' : 'text-[#5c4a40]'}`}
+                        className={`${isCrowded ? 'text-[9px]' : 'text-[9.5px]'} font-mono leading-tight truncate mt-0.5 ${e.isGuest ? 'text-[#4a3931]' : 'text-[#5c4a40]'}`}
                       >
                         {e.breakdownNote}
                       </div>
                     </>
                   ) : (
                     <div
-                      className={`${isCrowded ? 'text-[9px]' : 'text-[10px]'} font-mono truncate ${e.isGuest ? 'text-[#a3b18a]' : 'text-[#7c6556]'}`}
+                      className={`${isCrowded ? 'text-[9px]' : 'text-[10px]'} font-mono truncate ${e.isGuest ? 'text-[#3f6212]' : 'text-[#7c6556]'}`}
                     >
                       {e.criterion}
                     </div>

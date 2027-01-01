@@ -12,13 +12,27 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 ### Fixed after the rebuild
 - The "GOLDEN BOWL +10%" banner is back at the top left of the bowl.
 - Keys pressed in a pop-up no longer reach the screen behind it (door, Who, Eat). New screens with keyboard controls should call `keyBelongsToDialog` first.
+- A win is stored as soon as the judges rule, so closing the tab on the scorecard no longer loses the stop or the title. `settleBout` writes the same values when the player leaves.
+- A Portrait win is counted as waiting before it is sent, so the app being killed mid-save can't lose it.
+- The scorecard tightens up with any guest judge, so the buttons don't push the total off a phone screen. Alien judge text is dark enough to read. The map shows the real judge total (54/60), not always "/30".
+
+### Open questions for Hamish
+- Portrait keeps the highest win count, not the sum, so wins on two devices don't add up. Fixing it means changing the server.
+- No button opens Precision Snip. Give it a way in, or remove it?
+
+### The other rebuild
+The `claude/phase-*` branches are a second rebuild of the same game, kept for reference only. Everything worth having was moved here. Do not merge them.
 
 ## Commands
 ```
 npm install
 npm run lint         # typecheck
 npm run build        # into dist/
+npm run dev:ngx      # test build: plays as if NGX is owned, never talks to Portrait
+npm run build:ngx    # the same, into dist-ngx/
 ```
+**Never deploy `dist-ngx/`: it gives everyone NGX for free.** `npm run build` is not affected.
+
 There are no automated tests. Play the change in a browser before saying it works.
 
 ## Where things are

@@ -6,6 +6,9 @@ const NGX_OWNED_AT_KEY = 'msa_ngx_owned_at';
 const NGX_ON_KEY = 'msa_ngx_on';
 const OWNED_CACHE_MS = 7 * 24 * 60 * 60 * 1000;
 
+// Test builds (npm run dev:ngx) play as if NGX is owned, and never talk to Portrait.
+export const NGX_PREVIEW_BUILD = import.meta.env.VITE_NGX_PREVIEW === '1';
+
 export const PORTRAIT_URL = 'https://thefineline.io/portrait';
 
 function fetchWithTimeout(url: string, init: RequestInit, ms = 4000): Promise<Response> {
@@ -15,6 +18,7 @@ function fetchWithTimeout(url: string, init: RequestInit, ms = 4000): Promise<Re
 }
 
 export function isNgxOwnedCached(): boolean {
+  if (NGX_PREVIEW_BUILD) return true;
   try {
     if (localStorage.getItem(NGX_OWNED_KEY) !== '1') return false;
     const savedAt = localStorage.getItem(NGX_OWNED_AT_KEY);
@@ -56,6 +60,7 @@ let latestEntitlementCheck = 0;
 
 // Ask the server whether the signed-in Portrait account owns NGX. Only the newest check counts.
 export async function checkNgxOwned(): Promise<boolean> {
+  if (NGX_PREVIEW_BUILD) return true;
   const check = ++latestEntitlementCheck;
   const isStale = () => check !== latestEntitlementCheck;
   try {

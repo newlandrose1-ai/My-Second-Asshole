@@ -16,6 +16,7 @@ export interface LastBoutBanner {
   opponentName: string;
   opponentLengthCm: number;
   judgeScore?: number;
+  judgeMax?: number;
 }
 
 interface PathSegment {
@@ -343,7 +344,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               {' ('}
               {lastBoutBanner.judgeScore === undefined
                 ? `${lastBoutBanner.opponentLengthCm.toFixed(1)} cm`
-                : `${lastBoutBanner.judgeScore}/30`}
+                : `${lastBoutBanner.judgeScore}/${lastBoutBanner.judgeMax ?? 30}`}
               )
             </span>
           )}
