@@ -34,6 +34,7 @@ import {
 } from './utils/gameData';
 import { sounds, triggerHaptic } from './utils/audio';
 import { getAssProfile, composeEffectiveGameplayStats } from './utils/assEngine';
+import { RIVAL_PACING, finishRival, stepRival } from './utils/rivalPacing';
 import { evaluateChampionBoutWithJudges, rollGuestJudgeCount } from './utils/judgesScoring';
 import {
   checkNgxOwned,
@@ -729,7 +730,10 @@ export default function App() {
     setAwaitingFlush(false);
     if (gameModeRef.current === 'TOURNAMENT') {
       const rec = lastSnipRecordRef.current;
-      const opponent = competitorsRef.current[0];
+      // The judges only sit once both logs are done
+      const rival: Competitor | undefined = competitorsRef.current[0];
+      const opponent = rival && finishRival(rival);
+      if (opponent && opponent !== rival) setCompetitors([opponent]);
       const bout = activeBoutRef.current;
       const node = bout?.node ?? activeLadderNodeRef.current;
       const finalRecord = rec ?? {
@@ -1555,58 +1559,10 @@ export default function App() {
           ? prevEmotions
           : (setQualityScore((q) => Math.min(100, q + 3.5)), [...prevEmotions, nextExpr])
       );
-      if (gameMode === 'TOURNAMENT') {
-        setCompetitors((prevCompetitors) =>
-          prevCompetitors.map((comp) => {
-            if (comp.status === 'snipped' || comp.status === 'snapped') return comp;
-            const oppProfile = composeMealProfile(comp.mealSelection);
-            const isBotPushing = Math.random() < 0.85;
-            let newLength = comp.currentLength;
-            let newTension = comp.tension;
-            let newStatus: Competitor['status'] = comp.status;
-            if (isBotPushing) {
-              newStatus = 'pushing';
-              newLength += comp.pushSpeed * 0.05 * (0.8 + Math.random() * 0.4);
-              newTension += 1.4 * oppProfile.tensionRiseMult * (1 + newLength / 35);
-            } else {
-              newTension = Math.max(0, newTension - 2);
-            }
-            const newWeight = newLength * 12 * oppProfile.bonusWeightMult;
-            if (newLength >= comp.tensileLimit || newTension >= 100)
-              return {
-                ...comp,
-                status: 'snapped',
-                currentLength: Number((newLength * 0.35).toFixed(1)),
-                currentWeight: Number((newWeight * 0.35).toFixed(1)),
-                dialogue: 'Darn it! Lost my continuous piece!',
-                score: Math.round(newLength * 5)
-              };
-            if (newLength >= comp.targetLength || (newTension > 85 && Math.random() < 0.4)) {
-              const score = Math.round(newLength * 20 + newWeight * 0.9 + 120);
-              return {
-                ...comp,
-                status: 'snipped',
-                currentLength: Number(newLength.toFixed(1)),
-                currentWeight: Number(newWeight.toFixed(1)),
-                dialogue: `Snipped clean at ${newLength.toFixed(1)} cm!`,
-                score
-              };
-            }
-            return {
-              ...comp,
-              status: newStatus,
-              currentLength: newLength,
-              currentWeight: newWeight,
-              tension: newTension
-            };
-          })
-        );
-      }
     }, 50);
     return () => clearInterval(interval);
   }, [
     gameState,
-    gameMode,
     isPushing,
     isFarting,
     isSnipping,
@@ -1618,6 +1574,22 @@ export default function App() {
     triggerPrematureSnap,
     playerSkinId
   ]);
+  // The rival starts on the whistle and plays out their own bout, even if the player is done first
+  const rivalStatus = competitors[0]?.status;
+  const rivalRunning =
+    gameState === 'PLAYING' &&
+    gameMode === 'TOURNAMENT' &&
+    startCountdown === 0 &&
+    !pendingJudgeBout &&
+    (rivalStatus === 'ready' || rivalStatus === 'pushing');
+  useEffect(() => {
+    if (!rivalRunning) return;
+    const interval = setInterval(
+      () => setCompetitors((rivals) => rivals.map((rival) => stepRival(rival))),
+      RIVAL_PACING.tickSec * 1000
+    );
+    return () => clearInterval(interval);
+  }, [rivalRunning]);
   const navStateRef = useRef({
     gameState,
     showHelp: showHelp,

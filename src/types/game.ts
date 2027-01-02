@@ -42,6 +42,7 @@ export interface Competitor {
   tension: number; // 0 - 100%
   status: 'ready' | 'pushing' | 'snipped' | 'snapped';
   snipTime?: number;
+  easing?: boolean; // letting strain off between pushes
   isPlayer?: boolean;
   score: number;
   dialogue: string;
