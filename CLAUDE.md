@@ -78,6 +78,7 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - Planned, not started: tone pass list.
 
 ### Open questions for Hamish
+- The mall has no name since "Westfield" came out. Does it need a made-up one? Real company names and "Olympic" stay out of anything players see.
 - Should reckless and greedy rivals sometimes snap? `personality` is in the data but nothing uses it.
 - Should holding fart on its own keep growing the log, or only while there is strain to let off?
 - Portrait keeps the highest win count, not the sum, so wins on two devices don't add up. Fixing it means changing the server.

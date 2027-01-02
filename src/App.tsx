@@ -1800,7 +1800,7 @@ export default function App() {
     } else {
       judgeGrade = '?';
       judgeHeadline = 'Specimen Ready · Present to Judges';
-      judgeSubtext = `vs ${opp?.name || 'Rival'} · ${boutNgxActive ? '3 judges + alien guests' : '3 Olympic judges'} score after flush`;
+      judgeSubtext = `vs ${opp?.name || 'Rival'} · ${boutNgxActive ? '3 judges + alien guests' : '3 judges'} score after flush`;
     }
   } else {
     const errCm = inspectedRecord?.precisionErrorCm ?? Math.abs(inspectedLengthCm - precisionTargetCm);

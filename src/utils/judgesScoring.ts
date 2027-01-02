@@ -7,7 +7,7 @@ import {
 import { composeMealProfile } from './gameData';
 
 /**
- * Tunable Post-Poop Olympic Judges Scoring Configuration.
+ * Tunable Post-Poop Judges Scoring Configuration.
  * Provisional values — intended for playtest balancing without altering core poop physics.
  */
 export const JUDGES_SCORING_CONFIG = {

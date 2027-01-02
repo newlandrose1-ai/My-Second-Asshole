@@ -1319,7 +1319,7 @@ export const TOURNAMENT_STAGES: StageConfig[] = [
     id: 3,
     name: 'Round 3: Title Eliminator',
     subtitle: 'Gatekeeper before the throne',
-    location: 'Olympic Wellness Pavilion',
+    location: 'Wellness Pavilion',
     opponentIds: ['fiber_fiona'],
     ambientColor: 'from-yellow-100 to-amber-200',
     waterDepthCm: 56

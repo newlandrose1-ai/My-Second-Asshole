@@ -441,7 +441,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
             <span className="inline-flex items-center gap-1.5 font-bold text-[#2b211c] min-w-0">
               <CompassIcon className="w-3.5 h-3.5 text-[#a84234]" />
               <span className="sm:truncate">
-                Westfield Food Court Floorplan<span className="hidden sm:inline"> · Level 2 Restrooms</span>
+                Food Court Floorplan<span className="hidden sm:inline"> · Level 2 Restrooms</span>
               </span>
             </span>
             <span className="text-[#a93226] font-bold whitespace-nowrap sm:hidden">← Swipe →</span>
@@ -499,7 +499,7 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                 fill="#7a6452"
                 transform="rotate(-90 91 34.5)"
               >
-                WESTFIELD ANCHOR WING
+                ANCHOR WING
               </text>
               <line
                 x1="2.5"

@@ -4631,7 +4631,7 @@ class SoundEngine {
     return this.snapshot;
   }
 
-  // Olympic Judges: brief attentive murmur/chirp before lifting scorecards
+  // Judges: brief attentive murmur/chirp before lifting scorecards
   playJudgeReact() {
     const ctx = this.getContext();
     if (!ctx) return;
@@ -4653,7 +4653,7 @@ class SoundEngine {
     });
   }
 
-  // Olympic Judges: snappy placard snap + ascending bell per judge (0, 1, 2)
+  // Judges: snappy placard snap + ascending bell per judge (0, 1, 2)
   playJudgeCardLift(judgeIndex: number, score: number) {
     const ctx = this.getContext();
     if (!ctx) return;
@@ -4689,7 +4689,7 @@ class SoundEngine {
     bell.stop(now + 0.36);
   }
 
-  // Olympic Judges: cumulative /30 slam + crowd chord (win) or comic brass drop (loss)
+  // Judges: cumulative /30 slam + crowd chord (win) or comic brass drop (loss)
   playJudgeVerdict(won: boolean, isPerfect: boolean = false) {
     const ctx = this.getContext();
     if (!ctx) return;

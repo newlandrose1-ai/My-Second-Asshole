@@ -638,7 +638,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <div className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#5c4a40]">
-                Cumulative Olympic Total
+                Cumulative Total
               </div>
               <div className="text-xs font-mono font-semibold text-[#4a3931] tabular-nums mt-0.5">
                 {'Pass Mark: '}
