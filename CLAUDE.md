@@ -64,7 +64,7 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - **Stage 1, fart balance: live, merged on Hamish's say-so (2 January 2027).** Fart growth 4.8 to 1.6 cm/s (`FART_GROWTH_CM_PER_SEC` in App.tsx). Push stays 2.6. Cooling is unchanged.
 - Seconds to reach 40 cm, Big Pete with the default meal, before then after: push and fart 12.7 to 18.2, push and rest 30.1 to 30.3, holding fart only 8.6 to 24.9.
 - Still true: holding fart from 0.5 cm never builds strain, so it is slow but has no risk, and it still reaches 100% quality. Open.
-- **Stage 2, rival pacing: built and tested on `fun/phase-2-rivals`, not merged.** All of it is in `src/utils/rivalPacing.ts`. Rivals ease off around 75 strain, push again at 38, and snip at their `targetLength`. They used to bail out at 8 to 15 cm within 7 seconds.
+- **Stage 2, rival pacing: live (2 January 2027).** All of it is in `src/utils/rivalPacing.ts`. Rivals ease off around 75 strain, push again at 38, and snip at their `targetLength`. They used to bail out at 8 to 15 cm within 7 seconds.
 - 1000 simulated bouts each: every rival reaches their target, in 18 to 27 seconds (Gamer Jax quickest, Chef Rigatoni slowest). They no longer snap, so Blitz Brody's rival-snapped bonus can't come up. Open.
 - They start on the whistle, not during the countdown, and keep going after the player snips. Flushing early plays out the rest at once (`finishRival`), so the scorecard always shows a finished rival.
 - Major Caliper compares against what the rival actually made. That was floored at 90% of target and is now the full target, so the mark is up to 11% harder. Pass marks are unchanged.
