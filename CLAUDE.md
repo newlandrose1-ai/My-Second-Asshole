@@ -71,9 +71,14 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - **Soft wins: short-measure rule live (2 January 2027).** A bot won 26 cm to 38 on quality alone. Being more than 4 cm behind a rival who snipped now costs 1 point per extra cm off the total (`shortMeasureFreeCm`, `shortMeasurePerCm` in `judgesScoring.ts`), scaled up with guest judges, and the scorecard shows it. Raising the pass marks was tried on paper first and can't do it: marks high enough to stop a showy 12 cm loss also block ordinary play at the first stop. Pass marks are unchanged.
 - Worked out for every stop: steady play can win from about 5 to 8 cm behind, three smacks from about 8 to 11. Heavy meals and NGX golden bowls stretch that by a cm or two.
 - Known, older than this work: on short phone screens (about 640px) the scorecard's buttons cover the total until you scroll.
-- Planned, not started: Blitz Brody degree of difficulty, tone pass list.
+- **Stage 3, Blitz Brody's degree of difficulty: built and tested on `fun/brody-difficulty`, not merged.** +1 from Brody when strain peaked at 85 or more and the snip was clean (not a snap, not an early drop). His card says so. `nerveDifficultyPeak` and `nerveDifficultyBonus` in `judgesScoring.ts`.
+- `peakTension` in records is now the real peak (`peakTensionRef` in App.tsx). It used to be the strain at the snip. Same key and format, older records keep their old number.
+- In play it can be worth 2: going past 85 also triggers the panicked face, and Brody already paid for facial range (24 cm against Big Tony scored him 6 calm, 8 in the red).
+- Short measure still holds: the point buys 2 cm at most, usually 1 or less.
+- Planned, not started: tone pass list.
 
 ### Open questions for Hamish
+- Brody's point can be banked in the first few seconds, when the log is short, strain climbs slower and there is little to lose. Should it only count once the log is, say, 15 cm?
 - Should reckless and greedy rivals sometimes snap? `personality` is in the data but nothing uses it.
 - Should holding fart on its own keep growing the log, or only while there is strain to let off?
 - Portrait keeps the highest win count, not the sum, so wins on two devices don't add up. Fixing it means changing the server.

@@ -66,6 +66,9 @@ export const JUDGES_SCORING_CONFIG = {
     oneClean: 1.4,
     slappedThenDropped: 0.5
   },
+  /** Degree of difficulty: strain peaked in the red and the snip was still clean */
+  nerveDifficultyPeak: 85,
+  nerveDifficultyBonus: 1,
   nerveRivalSnappedBonus: 0.5,
   nerveGoldenBonus: 0.5,
   /** NGX golden toilets */
@@ -203,6 +206,11 @@ function scoreNerveJudge(
   const smacks = record.smackCount ?? 0;
   const emotions = record.emotionsExperiencedCount ?? 1;
   const waterFill = record.lengthCm / Math.max(30, waterDepthCm);
+  const earnedDifficulty =
+    record.cleanCut &&
+    !record.snapped &&
+    !record.droppedEarly &&
+    record.peakTension >= JUDGES_SCORING_CONFIG.nerveDifficultyPeak;
 
   let score: number;
   if (record.snapped) {
@@ -236,6 +244,9 @@ function scoreNerveJudge(
     if (opponent?.status === 'snapped' && record.lengthCm >= 12) {
       raw += JUDGES_SCORING_CONFIG.nerveRivalSnappedBonus;
     }
+    if (earnedDifficulty) {
+      raw += JUDGES_SCORING_CONFIG.nerveDifficultyBonus;
+    }
     if (record.goldenAscended) {
       raw += JUDGES_SCORING_CONFIG.nerveGoldenBonus;
     }
@@ -253,7 +264,7 @@ function scoreNerveJudge(
     reactionLine = 'ALL-TIME SHOW!';
   } else if (score >= 8) {
     reactionLine = 'Pure nerve!';
-  } else if (smacks === 0 && score < 7) {
+  } else if (smacks === 0 && score < 7 && !earnedDifficulty) {
     reactionLine = 'Played it safe!';
   } else if (score >= 6) {
     reactionLine = 'Good poise!';
@@ -270,9 +281,9 @@ function scoreNerveJudge(
     reactionLine,
     breakdownNote: record.snapped
       ? 'Lost crowd on snap'
-      : smacks > 0
-      ? `${smacks} cheek smack${smacks > 1 ? 's' : ''} · ${Math.round(waterFill * 100)}% depth`
-      : `0 smacks · ${Math.round(waterFill * 100)}% depth`
+      : `${earnedDifficulty ? `+1 for ${Math.round(record.peakTension)}% strain · ` : ''}${
+          smacks > 0 ? `${smacks} cheek smack${smacks > 1 ? 's' : ''}` : '0 smacks'
+        } · ${Math.round(waterFill * 100)}% depth`
   };
 }
 

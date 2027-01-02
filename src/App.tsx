@@ -339,6 +339,11 @@ export default function App() {
   const [lastBoutBanner, setLastBoutBanner] = useState<LastBoutBanner | null>(null);
   const [pendingJudgeBout, setPendingJudgeBout] = useState<PendingJudgeBout | null>(null);
   const lastSnipRecordRef = useRef<SnipRecord | null>(null);
+  // The highest strain reached this bout, not the strain at the snip
+  const peakTensionRef = useRef(0);
+  useEffect(() => {
+    peakTensionRef.current = Math.max(peakTensionRef.current, tension);
+  }, [tension]);
   const competitorsRef = useRef<Competitor[]>([]);
   const gameModeRef = useRef(gameMode);
   gameModeRef.current = gameMode;
@@ -614,6 +619,7 @@ export default function App() {
         prevQualityTierRef.current = 'coarse';
         setEmotionsHistory(['curious']);
         fartVentAccumRef.current = 0;
+        peakTensionRef.current = 0;
         setCompetitors([]);
         setIsFlushing(false);
         setAwaitingFlush(false);
@@ -676,6 +682,7 @@ export default function App() {
       prevQualityTierRef.current = 'coarse';
       setEmotionsHistory(['curious']);
       fartVentAccumRef.current = 0;
+      peakTensionRef.current = 0;
       if (gameMode === 'TOURNAMENT') {
         setupLadderOpponent(targetNode);
       } else {
@@ -1090,7 +1097,7 @@ export default function App() {
             waterHit: false,
             snapped: false,
             droppedEarly: true,
-            peakTension: tension,
+            peakTension: Math.round(peakTensionRef.current),
             expression: passedPrecision ? 'triumphant' : 'panicked',
             cleanBonus: 0,
             weightBonus: Math.round(weightGrams * 0.5),
@@ -1211,7 +1218,7 @@ export default function App() {
           waterHit: false,
           snapped: false,
           droppedEarly: false,
-          peakTension: tension,
+          peakTension: Math.round(peakTensionRef.current),
           expression: 'triumphant',
           cleanBonus: 150,
           weightBonus: Math.round(weightBonus),
