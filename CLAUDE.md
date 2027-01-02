@@ -61,7 +61,7 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - Fart balance was left for Phase 2, below.
 
 ### Fun audit Phase 2
-- **Stage 1, fart balance: built and bot-tested on `fun/phase-2-fart`, not merged. Waiting on Hamish to feel it on his phone.** Fart growth 4.8 to 1.6 cm/s (`FART_GROWTH_CM_PER_SEC` in App.tsx). Push stays 2.6. Cooling is unchanged.
+- **Stage 1, fart balance: live, merged on Hamish's say-so (2 January 2027).** Fart growth 4.8 to 1.6 cm/s (`FART_GROWTH_CM_PER_SEC` in App.tsx). Push stays 2.6. Cooling is unchanged.
 - Seconds to reach 40 cm, Big Pete with the default meal, before then after: push and fart 12.7 to 18.2, push and rest 30.1 to 30.3, holding fart only 8.6 to 24.9.
 - Still true: holding fart from 0.5 cm never builds strain, so it is slow but has no risk, and it still reaches 100% quality. Open.
 - In those bouts the rival had snipped at 13 to 17 cm within the first few seconds. That is Stage 2.
