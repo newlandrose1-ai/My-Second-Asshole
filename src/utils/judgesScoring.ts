@@ -13,6 +13,12 @@ import { composeMealProfile } from './gameData';
 export const JUDGES_SCORING_CONFIG = {
   /** Score out of 30 required to win a Champion Bout, by map tier (>= threshold wins) */
   winThresholdByTier: [17, 18, 18, 19] as const,
+  /**
+   * Short measure: a log well short of a rival who finished loses points off the total, so style can
+   * win a close one but not a hiding. Out of 30, like the pass marks.
+   */
+  shortMeasureFreeCm: 4,
+  shortMeasurePerCm: 1,
   minPerJudge: 1,
   maxPerJudge: 10,
 
@@ -305,6 +311,13 @@ function scoreGuestJudge(record: SnipRecord, house: JudgeScoreEntry[], index: nu
   };
 }
 
+function shortMeasurePoints(record: SnipRecord, opponent: Competitor | undefined): number {
+  // A snap is punished enough already
+  if (!opponent || opponent.status !== 'snipped' || record.snapped) return 0;
+  const behindCm = opponent.currentLength - record.lengthCm - JUDGES_SCORING_CONFIG.shortMeasureFreeCm;
+  return Math.ceil(Math.max(0, behindCm) * JUDGES_SCORING_CONFIG.shortMeasurePerCm);
+}
+
 export function evaluateChampionBoutWithJudges(
   record: SnipRecord,
   opponent: Competitor | undefined,
@@ -323,8 +336,13 @@ export function evaluateChampionBoutWithJudges(
   );
   const judges = [...house, ...guests];
 
-  const totalScore = judges.reduce((sum, j) => sum + j.score, 0);
+  const judgesTotal = judges.reduce((sum, j) => sum + j.score, 0);
   const maxTotal = judges.length * 10;
+  const shortMeasure = Math.min(
+    judgesTotal - judges.length,
+    Math.round((shortMeasurePoints(record, opponent) / 30) * maxTotal)
+  );
+  const totalScore = judgesTotal - shortMeasure;
   const tierIndex = Math.max(0, Math.min(3, Math.round(tier)));
   // The bar is set out of 30, then scaled up when guests are judging.
   const baseThreshold = JUDGES_SCORING_CONFIG.winThresholdByTier[tierIndex] - (goldenBowl ? 1 : 0);
@@ -335,6 +353,7 @@ export function evaluateChampionBoutWithJudges(
     totalScore,
     maxTotal,
     goldenBowl,
+    shortMeasure,
     winThreshold,
     won: totalScore >= winThreshold,
     isPerfect: totalScore === maxTotal,

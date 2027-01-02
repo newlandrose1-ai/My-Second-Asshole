@@ -68,11 +68,12 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - 1000 simulated bouts each: every rival reaches their target, in 18 to 27 seconds (Gamer Jax quickest, Chef Rigatoni slowest). They no longer snap, so Blitz Brody's rival-snapped bonus can't come up. Open.
 - They start on the whistle, not during the countdown, and keep going after the player snips. Flushing early plays out the rest at once (`finishRival`), so the scorecard always shows a finished rival.
 - Major Caliper compares against what the rival actually made. That was floored at 90% of target and is now the full target, so the mark is up to 11% harder. Pass marks are unchanged.
+- **Soft wins: built and tested on `fun/soft-wins`, not merged.** A bot won 26 cm to 38 on quality alone. Being more than 4 cm behind a rival who snipped now costs 1 point per extra cm off the total (`shortMeasureFreeCm`, `shortMeasurePerCm` in `judgesScoring.ts`), scaled up with guest judges, and the scorecard shows it. Raising the pass marks was tried on paper first and can't do it: marks high enough to stop a showy 12 cm loss also block ordinary play at the first stop. Pass marks are unchanged.
+- Worked out for every stop: steady play can win from about 5 to 8 cm behind, three smacks from about 8 to 11. Heavy meals and NGX golden bowls stretch that by a cm or two.
 - Planned, not started: Blitz Brody degree of difficulty, tone pass list.
 
 ### Open questions for Hamish
 - Should reckless and greedy rivals sometimes snap? `personality` is in the data but nothing uses it.
-- A player can win with a shorter log than the rival, because Form and Nerve count too. Now that rivals finish, players will see it. Right or wrong?
 - Should holding fart on its own keep growing the log, or only while there is strain to let off?
 - Portrait keeps the highest win count, not the sum, so wins on two devices don't add up. Fixing it means changing the server.
 - Precision Snip is only reachable from Eat > Inspect > Precision Trial. Should it be easier to find?

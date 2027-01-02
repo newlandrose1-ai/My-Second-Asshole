@@ -256,6 +256,8 @@ export interface JudgesEvaluationResult {
   totalScore: number;
   maxTotal: number; // 10 per judge
   goldenBowl: boolean;
+  /** Points taken off for a log well short of the rival's */
+  shortMeasure: number;
   winThreshold: number;
   won: boolean;
   isPerfect: boolean;

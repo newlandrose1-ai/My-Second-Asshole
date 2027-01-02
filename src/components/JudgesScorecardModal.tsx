@@ -626,6 +626,14 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                   {maxTotal}
                 </strong>
               </div>
+              {totalRevealed && evaluation.shortMeasure > 0 && (
+                <div className="text-xs font-mono font-bold text-[#a93226] tabular-nums mt-0.5">
+                  {`Short measure: −${evaluation.shortMeasure}`}
+                  <span className="hidden sm:inline">
+                    {` (${(evaluation.opponentLengthCm - evaluation.playerLengthCm).toFixed(1)} cm behind)`}
+                  </span>
+                </div>
+              )}
             </div>
             <div className="text-right tabular-nums">
               {totalRevealed ? (
