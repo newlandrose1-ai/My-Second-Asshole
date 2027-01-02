@@ -910,7 +910,7 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     mealSelection: { mainId: 'chili_mac', drinkId: 'prune_fizz', sideId: 'mac_cup' },
     poopBuildName: 'Beefy Anchor Log',
     poopTraitBrief: 'Molten ochre anchor & elbow macaroni loops. Thick girth and heavy steady pace.',
-    targetLength: 27,
+    targetLength: 22,
     pushSpeed: 2.65,
     tensileLimit: 37,
     currentLength: 0,

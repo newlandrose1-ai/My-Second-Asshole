@@ -71,6 +71,7 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - **Soft wins: short-measure rule live (2 January 2027).** A bot won 26 cm to 38 on quality alone. Being more than 4 cm behind a rival who snipped now costs 1 point per extra cm off the total (`shortMeasureFreeCm`, `shortMeasurePerCm` in `judgesScoring.ts`), scaled up with guest judges, and the scorecard shows it. Raising the pass marks was tried on paper first and can't do it: marks high enough to stop a showy 12 cm loss also block ordinary play at the first stop. Pass marks are unchanged.
 - Worked out for every stop: steady play can win from about 5 to 8 cm behind, three smacks from about 8 to 11. Heavy meals and NGX golden bowls stretch that by a cm or two.
 - Scorecard total covered by the buttons on short phones: fixed, live (2 January 2027). Loss buttons share a row, short screens drop the fighter photo (and judge faces under 640px), and if it still doesn't fit the card scrolls the total above the buttons (`allRevealed` effect in `JudgesScorecardModal.tsx`, rules at the end of `index.css`).
+- **Big Tony eased for a first bout: built and tested on `fix/easier-tony`, not merged.** His target is 22 cm, was 27. Steady play now beats him from about 18 cm, messy play from about 19 (both were about 22). Judging rules unchanged, Taco Chad still 30.
 - **Stage 3, Blitz Brody's degree of difficulty: live (2 January 2027).** +1 from Brody when strain peaked at 85 or more with the log at 15 cm or longer (`nerveDifficultyMinCm`, `nervePeakRef`), and the snip was clean (not a snap, not an early drop). His card says so. `nerveDifficultyPeak` and `nerveDifficultyBonus` in `judgesScoring.ts`.
 - `peakTension` in records is now the real peak (`peakTensionRef` in App.tsx). It used to be the strain at the snip. Same key and format, older records keep their old number.
 - In play it can be worth 2: going past 85 also triggers the panicked face, and Brody already paid for facial range (24 cm against Big Tony scored him 6 calm, 8 in the red).
@@ -78,6 +79,7 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - Planned, not started: tone pass list.
 
 ### Open questions for Hamish
+- Big Tony (22 cm) to round 2 (32 to 35 cm) is now a 10 cm jump or more. Too steep?
 - The mall has no name since "Westfield" came out. Does it need a made-up one? Real company names and "Olympic" stay out of anything players see.
 - Should reckless and greedy rivals sometimes snap? `personality` is in the data but nothing uses it.
 - Should holding fart on its own keep growing the log, or only while there is strain to let off?
