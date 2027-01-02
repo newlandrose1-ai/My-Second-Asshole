@@ -270,6 +270,9 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
   const verdictPlayedRef = useRef(false);
   const celebratedRef = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const totalRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef, !!evaluation);
   useEffect(() => {
     if (!evaluation) return;
@@ -327,6 +330,23 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
       timers.forEach((id) => window.clearTimeout(id));
     };
   }, [evaluation]);
+  // If the card is still too tall for the screen, bring the total up above the buttons
+  const allRevealed = !!evaluation && revealStage >= evaluation.judges.length + 2;
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const total = totalRef.current;
+    const bar = actionsRef.current;
+    if (!allRevealed || !scroller || !total || !bar) return;
+    const barTop =
+      scroller.clientHeight -
+      parseFloat(getComputedStyle(scroller).paddingBottom) -
+      parseFloat(getComputedStyle(bar).bottom) -
+      bar.offsetHeight;
+    const hidden = total.getBoundingClientRect().bottom + 8 - barTop;
+    if (hidden <= 0) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scroller.scrollBy({ top: hidden, behavior: calm ? 'auto' : 'smooth' });
+  }, [allRevealed]);
   if (!evaluation) return null;
   const { judges, totalScore, maxTotal, winThreshold, won, isPerfect } = evaluation;
   const totalRevealed = revealStage >= judges.length + 1;
@@ -386,6 +406,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
   const isNgxBout = !!evaluation.goldenBowl || judges.some((e) => e.isGuest);
   return (
     <div
+      ref={scrollerRef}
       role="dialog"
       aria-modal="true"
       aria-label="Judges scorecard"
@@ -402,13 +423,13 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className={`card-frame msa-trophy-frame max-w-xl w-full ${isCrowded ? 'p-5 space-y-2.5' : 'p-6 space-y-4'} sm:p-7 sm:space-y-4 my-auto text-[#2b211c] animate-panel-pop outline-none`}
+        className={`scorecard card-frame msa-trophy-frame max-w-xl w-full ${isCrowded ? 'p-5 space-y-2.5' : 'p-6 space-y-4'} sm:p-7 sm:space-y-4 my-auto text-[#2b211c] animate-panel-pop outline-none`}
         onClick={handleSkipReveal}
         title={revealDone ? undefined : 'Tap to skip reveal'}
       >
         <div className={`text-center space-y-1 border-b-2 border-[#c9973f] ${isCrowded ? 'pb-1.5' : 'pb-2.5'}`}>
           <div
-            className={`flex items-center justify-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[#8f3828] ${isCrowded ? 'hidden sm:flex' : ''}`}
+            className={`scorecard-bench flex items-center justify-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[#8f3828] ${isCrowded ? 'hidden sm:flex' : ''}`}
           >
             <span aria-hidden="true" className="text-[#c9973f]">
               ◆
@@ -424,7 +445,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
             )}
           </div>
           {fighterCardSrc && (
-            <div className="flex flex-col items-center gap-1 pb-1">
+            <div className="scorecard-fighter flex flex-col items-center gap-1 pb-1">
               <img
                 src={fighterCardSrc}
                 alt={fighterName ?? ''}
@@ -487,7 +508,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                 key={e.judgeId}
                 className={`rounded-2xl border-2 ${isCrowded ? 'p-1.5 gap-1' : 'p-2 gap-2'} sm:p-3 sm:gap-2 flex flex-col justify-between items-center text-center shadow-xs min-w-0 ${judges.length === 5 ? `col-span-2 ${idx === 3 ? 'col-start-2' : ''}` : ''} ${e.isGuest ? 'alien-guest-card' : 'bg-[#fffaf0] border-[#c9973f]'}`}
               >
-                <div className="w-full space-y-1">
+                <div className="scorecard-judge w-full space-y-1">
                   {e.isGuest ? (
                     <AlienPortrait
                       variant={e.alienVariant ?? 0}
@@ -515,12 +536,12 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                   </div>
                 </div>
                 <div
-                  className={`w-full flex flex-col items-center justify-center ${isCrowded ? 'min-h-[60px]' : 'min-h-[96px]'} sm:min-h-[112px`}
+                  className={`scorecard-slot w-full flex flex-col items-center justify-center ${isCrowded ? 'min-h-[60px]' : 'min-h-[96px]'} sm:min-h-[112px`}
                 >
                   {cardLifted ? (
                     <div className="animate-judge-card-lift flex flex-col items-center">
                       <div
-                        className={`${isCrowded ? 'w-12 h-12' : 'w-[72px] h-[72px]'} sm:w-20 sm:h-20 rounded-full border-[2.5px] flex items-center justify-center relative ${e.score === 10 ? (e.isGuest ? 'border-[#65a30d] text-[#2b211c] shadow-[0_0_20px_rgba(163,230,53,0.9),0_4px_0_rgba(74,46,32,0.35)]' : 'border-[#a97c2f] text-[#6e1f14] shadow-[0_0_16px_rgba(217,164,56,0.65),0_4px_0_rgba(74,46,32,0.35)]') : e.score >= 8 ? 'border-[#c9973f] text-[#6e1f14] shadow-[0_4px_0_rgba(74,46,32,0.3)]' : 'border-[#c9973f] text-[#2b211c] shadow-[0_4px_0_rgba(74,46,32,0.3)]'}`}
+                        className={`scorecard-score ${isCrowded ? 'w-12 h-12' : 'w-[72px] h-[72px]'} sm:w-20 sm:h-20 rounded-full border-[2.5px] flex items-center justify-center relative ${e.score === 10 ? (e.isGuest ? 'border-[#65a30d] text-[#2b211c] shadow-[0_0_20px_rgba(163,230,53,0.9),0_4px_0_rgba(74,46,32,0.35)]' : 'border-[#a97c2f] text-[#6e1f14] shadow-[0_0_16px_rgba(217,164,56,0.65),0_4px_0_rgba(74,46,32,0.35)]') : e.score >= 8 ? 'border-[#c9973f] text-[#6e1f14] shadow-[0_4px_0_rgba(74,46,32,0.3)]' : 'border-[#c9973f] text-[#2b211c] shadow-[0_4px_0_rgba(74,46,32,0.3)]'}`}
                         style={{
                           background:
                             e.score === 10
@@ -557,7 +578,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                   ) : (
                     <div className="flex flex-col items-center">
                       <div
-                        className={`${isCrowded ? 'w-12 h-12' : 'w-[72px] h-[72px]'} sm:w-20 sm:h-20 rounded-full border-2 border-dashed ${e.isGuest ? 'border-[#65a30d] bg-[#f7ecd2]' : 'border-[#c9973f] bg-[#f7ecd2]'} flex items-center justify-center px-1`}
+                        className={`scorecard-score ${isCrowded ? 'w-12 h-12' : 'w-[72px] h-[72px]'} sm:w-20 sm:h-20 rounded-full border-2 border-dashed ${e.isGuest ? 'border-[#65a30d] bg-[#f7ecd2]' : 'border-[#c9973f] bg-[#f7ecd2]'} flex items-center justify-center px-1`}
                       >
                         <span
                           className={`text-[11px] font-display font-bold text-center leading-tight ${e.isGuest ? 'text-[#3f6212]' : 'text-[#7c6556]'}`}
@@ -603,7 +624,8 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
           })}
         </div>
         <div
-          className={`rounded-2xl border-2 ${isCrowded ? 'px-3 py-2' : 'px-4 py-3'} transition-colors ${totalRevealed ? (isPerfect ? 'border-[#a97c2f] animate-judge-total-pop' : won ? 'border-[#c9973f] animate-judge-total-pop' : 'border-[#c0392b] animate-judge-total-pop') : 'bg-[#f7ecd2] border-[#c9973f]'}`}
+          ref={totalRef}
+          className={`scorecard-total rounded-2xl border-2 ${isCrowded ? 'px-3 py-2' : 'px-4 py-3'} transition-colors ${totalRevealed ? (isPerfect ? 'border-[#a97c2f] animate-judge-total-pop' : won ? 'border-[#c9973f] animate-judge-total-pop' : 'border-[#c0392b] animate-judge-total-pop') : 'bg-[#f7ecd2] border-[#c9973f]'}`}
           style={{
             background: totalRevealed
               ? isPerfect
@@ -715,7 +737,8 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
         )}
         {revealDone && (
           <div
-            className="sticky z-10 flex flex-col sm:flex-row items-stretch gap-2.5 animate-panel-pop rounded-2xl border-2 border-[#c9973f] bg-[#fffaf0] p-2 shadow-[inset_0_3px_0_#c0392b,0_-6px_20px_rgba(74,46,32,0.22)]"
+            ref={actionsRef}
+            className="scorecard-actions sticky z-10 flex flex-col sm:flex-row items-stretch gap-2.5 animate-panel-pop rounded-2xl border-2 border-[#c9973f] bg-[#fffaf0] p-2 shadow-[inset_0_3px_0_#c0392b,0_-6px_20px_rgba(74,46,32,0.22)]"
             style={{
               bottom: 'max(0.5rem, env(safe-area-inset-bottom))'
             }}
@@ -755,11 +778,12 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                     {evaluation.opponentName}
                   </span>
                 </button>
+                <div className="flex gap-2.5 sm:contents">
                 {onChangeLoadout && (
                   <button
                     type="button"
                     onClick={onChangeLoadout}
-                    className="plaque-btn min-h-[50px] px-4 rounded-xl font-display font-bold text-sm text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
+                    className="plaque-btn flex-1 sm:flex-none min-h-[50px] px-2 sm:px-4 rounded-xl font-display font-bold text-sm text-[#2b211c] cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
                   >
                     CHANGE LOADOUT
                   </button>
@@ -767,11 +791,12 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
                 <button
                   type="button"
                   onClick={onReturnToMapOnLoss}
-                  className="plaque-btn min-h-[50px] px-4 rounded-xl font-display font-bold text-sm text-[#2b211c] flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
+                  className="plaque-btn flex-1 sm:flex-none min-h-[50px] px-2 sm:px-4 rounded-xl font-display font-bold text-sm text-[#2b211c] flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#c0392b] focus-visible:outline-offset-[-3px]"
                 >
                   <MapIcon className="w-4 h-4 shrink-0" />
                   <span>Food Court Map</span>
                 </button>
+                </div>
               </>
             )}
           </div>

@@ -1480,3 +1480,43 @@
     min-height: 46px;
   }
 }
+
+/* Short phones: trim the scorecard so the total clears the buttons */
+@media (max-width: 639px) and (max-height: 760px) {
+  .scorecard .scorecard-fighter,
+  .scorecard .scorecard-bench {
+    display: none;
+  }
+  .scorecard.scorecard {
+    padding: 14px;
+  }
+  .scorecard .scorecard-actions button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 639px) and (max-height: 640px) {
+  .scorecard .scorecard-judge > :first-child {
+    display: none;
+  }
+}
+@media (max-width: 639px) and (max-height: 600px) {
+  .scorecard.scorecard > :not(:last-child) {
+    margin-bottom: 0;
+  }
+  .scorecard.scorecard > * + * {
+    margin-top: 8px;
+  }
+  .scorecard .scorecard-judge > :nth-child(3) {
+    display: none;
+  }
+  .scorecard .scorecard-slot {
+    min-height: 70px;
+  }
+  .scorecard .scorecard-score {
+    width: 48px;
+    height: 48px;
+  }
+  .scorecard .scorecard-score > span:not(.alien-glyphs) {
+    font-size: 24px;
+  }
+}
