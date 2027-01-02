@@ -75,7 +75,7 @@ Food-court toilet contest, treated like an Olympic event. React 19, Vite, canvas
 - `peakTension` in records is now the real peak (`peakTensionRef` in App.tsx). It used to be the strain at the snip. Same key and format, older records keep their old number.
 - In play it can be worth 2: going past 85 also triggers the panicked face, and Brody already paid for facial range (24 cm against Big Tony scored him 6 calm, 8 in the red).
 - Short measure still holds: the point buys 2 cm at most, usually 1 or less.
-- Planned, not started: tone pass list.
+- **Stage 4, tone pass: list done in `TONE-PASS.md`, no game text changed.** Hamish writes the new lines; don't write them for him. It also flags real names (Westfield, Olympic), which are open.
 
 ### Open questions for Hamish
 - Should reckless and greedy rivals sometimes snap? `personality` is in the data but nothing uses it.
