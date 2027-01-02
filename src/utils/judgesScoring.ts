@@ -69,6 +69,8 @@ export const JUDGES_SCORING_CONFIG = {
   /** Degree of difficulty: strain peaked in the red and the snip was still clean */
   nerveDifficultyPeak: 85,
   nerveDifficultyBonus: 1,
+  /** Strain before this length doesn't count: there is nothing to lose yet */
+  nerveDifficultyMinCm: 15,
   nerveRivalSnappedBonus: 0.5,
   nerveGoldenBonus: 0.5,
   /** NGX golden toilets */
@@ -201,7 +203,8 @@ function scoreNerveJudge(
   record: SnipRecord,
   opponent: Competitor | undefined,
   waterDepthCm: number,
-  goldenBowl: boolean = false
+  goldenBowl: boolean = false,
+  nervePeak: number = 0
 ): JudgeScoreEntry {
   const smacks = record.smackCount ?? 0;
   const emotions = record.emotionsExperiencedCount ?? 1;
@@ -210,7 +213,7 @@ function scoreNerveJudge(
     record.cleanCut &&
     !record.snapped &&
     !record.droppedEarly &&
-    record.peakTension >= JUDGES_SCORING_CONFIG.nerveDifficultyPeak;
+    nervePeak >= JUDGES_SCORING_CONFIG.nerveDifficultyPeak;
 
   let score: number;
   if (record.snapped) {
@@ -281,7 +284,7 @@ function scoreNerveJudge(
     reactionLine,
     breakdownNote: record.snapped
       ? 'Lost crowd on snap'
-      : `${earnedDifficulty ? `+1 for ${Math.round(record.peakTension)}% strain · ` : ''}${
+      : `${earnedDifficulty ? `+1 for ${Math.round(nervePeak)}% strain · ` : ''}${
           smacks > 0 ? `${smacks} cheek smack${smacks > 1 ? 's' : ''}` : '0 smacks'
         } · ${Math.round(waterFill * 100)}% depth`
   };
@@ -335,12 +338,13 @@ export function evaluateChampionBoutWithJudges(
   waterDepthCm: number,
   guestJudgeCount: number = 0,
   goldenBowl: boolean = false,
-  tier: number = 1
+  tier: number = 1,
+  nervePeak: number = 0
 ): JudgesEvaluationResult {
   const house = [
     scoreCaliperJudge(record, opponent),
     scoreFormJudge(record),
-    scoreNerveJudge(record, opponent, waterDepthCm, goldenBowl)
+    scoreNerveJudge(record, opponent, waterDepthCm, goldenBowl, nervePeak)
   ];
   const guests = Array.from({ length: Math.max(0, Math.min(3, guestJudgeCount)) }, (_, i) =>
     scoreGuestJudge(record, house, i)

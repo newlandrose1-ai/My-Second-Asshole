@@ -35,7 +35,7 @@ import {
 import { sounds, triggerHaptic } from './utils/audio';
 import { getAssProfile, composeEffectiveGameplayStats } from './utils/assEngine';
 import { RIVAL_PACING, finishRival, stepRival } from './utils/rivalPacing';
-import { evaluateChampionBoutWithJudges, rollGuestJudgeCount } from './utils/judgesScoring';
+import { JUDGES_SCORING_CONFIG, evaluateChampionBoutWithJudges, rollGuestJudgeCount } from './utils/judgesScoring';
 import {
   checkNgxOwned,
   NGX_PREVIEW_BUILD,
@@ -341,9 +341,14 @@ export default function App() {
   const lastSnipRecordRef = useRef<SnipRecord | null>(null);
   // The highest strain reached this bout, not the strain at the snip
   const peakTensionRef = useRef(0);
+  // The same, but only once the log is long enough to be worth losing. Blitz Brody judges this one.
+  const nervePeakRef = useRef(0);
   useEffect(() => {
     peakTensionRef.current = Math.max(peakTensionRef.current, tension);
-  }, [tension]);
+    if (lengthCm >= JUDGES_SCORING_CONFIG.nerveDifficultyMinCm) {
+      nervePeakRef.current = Math.max(nervePeakRef.current, tension);
+    }
+  }, [tension, lengthCm]);
   const competitorsRef = useRef<Competitor[]>([]);
   const gameModeRef = useRef(gameMode);
   gameModeRef.current = gameMode;
@@ -620,6 +625,7 @@ export default function App() {
         setEmotionsHistory(['curious']);
         fartVentAccumRef.current = 0;
         peakTensionRef.current = 0;
+        nervePeakRef.current = 0;
         setCompetitors([]);
         setIsFlushing(false);
         setAwaitingFlush(false);
@@ -683,6 +689,7 @@ export default function App() {
       setEmotionsHistory(['curious']);
       fartVentAccumRef.current = 0;
       peakTensionRef.current = 0;
+      nervePeakRef.current = 0;
       if (gameMode === 'TOURNAMENT') {
         setupLadderOpponent(targetNode);
       } else {
@@ -764,7 +771,8 @@ export default function App() {
         node.waterDepthCm,
         (bout ? bout.ngxActive : isNgxActive()) ? rollGuestJudgeCount() : 0,
         !!node.goldenToilet,
-        node.tier
+        node.tier,
+        nervePeakRef.current
       );
       setPendingJudgeBout({
         evaluation,
